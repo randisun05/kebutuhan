@@ -180,6 +180,20 @@ class DashboardJfApiTest extends TestCase
         $this->assertNull($baru->ref_instansi_id);
     }
 
+    public function test_instansi_berkode_sementara_dashboard_masuk_ke_alias_yang_sudah_ada(): void
+    {
+        // kode internal sementara Dashboard (bukan ID SIASN, mis. BIN) dicocokkan apa adanya, tanpa membuat alias baru
+        $this->konfigurasi();
+        $sementara = '67e0d85a-173a-4300-b82f-0c5f4ff51c3e';
+        $bin = InstansiAlias::create(['nama' => 'Badan Intelijen Negara', 'nama_normal' => InstansiAlias::normalisasi('Badan Intelijen Negara'), 'instansi_siasn_id' => $sementara]);
+        Http::fake(['dash.test/*' => Http::response($this->halaman([$this->baris(['instansi_siasn_id' => strtoupper($sementara), 'instansi_nama' => 'Badan Intelijen Negara'])]))]);
+
+        $this->artisan('jf:tarik-dashboard')->expectsOutputToContain('0 alias baru')->assertSuccessful();
+
+        $this->assertSame(1, InstansiAlias::count());
+        $this->assertSame(4, (int) KebutuhanFakta::where('is_terbaru', true)->whereHas('rekomendasi', fn ($q) => $q->where('alias_id', $bin->id))->sum('nilai'));
+    }
+
     public function test_angka_yang_hilang_di_dashboard_dinolkan_dan_selisih_serta_umur_salinan_dicatat(): void
     {
         $this->konfigurasi();
