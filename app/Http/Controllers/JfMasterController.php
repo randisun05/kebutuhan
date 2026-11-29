@@ -8,6 +8,8 @@ use App\Models\JfJenjang;
 use App\Models\KebutuhanFakta;
 use App\Models\RekomendasiJf;
 use App\Models\SumberData;
+use App\Services\Referensi\TautanReferensiService;
+use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -18,9 +20,10 @@ use Illuminate\Validation\Rule;
  */
 class JfMasterController extends Controller
 {
-    public function index()
+    public function index(TautanReferensiService $ref)
     {
         $user = request()->user();
+        $st = fn ($kode, $jenis) => $ref->status($kode, $jenis);
         $pembinaOptions = InstansiPembina::when($user->isScopedToPembina(), fn ($q) => $q->where('id', $user->pembina_id))->orderBy('nama')->get();
         $diminta = request()->integer('pembina_id');
         $pembinaId = $pembinaOptions->contains('id', $diminta) ? $diminta : $pembinaOptions->first()?->id;
@@ -29,12 +32,22 @@ class JfMasterController extends Controller
             'pembinaOptions' => $pembinaOptions->map(fn ($p) => ['id' => $p->id, 'nama' => $p->nama])->values(),
             'pembinaId' => $pembinaId,
             'bolehAdmin' => $user->isAdmin(),
-            'pembina' => $user->isAdmin() ? InstansiPembina::withCount(['jabatanPokok', 'sumber', 'profil', 'users'])->orderBy('nama')->get() : [],
-            'jabatan' => JfJabatanPokok::where('pembina_id', $pembinaId)->with('jenjangs')->withCount('rekomendasis')->orderBy('urutan')->orderBy('nama')->get(),
+            'pembina' => $user->isAdmin() ? InstansiPembina::withCount(['jabatanPokok', 'sumber', 'profil', 'users'])->orderBy('nama')->get()
+                ->map(fn ($p) => $p->toArray() + ['tautan' => $st($p->kode_baku, 'instansi-pembina')]) : [],
+            'jabatan' => JfJabatanPokok::where('pembina_id', $pembinaId)->with('jenjangs')->withCount('rekomendasis')->orderBy('urutan')->orderBy('nama')->get()
+                ->map(fn ($j) => $j->toArray() + ['tautan' => $st($j->kel_jabatan_siasn_id, 'kel-jabatan')]),
             'jenjang' => JfJenjang::orderBy('rumpun')->orderBy('urutan')->get()->map(fn ($j) => $j->toArray() + [
                 'dipakai' => KebutuhanFakta::where('jenjang_id', $j->id)->exists() || DB::table('jf_jabatan_jenjang')->where('jenjang_id', $j->id)->exists(),
+                'tautan' => $st($j->jenjang_kode, 'jenjang'),
             ]),
-            'sumber' => SumberData::where('pembina_id', $pembinaId)->orderBy('urutan')->get()->map(fn ($s) => $s->toArray() + ['jumlah_fakta' => KebutuhanFakta::where('sumber_id', $s->id)->count()]),
+            'sumber' => SumberData::where('pembina_id', $pembinaId)->orderBy('urutan')->get()->map(fn ($s) => $s->toArray() + [
+                'jumlah_fakta' => KebutuhanFakta::where('sumber_id', $s->id)->count(), 'tautan' => $st($s->sumber_kebutuhan_kode, 'sumber-kebutuhan'),
+            ]),
+            // pilihan kode baku dari salinan referensi Dashboard (kosong bila belum disinkron: isian bebas, diverifikasi setelah sinkron)
+            'referensi' => [
+                'kel-jabatan' => $ref->opsi('kel-jabatan'), 'jenjang' => $ref->opsi('jenjang'),
+                'instansi-pembina' => $ref->opsi('instansi-pembina'), 'sumber-kebutuhan' => $ref->opsi('sumber-kebutuhan'),
+            ],
             'opsi' => [
                 'rumpun' => collect(JfJabatanPokok::RUMPUN)->map(fn ($l, $v) => ['value' => $v, 'label' => $l])->values(),
                 'jenis' => collect(SumberData::JENIS)->map(fn ($l, $v) => ['value' => $v, 'label' => $l])->values(),
@@ -53,10 +66,11 @@ class JfMasterController extends Controller
             'kode' => ['required', 'regex:/^[a-z0-9_-]+$/', 'max:32', Rule::unique('jf_jabatan_pokok', 'kode')->ignore($jabatanPokok)],
             'nama' => ['required', 'string', 'max:255', Rule::unique('jf_jabatan_pokok', 'nama')->ignore($jabatanPokok)],
             'rumpun' => ['required', Rule::in(array_keys(JfJabatanPokok::RUMPUN))],
+            'kel_jabatan_siasn_id' => ['nullable', 'regex:/^[0-9A-Fa-f-]{32,36}$/', Rule::unique('jf_jabatan_pokok', 'kel_jabatan_siasn_id')->ignore($jabatanPokok), $this->kodeReferensi('kel-jabatan')],
             'urutan' => 'nullable|integer|min:0|max:1000',
             'is_active' => 'boolean',
             'keterangan' => 'nullable|string|max:255',
-        ]);
+        ], ['kel_jabatan_siasn_id.regex' => 'Kode kelompok jabatan berupa 32 karakter heksadesimal (KEL_JABATAN_ID tabref).']);
         $data['urutan'] ??= 0;
         $jabatanPokok ? $jabatanPokok->update($data) : JfJabatanPokok::create($data + ['pembina_id' => $pembinaId]);
 
@@ -111,9 +125,10 @@ class JfMasterController extends Controller
             'kode' => ['required', 'regex:/^[a-z0-9_-]+$/', 'max:24', Rule::unique('jf_jenjang', 'kode')->ignore($jenjang)],
             'nama' => 'required|string|max:48',
             'rumpun' => ['required', Rule::in(array_keys(JfJabatanPokok::RUMPUN))],
+            'jenjang_kode' => ['nullable', 'regex:/^[A-Z]{2}$/', Rule::unique('jf_jenjang', 'jenjang_kode')->ignore($jenjang), $this->kodeReferensi('jenjang')],
             'urutan' => 'nullable|integer|min:0|max:1000',
             'is_active' => 'boolean',
-        ]);
+        ], ['jenjang_kode.regex' => 'Kode jenjang baku berupa dua huruf besar, misalnya PT, MU, TR.']);
         $data['urutan'] ??= 0;
         $jenjang ? $jenjang->update($data) : JfJenjang::create($data);
 
@@ -142,6 +157,8 @@ class JfMasterController extends Controller
             'tingkat' => ['required', Rule::in(array_keys(SumberData::TINGKAT))],
             'sifat' => ['required', Rule::in(array_keys(SumberData::SIFAT))],
             'adapter' => ['required', Rule::in(array_keys(SumberData::ADAPTER))],
+            'sumber_kebutuhan_kode' => ['nullable', 'string', 'max:64', $this->kodeReferensi('sumber-kebutuhan')],
+            'kirim_ke_dashboard' => 'boolean',
             'urutan' => 'nullable|integer|min:0|max:1000',
             'is_active' => 'boolean',
             'keterangan' => 'nullable|string|max:255',
@@ -157,6 +174,16 @@ class JfMasterController extends Controller
             $ganda = SumberData::where('pembina_id', $pembinaId)->where('adapter', $adapter)->when($sumber, fn ($q) => $q->where('id', '!=', $sumber->id))->exists();
             if ($ganda) {
                 return back()->withErrors(['adapter' => 'Pembina ini sudah memiliki sumber dengan asal nilai tersebut.']);
+            }
+        }
+
+        // KEB-04: hanya angka impor yang berkode baku yang dikirim; angka yang berasal dari Dashboard tidak dikirim balik
+        if (! empty($data['kirim_ke_dashboard'])) {
+            if ($data['adapter'] !== 'fakta') {
+                return back()->withErrors(['kirim_ke_dashboard' => 'Hanya sumber berasal impor yang dapat dikirim ke Dashboard.']);
+            }
+            if (blank($data['sumber_kebutuhan_kode'] ?? null)) {
+                return back()->withErrors(['sumber_kebutuhan_kode' => 'Isi kode referensi baku sebelum mengirim sumber ini ke Dashboard.']);
             }
         }
 
@@ -187,6 +214,7 @@ class JfMasterController extends Controller
         $data = $request->validate([
             'kode' => ['required', 'regex:/^[a-z0-9_-]+$/', 'max:32', Rule::unique('instansi_pembina', 'kode')->ignore($pembina)],
             'nama' => ['required', 'string', 'max:255', Rule::unique('instansi_pembina', 'nama')->ignore($pembina)],
+            'kode_baku' => ['nullable', 'string', 'max:64', Rule::unique('instansi_pembina', 'kode_baku')->ignore($pembina), $this->kodeReferensi('instansi-pembina')],
             'is_active' => 'boolean',
             'keterangan' => 'nullable|string|max:255',
         ]);
@@ -204,6 +232,16 @@ class JfMasterController extends Controller
         $pembina->delete();
 
         return back()->with('success', 'Instansi pembina dihapus.');
+    }
+
+    /** Kode baku harus ada di salinan referensi Dashboard; bila referensi belum disinkron, diterima dan diverifikasi kemudian. */
+    private function kodeReferensi(string $jenis): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail) use ($jenis) {
+            if (filled($value) && app(TautanReferensiService::class)->dikenal((string) $value, $jenis) === false) {
+                $fail('Kode tidak ada di referensi baku Dashboard ('.$jenis.'). Pilih dari daftar.');
+            }
+        };
     }
 
     private function khususAdmin(): void

@@ -11,6 +11,7 @@
     <div class="row g-3 mb-3">
         <div class="col-6 col-lg-3"><StatCard label="Alias" :value="ringkasan.total" icon="fa-list" color="#2a78d6" /></div>
         <div class="col-6 col-lg-3"><StatCard label="Belum dipetakan" :value="ringkasan.belum_cocok" icon="fa-chain-broken" color="#b77900" /></div>
+        <div class="col-6 col-lg-3"><StatCard label="Tertaut kode baku" :value="ringkasan.total ? (Math.round(ringkasan.tertaut_baku * 1000 / ringkasan.total) / 10) + '%' : '-'" icon="fa-link" color="#1f8a5b" /></div>
     </div>
 
     <div class="card mb-2"><div class="card-body py-2 d-flex flex-wrap gap-2 align-items-center">
@@ -21,16 +22,17 @@
 
     <div class="card">
         <div class="table-responsive"><table class="table table-hover mb-0">
-            <thead><tr><th>Nama di sumber</th><th>Referensi instansi BKN</th><th class="num">Dipakai</th><th>Asal</th><th></th></tr></thead>
+            <thead><tr><th>Nama di sumber</th><th>Referensi instansi BKN</th><th>Kode baku (INSTANSI_ID)</th><th class="num">Dipakai</th><th>Asal</th><th></th></tr></thead>
             <tbody>
                 <tr v-for="a in datas.data" :key="a.id">
                     <td>{{ a.nama }}</td>
                     <td><span v-if="a.ref_instansi">{{ a.ref_instansi.nama }}</span><span v-else class="badge bg-warning text-dark">belum dipetakan</span></td>
+                    <td><code v-if="a.instansi_siasn_id" class="small" :title="a.instansi_siasn_id">{{ a.instansi_siasn_id.slice(0, 8) }}…</code><span v-else class="text-muted small">-</span></td>
                     <td class="num">{{ a.rekomendasis_count }}</td><td class="small text-capitalize">{{ a.asal }}</td>
                     <td class="text-nowrap"><button class="btn btn-sm btn-light" @click="buka(a)"><i class="fa fa-pencil"></i></button>
                         <button class="btn btn-sm btn-light text-danger" :disabled="a.rekomendasis_count > 0" :title="a.rekomendasis_count ? 'Sudah dipakai' : 'Hapus'" @click="destroy(`/alias-instansi/${a.id}`, 'Hapus alias ini?')"><i class="fa fa-trash"></i></button></td>
                 </tr>
-                <tr v-if="!datas.data.length"><td colspan="5" class="text-center text-muted py-4">Tidak ada alias.</td></tr>
+                <tr v-if="!datas.data.length"><td colspan="6" class="text-center text-muted py-4">Tidak ada alias.</td></tr>
             </tbody>
         </table></div>
         <div class="card-body pt-2"><Pagination :links="datas.links" /></div>

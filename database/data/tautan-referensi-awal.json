@@ -1,0 +1,17 @@
+{
+    "_keterangan": "Kode baku awal (INTEGRASI.md A5.1, referensi Dashboard) untuk master bawaan BKN. Hanya mengisi kolom yang masih kosong; ubah lewat menu Master JF & Sumber. Kunci = kode lokal.",
+    "jabatan_pokok": {
+        "analis": "142ed0958cfd4a5780f5fd3c8ed26698",
+        "pranata": "1a79c527359a4bf3b894db627e10ee8c",
+        "asesor": "F90AEE80541D671BE050640AF208265E",
+        "auditor": "3319b2843be543bd85628f440a4a48de"
+    },
+    "jenjang": {
+        "pemula": "PM", "terampil": "TR", "mahir": "MH", "penyelia": "PY",
+        "pertama": "PT", "muda": "MU", "madya": "MA", "utama": "UT"
+    },
+    "instansi_pembina": { "bkn": "bkn" },
+    "sumber_kebutuhan": {
+        "bezetting_rekom": "bezetting_rekom", "rekom_bkn": "rekom_bkn", "penetapan_menpan": "penetapan_menpan", "abk_simonkeb": "abk_simonkeb"
+    }
+}

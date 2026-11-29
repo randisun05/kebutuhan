@@ -9,6 +9,7 @@ use App\Models\JfJabatanPokok;
 use App\Models\JfJenjang;
 use App\Models\RefInstansiBkn;
 use App\Models\SumberData;
+use App\Services\Referensi\TautanReferensiService;
 use App\Services\RekomendasiJfImportService;
 use Illuminate\Database\Seeder;
 use Throwable;
@@ -40,6 +41,14 @@ class BknStarterSeeder extends Seeder
         $this->aliasBawaan();
         $this->rekap();
         $this->eksistingJf();
+        $this->tautanReferensi();
+    }
+
+    /** Kode referensi baku Dashboard untuk master bawaan (database/data/tautan-referensi-awal.json); hanya kolom yang masih kosong. */
+    private function tautanReferensi(): void
+    {
+        $n = app(TautanReferensiService::class)->isiAwal();
+        $this->info("Tautan kode baku referensi: {$n} diisi.");
     }
 
     /** Lengkapi master BKN yang belum ada. Yang sudah ada (termasuk yang diubah admin) tidak disentuh. */
@@ -86,7 +95,7 @@ class BknStarterSeeder extends Seeder
         $pembanding = [
             ['abk_simonkeb', 'ABK SIMONKEB', 'kebutuhan', 'unit', 'abk', 4, true, 'ABK final terbaru per unit kerja, dijumlahkan per instansi; memerlukan kaitan jabatan ke JF MASN (form Jabatan).'],
             ['pegawai_simonkeb', 'Pegawai aktif SIMONKEB', 'bezetting', 'unit', 'pegawai', 5, true, 'Pegawai aktif di SIMONKEB (kondisi kini), per jabatan yang dikaitkan ke JF MASN.'],
-            ['bezetting_dashboard', 'Bezetting API Dashboard', 'bezetting', 'instansi', 'dashboard', 6, false, 'Data JF dari API Dashboard (kondisi kini). Aktifkan setelah DASHBOARD_JF_* terisi; lihat docs/API-DASHBOARD.md.'],
+            ['bezetting_dashboard', 'Bezetting API Dashboard', 'bezetting', 'instansi', 'dashboard', 6, false, 'Data JF dari API Dashboard (kondisi kini). Aktifkan setelah koneksi Dashboard diatur di menu Integrasi.'],
         ];
         foreach ($pembanding as [$kode, $nama, $jenis, $tingkat, $adapter, $urutan, $aktif, $ket]) {
             SumberData::firstOrCreate(['pembina_id' => $bkn->id, 'kode' => $kode], [

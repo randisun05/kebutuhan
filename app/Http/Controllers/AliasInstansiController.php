@@ -23,7 +23,7 @@ class AliasInstansiController extends Controller
         return inertia('AliasInstansi/Index', [
             'datas' => $datas,
             'filters' => request()->only('q', 'belum_cocok'),
-            'ringkasan' => ['total' => InstansiAlias::count(), 'belum_cocok' => InstansiAlias::whereNull('ref_instansi_id')->count()],
+            'ringkasan' => ['total' => InstansiAlias::count(), 'belum_cocok' => InstansiAlias::whereNull('ref_instansi_id')->count(), 'tertaut_baku' => InstansiAlias::whereNotNull('instansi_siasn_id')->count()],
             'refOptions' => RefInstansiBkn::orderBy('nama')->get(['id', 'nama']),
         ]);
     }

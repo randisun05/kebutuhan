@@ -17,10 +17,11 @@
     <div v-show="tab === 'jabatan'" class="card">
         <div class="card-header d-flex justify-content-between align-items-center"><span>Jabatan pokok</span><button class="btn btn-sm btn-primary" @click="buka('jabatan')"><i class="fa fa-plus-circle me-1"></i> Tambah</button></div>
         <div class="table-responsive"><table class="table table-hover mb-0">
-            <thead><tr><th class="num">Urut</th><th>Kode</th><th>Nama</th><th>Rumpun</th><th>Jenjang yang berlaku (posisi kolom)</th><th class="num">Dipakai</th><th>Status</th><th></th></tr></thead>
+            <thead><tr><th class="num">Urut</th><th>Kode</th><th>Nama</th><th>Rumpun</th><th>Kode baku</th><th>Jenjang yang berlaku (posisi kolom)</th><th class="num">Dipakai</th><th>Status</th><th></th></tr></thead>
             <tbody>
                 <tr v-for="j in jabatan" :key="j.id">
                     <td class="num">{{ j.urutan }}</td><td class="small">{{ j.kode }}</td><td>{{ j.nama }}</td><td class="text-capitalize">{{ j.rumpun }}</td>
+                    <td><Tautan :kode="j.kel_jabatan_siasn_id" :t="j.tautan" /></td>
                     <td><span v-for="x in j.jenjangs" :key="x.id" class="badge bg-light text-dark border me-1">{{ x.pivot.urutan_kolom }}. {{ x.nama }}</span><span v-if="!j.jenjangs.length" class="text-muted small">belum ada</span></td>
                     <td class="num">{{ j.rekomendasis_count }}</td>
                     <td><span class="badge" :class="j.is_active ? 'bg-success' : 'bg-secondary'">{{ j.is_active ? 'Aktif' : 'Nonaktif' }}</span></td>
@@ -38,10 +39,11 @@
     <div v-show="tab === 'jenjang'" class="card">
         <div class="card-header d-flex justify-content-between align-items-center"><span>Jenjang <span v-if="!bolehAdmin" class="small text-muted ms-1">(milik bersama; penambahan jenjang oleh administrator)</span></span><button v-if="bolehAdmin" class="btn btn-sm btn-primary" @click="buka('jenjang')"><i class="fa fa-plus-circle me-1"></i> Tambah</button></div>
         <div class="table-responsive"><table class="table table-hover mb-0">
-            <thead><tr><th>Rumpun</th><th class="num">Urut</th><th>Kode</th><th>Nama</th><th>Status</th><th v-if="bolehAdmin"></th></tr></thead>
+            <thead><tr><th>Rumpun</th><th class="num">Urut</th><th>Kode</th><th>Nama</th><th>Kode baku</th><th>Status</th><th v-if="bolehAdmin"></th></tr></thead>
             <tbody>
                 <tr v-for="j in jenjang" :key="j.id">
                     <td class="text-capitalize">{{ j.rumpun }}</td><td class="num">{{ j.urutan }}</td><td class="small">{{ j.kode }}</td><td>{{ j.nama }}</td>
+                    <td><Tautan :kode="j.jenjang_kode" :t="j.tautan" /></td>
                     <td><span class="badge" :class="j.is_active ? 'bg-success' : 'bg-secondary'">{{ j.is_active ? 'Aktif' : 'Nonaktif' }}</span></td>
                     <td v-if="bolehAdmin" class="text-nowrap"><button class="btn btn-sm btn-light" @click="buka('jenjang', j)"><i class="fa fa-pencil"></i></button>
                         <button class="btn btn-sm btn-light text-danger" :disabled="j.dipakai" :title="j.dipakai ? 'Masih dipakai' : 'Hapus'" @click="destroy(`/jf-master/jenjang/${j.id}`, 'Hapus jenjang ini?')"><i class="fa fa-trash"></i></button></td>
@@ -54,11 +56,12 @@
     <div v-show="tab === 'sumber'" class="card">
         <div class="card-header d-flex justify-content-between align-items-center"><span>Sumber angka</span><button class="btn btn-sm btn-primary" @click="buka('sumber')"><i class="fa fa-plus-circle me-1"></i> Tambah</button></div>
         <div class="table-responsive"><table class="table table-hover mb-0">
-            <thead><tr><th class="num">Urut</th><th>Kode</th><th>Nama</th><th>Jenis</th><th>Tingkat</th><th>Sifat</th><th>Asal nilai</th><th class="num">Angka</th><th>Status</th><th></th></tr></thead>
+            <thead><tr><th class="num">Urut</th><th>Kode</th><th>Nama</th><th>Jenis</th><th>Tingkat</th><th>Sifat</th><th>Asal nilai</th><th>Kode baku</th><th class="num">Angka</th><th>Status</th><th></th></tr></thead>
             <tbody>
                 <tr v-for="s in sumber" :key="s.id">
                     <td class="num">{{ s.urutan }}</td><td class="small">{{ s.kode }}</td><td>{{ s.nama }}<div class="small text-muted">{{ s.keterangan }}</div></td>
                     <td class="text-capitalize">{{ s.jenis }}</td><td>{{ label('tingkat', s.tingkat) }}</td><td>{{ label('sifat', s.sifat) }}</td><td>{{ label('adapter', s.adapter) }}</td>
+                    <td><Tautan :kode="s.sumber_kebutuhan_kode" :t="s.tautan" /><div v-if="s.kirim_ke_dashboard" class="small text-success"><i class="fa fa-upload"></i> dikirim ke Dashboard</div></td>
                     <td class="num">{{ s.jumlah_fakta }}</td>
                     <td><span class="badge" :class="s.is_active ? 'bg-success' : 'bg-secondary'">{{ s.is_active ? 'Aktif' : 'Nonaktif' }}</span></td>
                     <td class="text-nowrap"><button class="btn btn-sm btn-light" @click="buka('sumber', s)"><i class="fa fa-pencil"></i></button>
@@ -73,10 +76,11 @@
     <div v-if="bolehAdmin" v-show="tab === 'pembina'" class="card">
         <div class="card-header d-flex justify-content-between align-items-center"><span>Instansi pembina</span><button class="btn btn-sm btn-primary" @click="buka('pembina')"><i class="fa fa-plus-circle me-1"></i> Tambah</button></div>
         <div class="table-responsive"><table class="table table-hover mb-0">
-            <thead><tr><th>Kode</th><th>Nama</th><th class="num">JF</th><th class="num">Sumber</th><th class="num">Profil impor</th><th class="num">Pengguna</th><th>Status</th><th></th></tr></thead>
+            <thead><tr><th>Kode</th><th>Nama</th><th>Kode baku</th><th class="num">JF</th><th class="num">Sumber</th><th class="num">Profil impor</th><th class="num">Pengguna</th><th>Status</th><th></th></tr></thead>
             <tbody>
                 <tr v-for="p in pembina" :key="p.id">
                     <td class="small">{{ p.kode }}</td><td>{{ p.nama }}<div class="small text-muted">{{ p.keterangan }}</div></td>
+                    <td><Tautan :kode="p.kode_baku" :t="p.tautan" /></td>
                     <td class="num">{{ p.jabatan_pokok_count }}</td><td class="num">{{ p.sumber_count }}</td><td class="num">{{ p.profil_count }}</td><td class="num">{{ p.users_count }}</td>
                     <td><span class="badge" :class="p.is_active ? 'bg-success' : 'bg-secondary'">{{ p.is_active ? 'Aktif' : 'Nonaktif' }}</span></td>
                     <td class="text-nowrap"><button class="btn btn-sm btn-light" @click="buka('pembina', p)"><i class="fa fa-pencil"></i></button>
@@ -99,6 +103,16 @@
                 <Field class="col-md-6" label="Sifat" :error="err.sifat"><select v-model="f.sifat" class="form-select"><option v-for="o in opsi.sifat" :key="o.value" :value="o.value">{{ o.label }}</option></select></Field>
                 <Field v-if="opsi.adapter.length > 1" class="col-md-12" label="Asal nilai" :error="err.adapter"><select v-model="f.adapter" class="form-select"><option v-for="o in opsi.adapter" :key="o.value" :value="o.value">{{ o.label }}</option></select></Field>
             </template>
+            <Field class="col-12" label="Kode referensi baku (Dashboard)" :error="err[KONFIG[dlg.tipe].kolom]" :help="opsiRef(dlg.tipe).length ? 'Ketik untuk mencari, lalu pilih dari daftar referensi Dashboard.' : 'Referensi Dashboard belum disinkron: kode diisi manual dan diverifikasi setelah sinkron.'">
+                <input v-model="f[KONFIG[dlg.tipe].kolom]" class="form-control" :class="{ 'is-invalid': err[KONFIG[dlg.tipe].kolom] }" :list="'ref-' + dlg.tipe" :placeholder="KONFIG[dlg.tipe].contoh">
+                <datalist :id="'ref-' + dlg.tipe"><option v-for="o in opsiRef(dlg.tipe)" :key="o.kode" :value="o.kode">{{ o.nama }}</option></datalist>
+            </Field>
+            <div v-if="dlg.tipe === 'sumber'" class="col-12 form-check form-switch ms-2">
+                <input id="kirim-dashboard" v-model="f.kirim_ke_dashboard" type="checkbox" class="form-check-input" :disabled="f.adapter !== 'fakta'">
+                <label for="kirim-dashboard" class="form-check-label">Kirim angka sumber ini ke Dashboard</label>
+                <div class="form-text">Hanya untuk sumber impor yang berkode baku. Angka yang berasal dari Dashboard tidak dikirim balik.</div>
+                <div v-if="err.kirim_ke_dashboard" class="text-danger small">{{ err.kirim_ke_dashboard }}</div>
+            </div>
             <Field v-if="dlg.tipe !== 'pembina'" class="col-md-6" label="Urutan tampil" :error="err.urutan"><input v-model="f.urutan" type="number" min="0" class="form-control"></Field>
             <Field v-if="dlg.tipe !== 'jenjang'" class="col-12" label="Keterangan" :error="err.keterangan"><input v-model="f.keterangan" class="form-control"></Field>
             <div class="col-12 form-check form-switch ms-2"><input id="aktif-master" v-model="f.is_active" type="checkbox" class="form-check-input"><label for="aktif-master" class="form-check-label">Aktif</label></div>
@@ -123,20 +137,23 @@ import { reactive, ref } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
 import Modal from '../../Components/Modal.vue';
 import Field from '../../Components/Field.vue';
+import Tautan from '../../Components/TautanReferensi.vue';
 import { destroy } from '../../confirm';
 
-const props = defineProps({ pembinaOptions: Array, pembinaId: Number, bolehAdmin: Boolean, pembina: { type: Array, default: () => [] }, jabatan: Array, jenjang: Array, sumber: Array, opsi: Object });
+const props = defineProps({ pembinaOptions: Array, pembinaId: Number, bolehAdmin: Boolean, pembina: { type: Array, default: () => [] }, jabatan: Array, jenjang: Array, sumber: Array, opsi: Object, referensi: { type: Object, default: () => ({}) } });
 
 const tabs = [{ key: 'jabatan', label: 'Jabatan pokok' }, { key: 'jenjang', label: 'Jenjang' }, { key: 'sumber', label: 'Sumber angka' }, { key: 'pembina', label: 'Instansi pembina', admin: true }];
 const tab = ref('jabatan');
 const label = (grup, v) => props.opsi[grup].find((o) => o.value === v)?.label || v;
 
 const KONFIG = {
-    jabatan: { nama: 'jabatan pokok', url: '/jf-master/jabatan-pokok', awal: () => ({ kode: '', nama: '', rumpun: 'keahlian', urutan: 0, keterangan: '', is_active: true }) },
-    jenjang: { nama: 'jenjang', url: '/jf-master/jenjang', awal: () => ({ kode: '', nama: '', rumpun: 'keahlian', urutan: 0, is_active: true }) },
-    pembina: { nama: 'instansi pembina', url: '/jf-master/pembina', awal: () => ({ kode: '', nama: '', keterangan: '', is_active: true }) },
-    sumber: { nama: 'sumber angka', url: '/jf-master/sumber', awal: () => ({ kode: '', nama: '', jenis: 'kebutuhan', tingkat: 'instansi', sifat: 'foto', adapter: 'fakta', urutan: 0, keterangan: '', is_active: true }) },
+    jabatan: { nama: 'jabatan pokok', url: '/jf-master/jabatan-pokok', kolom: 'kel_jabatan_siasn_id', jenis: 'kel-jabatan', contoh: 'KEL_JABATAN_ID, 32 karakter heksa', awal: () => ({ kode: '', nama: '', rumpun: 'keahlian', kel_jabatan_siasn_id: '', urutan: 0, keterangan: '', is_active: true }) },
+    jenjang: { nama: 'jenjang', url: '/jf-master/jenjang', kolom: 'jenjang_kode', jenis: 'jenjang', contoh: 'mis. PT, MU, TR', awal: () => ({ kode: '', nama: '', rumpun: 'keahlian', jenjang_kode: '', urutan: 0, is_active: true }) },
+    pembina: { nama: 'instansi pembina', url: '/jf-master/pembina', kolom: 'kode_baku', jenis: 'instansi-pembina', contoh: 'mis. bkn', awal: () => ({ kode: '', nama: '', kode_baku: '', keterangan: '', is_active: true }) },
+    sumber: { nama: 'sumber angka', url: '/jf-master/sumber', kolom: 'sumber_kebutuhan_kode', jenis: 'sumber-kebutuhan', contoh: 'mis. rekom_bkn (kosongkan bila tidak dikirim ke Dashboard)', awal: () => ({ kode: '', nama: '', jenis: 'kebutuhan', tingkat: 'instansi', sifat: 'foto', adapter: 'fakta', sumber_kebutuhan_kode: '', kirim_ke_dashboard: false, urutan: 0, keterangan: '', is_active: true }) },
 };
+
+const opsiRef = (tipe) => props.referensi[KONFIG[tipe].jenis] || [];
 
 const dlg = ref(null);
 const f = reactive({});

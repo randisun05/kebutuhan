@@ -36,6 +36,23 @@ Aturan pengamanan data:
 - Jenjang yang sudah punya angka untuk suatu jabatan tidak dapat dilepas dari jabatan itu.
 - Setiap perubahan tercatat di **Log Audit**.
 
+### Kode referensi baku
+
+Setiap tab memiliki kolom **Kode baku**: kode yang sama dengan Dashboard dan aplikasi ekosistem lain, sehingga data SIMONKEB dapat dipadukan dengan data aplikasi lain. Master SIMONKEB tetap dipakai seperti biasa, hanya ditautkan ke kode itu.
+
+| Tab | Kode baku | Contoh |
+| --- | --- | --- |
+| Jabatan pokok | ID kelompok jabatan BKN (KEL_JABATAN_ID) | Analis SDM Aparatur = `142ed095…` |
+| Jenjang | Kode jenjang BKN | PT, MU, MA, UT, TR, MH, PY |
+| Sumber angka | Kode sumber kebutuhan | `rekom_bkn`, `penetapan_menpan` (wajib bila sumber dikirim ke Dashboard) |
+| Instansi pembina | Kode instansi pembina | `bkn` |
+
+Pada form **Sumber angka**, isian **Kirim angka sumber ini ke Dashboard** menentukan apakah angka sumber itu dikirim ke Dashboard (lihat [Integrasi](/panduan/21-integrasi)). Isian ini hanya untuk sumber berasal impor yang sudah memiliki kode baku; angka yang berasal dari Dashboard tidak dikirim balik. Sumber yang dikirim bertanda *dikirim ke Dashboard* di tabel.
+
+Master bawaan BKN sudah terisi kodenya. Untuk master baru, isi kode di form ubah. Bila referensi Dashboard sudah disinkron, ketik lalu pilih dari daftar; kode yang tidak ada di referensi ditolak.
+
+Arti ikon di samping kode: hijau = cocok dengan referensi aktif; jam = referensi belum disinkron sehingga belum dapat diperiksa; segitiga kuning = butir referensi sudah nonaktif (arahkan kursor untuk melihat penggantinya); silang merah = kode tidak ada di referensi. Ringkasan kelengkapan tautan ada di menu [Integrasi](/panduan/21-integrasi).
+
 ## Alias Instansi
 
 Menu **Alias Instansi** memuat nama instansi sebagaimana tertulis di sumber data dan pemetaannya ke **referensi instansi BKN**. Beberapa alias boleh menuju satu instansi, sehingga instansi yang berganti nama atau ditulis berbeda tetap menyatu.
@@ -44,6 +61,7 @@ Menu **Alias Instansi** memuat nama instansi sebagaimana tertulis di sumber data
 - **Ubah** untuk memilih referensi instansi (ketik nama lalu pilih dari daftar), serta mengisi pokja dan wilayah kerja yang bersifat opsional.
 - **Tambah alias** untuk mendaftarkan nama lama atau penulisan lain sebelum impor berikutnya. Nama yang sama setelah dinormalkan ditolak.
 - Alias yang sudah dipakai data rekomendasi tidak dapat dihapus.
+- Kolom **Kode baku (INSTANSI_ID)** terisi otomatis dari referensi instansi yang dipilih. Kartu **Tertaut kode baku** menunjukkan persentase alias yang sudah memiliki kode itu.
 
 ![Alias Instansi](/img/panduan/alias-instansi.png)
 

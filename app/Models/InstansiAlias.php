@@ -20,9 +20,19 @@ class InstansiAlias extends Model
 
     protected $guarded = [];
 
+    /** Kode baku instansi (INSTANSI_ID tabref = referensi `instansi` Dashboard) mengikuti referensi instansi BKN yang dipetakan. */
+    protected static function booted(): void
+    {
+        static::saving(function (self $alias) {
+            if ($alias->isDirty('ref_instansi_id') || ($alias->ref_instansi_id && blank($alias->instansi_siasn_id))) {
+                $alias->instansi_siasn_id = $alias->ref_instansi_id ? RefInstansiBkn::whereKey($alias->ref_instansi_id)->value('siasn_id') : null;
+            }
+        });
+    }
+
     public function getActivitylogOptions(): LogOptions
     {
-        return LogOptions::defaults()->logOnly(['nama', 'ref_instansi_id', 'jenis_instansi'])->logOnlyDirty()->dontSubmitEmptyLogs()->useLogName('master');
+        return LogOptions::defaults()->logOnly(['nama', 'ref_instansi_id', 'instansi_siasn_id', 'jenis_instansi'])->logOnlyDirty()->dontSubmitEmptyLogs()->useLogName('master');
     }
 
     public static function normalisasi(?string $nama): string
