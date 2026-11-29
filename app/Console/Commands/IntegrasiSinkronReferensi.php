@@ -18,13 +18,20 @@ class IntegrasiSinkronReferensi extends Command
     public function handle(SinkronReferensi $sinkron, Referensi $referensi): int
     {
         $jenis = $this->argument('jenis') ?: null;
-        foreach ($sinkron->jalankan($jenis, (bool) $this->option('penuh')) as $kode => $h) {
-            $this->line("{$kode}: {$h['butir']} butir, {$h['alias']} alias");
+        $gagal = null;
+        try {
+            foreach ($sinkron->jalankan($jenis, (bool) $this->option('penuh')) as $kode => $h) {
+                $this->line("{$kode}: {$h['butir']} butir, {$h['alias']} alias");
+            }
+        } catch (\Throwable $e) {                                       // mis. 429/5xx: usulan tetap diantrekan di bawah
+            $gagal = $e;
+            $this->warn('Sinkron referensi gagal: '.$e->getMessage());
         }
+        // Pengantrean usulan TIDAK bergantung pada keberhasilan tarik referensi: usulan masuk outbox dan terkirim sendiri.
         if ($app = $this->option('usulkan')) {
             $this->info('Diusulkan ke DSB: '.$referensi->usulkan($app).' nilai lokal (dikirim lewat integrasi:kirim).');
         }
 
-        return self::SUCCESS;
+        return $gagal ? self::FAILURE : self::SUCCESS;
     }
 }

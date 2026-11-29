@@ -256,6 +256,22 @@ class IntegrasiPusbinTest extends TestCase
         $this->assertSame('terkirim', $baris->fresh()->status);
     }
 
+    public function test_usulan_tetap_diantrekan_walau_sinkron_gagal_dan_bisa_dikirim_per_dataset(): void
+    {
+        $this->jawab['#^/api/v1/referensi$#'] = fn () => Http::response(['message' => 'Terlalu banyak permintaan'], 429, ['Retry-After' => '60']);
+        $this->terimaSemua();
+        ReferensiJenis::create(['kode' => 'instansi', 'nama' => 'Instansi', 'sumber' => 'bkn']);
+        app(Referensi::class)->petakan('instansi', 'Pemkab Contoh');
+
+        $this->artisan('integrasi:sinkron-referensi', ['--usulkan' => 'KEB'])->assertFailed();     // sinkron gagal, tetapi usulan tetap diantrekan
+        $this->assertSame(['referensi-usulan', 'menunggu'], [IntegrasiOutbox::sole()->dataset, IntegrasiOutbox::sole()->status]);
+        $this->assertSame('diusulkan', ReferensiPetaLokal::sole()->status);
+
+        $this->artisan('integrasi:kirim', ['dataset' => 'referensi-usulan'])->assertSuccessful();  // tidak terdaftar di integrasi_dataset: kirim outbox-nya saja
+        $this->assertSame('terkirim', IntegrasiOutbox::sole()->status);
+        $this->artisan('integrasi:kirim', ['dataset' => 'tidak-ada'])->assertFailed();
+    }
+
     public function test_pangkas_log_sesuai_pengaturan(): void
     {
         Pengaturan::simpan('integrasi.log_retensi_hari', 30, 'angka');

@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\IntegrasiDataset;
+use App\Models\IntegrasiOutbox;
 use App\Services\Pusbin\Outbox;
 use Cron\CronExpression;
 use Illuminate\Console\Command;
@@ -20,7 +21,9 @@ class IntegrasiKirim extends Command
     public function handle(Outbox $outbox): int
     {
         $kode = $this->argument('dataset');
-        if (! $this->option('tanpa-antre')) {
+        // Dataset yang hanya diisi lewat Outbox::tambah() (mis. referensi-usulan) tidak terdaftar di integrasi_dataset: cukup kirim outbox-nya.
+        $hanyaOutbox = $kode && ! IntegrasiDataset::where('kode', $kode)->exists() && IntegrasiOutbox::where('dataset', $kode)->exists();
+        if (! $this->option('tanpa-antre') && ! $hanyaOutbox) {
             $daftar = IntegrasiDataset::when($kode, fn ($q) => $q->where('kode', $kode), fn ($q) => $q->where('aktif', true))->get();
             if ($kode && $daftar->isEmpty()) {
                 $this->error("Dataset {$kode} tidak terdaftar di integrasi_dataset.");
