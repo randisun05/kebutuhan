@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
@@ -27,5 +28,8 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(6)->by('ai-menit:'.$request->user()?->id),
             Limit::perDay(100)->by('ai-hari:'.$request->user()?->id),
         ]);
+
+        // Paket Integrasi DSB v2: konsol Integrasi hanya untuk administrator sistem
+        Gate::define('kelola-integrasi', fn ($user) => method_exists($user, 'isAdmin') && $user->isAdmin());
     }
 }

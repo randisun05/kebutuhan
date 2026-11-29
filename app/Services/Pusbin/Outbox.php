@@ -1,0 +1,128 @@
+<?php
+
+namespace App\Services\Pusbin;
+
+use App\Models\IntegrasiDataset;
+use App\Models\IntegrasiOutbox;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Outbox kiriman ke DSB (A4: setiap kiriman keluar punya jejak, dapat dikirim ulang dari konsol).
+ *  - antrekan(dataset): ambil perubahan dari SumberDataset sejak kursor → baris outbox (≤500 item per baris) → kursor maju.
+ *  - tambah(dataset, items, kunci): antrekan item langsung (mis. referensi-usulan).
+ *  - kirim(baris): satu permintaan; jadwal ulang 1, 5, 15, 30, 60, 120, 240, 480 menit untuk gagal sementara.
+ */
+class Outbox
+{
+    /** @var array<int, int> menit */
+    public const JEDA_MENIT = [1, 5, 15, 30, 60, 120, 240, 480];
+
+    public const MAKS_PERCOBAAN = 9;
+
+    public const MAKS_HALAMAN_SEKALI_ANTRE = 200;
+
+    public function __construct(private PusbinClient $client) {}
+
+    /** @return int jumlah baris outbox baru */
+    public function antrekan(IntegrasiDataset $ds): int
+    {
+        $sumber = $ds->sumber();
+        $batas = max(1, min(PusbinClient::BATAS, (int) $ds->ukuran_batch));
+        $baru = 0;
+        for ($i = 0; $i < self::MAKS_HALAMAN_SEKALI_ANTRE; $i++) {
+            $kursorLama = $ds->kursor;
+            $hasil = $sumber->ambilPerubahan($kursorLama, $batas);
+            if ($hasil->items === []) {
+                if ($hasil->kursor !== null && $hasil->kursor !== $kursorLama) {
+                    $ds->forceFill(['kursor' => $hasil->kursor])->save();   // halaman tersaring habis tetapi kursor maju: lanjut, jangan macet
+
+                    continue;
+                }
+                break;
+            }
+            DB::transaction(function () use ($ds, $hasil, $batas, &$baru) {
+                foreach (array_chunk(array_values($hasil->items), $batas) as $potongan) {
+                    $baris = IntegrasiOutbox::firstOrCreate(
+                        ['idempotency_key' => $ds->kode.':'.sha1((string) json_encode($potongan))],      // isi sama = kiriman sama
+                        ['dataset' => $ds->kode, 'payload' => ['items' => $potongan], 'jumlah_item' => count($potongan), 'status' => 'menunggu'],
+                    );
+                    $baru += (int) $baris->wasRecentlyCreated;
+                }
+                $ds->forceFill(['kursor' => $hasil->kursor])->save();
+            });
+            if ($hasil->kursor === null || $hasil->kursor === $kursorLama) {
+                break;                                                    // selesai, atau sumber tidak memajukan kursor (cegah putaran tanpa akhir)
+            }
+        }
+
+        return $baru;
+    }
+
+    /** @param  array<int, array<string, mixed>>  $items */
+    public function tambah(string $dataset, array $items, string $kunci): int
+    {
+        $baru = 0;
+        foreach (array_chunk(array_values($items), PusbinClient::BATAS) as $n => $potongan) {
+            $baris = IntegrasiOutbox::firstOrCreate(['idempotency_key' => mb_substr("{$kunci}:{$n}", 0, 150)],
+                ['dataset' => $dataset, 'payload' => ['items' => $potongan], 'jumlah_item' => count($potongan), 'status' => 'menunggu']);
+            $baru += (int) $baris->wasRecentlyCreated;
+        }
+
+        return $baru;
+    }
+
+    /** Baris yang waktunya dikirim (menunggu, atau gagal sementara yang jadwalnya tiba). */
+    public function jatuhTempo(?string $dataset = null)
+    {
+        return IntegrasiOutbox::whereIn('status', IntegrasiOutbox::STATUS_TERBUKA)
+            ->where('percobaan', '<', self::MAKS_PERCOBAAN)
+            ->where(fn ($q) => $q->whereNull('jadwal_berikut')->orWhere('jadwal_berikut', '<=', now()))
+            ->when($dataset, fn ($q) => $q->where('dataset', $dataset))
+            ->orderBy('id');
+    }
+
+    public function kirim(IntegrasiOutbox $baris): IntegrasiOutbox
+    {
+        $ds = IntegrasiDataset::where('kode', $baris->dataset)->first();
+        try {
+            ApiConnections::koneksi('pusbin');
+        } catch (PusbinKonfigurasiException $e) {
+            // Koneksi belum diatur/nonaktif: baris dibiarkan menunggu (bukan ditolak) dan terkirim sendiri setelah koneksi diatur.
+            $baris->forceFill(['galat_terakhir' => $e->getMessage()])->save();
+
+            return $baris;
+        }
+        $baris->percobaan++;
+        try {
+            $hasil = $this->client->kirimSatu($baris->dataset, $baris->payload['items'] ?? [], $baris->idempotency_key);
+        } catch (PusbinTidakTersedia $e) {
+            $habis = $baris->percobaan >= self::MAKS_PERCOBAAN;
+            $tunggu = $e->tungguDetik ?? 60 * self::JEDA_MENIT[min($baris->percobaan - 1, count(self::JEDA_MENIT) - 1)];
+            $baris->fill(['status' => 'gagal', 'galat_terakhir' => $e->getMessage().($habis ? ' (percobaan habis: kirim ulang dari konsol)' : ''),
+                'jadwal_berikut' => $habis ? null : now()->addSeconds($tunggu)])->save();
+            $ds?->forceFill(['terakhir_galat' => mb_substr($e->getMessage(), 0, 500)])->save();
+
+            return $baris;
+        } catch (PusbinKonfigurasiException $e) {
+            $baris->fill(['status' => 'ditolak', 'galat_terakhir' => $e->getMessage(), 'jadwal_berikut' => null])->save();
+            $ds?->forceFill(['terakhir_galat' => mb_substr($e->getMessage(), 0, 500)])->save();
+
+            return $baris;
+        }
+
+        $baris->fill([
+            'status' => $hasil->bersih() ? 'terkirim' : 'sebagian', 'diterima' => $hasil->diterima, 'ditolak' => $hasil->ditolak,
+            'galat_terakhir' => $hasil->bersih() ? null : json_encode(array_slice($hasil->galat, 0, 20), JSON_UNESCAPED_UNICODE),
+            'terkirim_pada' => now(), 'jadwal_berikut' => null,
+        ])->save();
+        $ds?->forceFill(['terakhir_berhasil_pada' => now(), 'terakhir_galat' => $hasil->bersih() ? null : "{$hasil->ditolak} item ditolak DSB (lihat outbox #{$baris->id})"])->save();
+
+        return $baris;
+    }
+
+    /** Siapkan ulang baris untuk dikirim (tombol "Kirim ulang"). Item yang ditolak harus diperbaiki di sumber dan dikirim dengan versi naik. */
+    public function siapkanUlang(IntegrasiOutbox $baris): void
+    {
+        $baris->fill(['status' => 'menunggu', 'percobaan' => 0, 'jadwal_berikut' => null])->save();
+    }
+}

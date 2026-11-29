@@ -73,6 +73,7 @@ export default {
                     { label: 'Profil Impor', href: '/impor-profil', icon: 'fa-columns', roles: ['admin', 'pembina'] },
                     { label: 'Pengguna', href: '/users', icon: 'fa-user-secret', roles: ['admin'] },
                     { label: 'Log Audit', href: '/audit', icon: 'fa-shield', roles: ['admin'] },
+                    { label: 'Integrasi', href: '/integrasi', icon: 'fa-plug', roles: ['admin'] },
                     { label: 'Pedoman & Regulasi', href: '/pedoman', icon: 'fa-book', roles: ALL },
                     { label: 'Panduan Pengguna', href: '/panduan', icon: 'fa-life-ring', roles: ['admin', 'verifikator_bkn', 'validator_kemenpan', 'operator_instansi', 'pimpinan', 'pembina'] },
                 ] },
