@@ -2,93 +2,103 @@
 
 namespace App\Services\Dashboard;
 
-use Illuminate\Http\Client\PendingRequest;
-use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Http;
+use App\Services\Pusbin\ApiConnections;
+use App\Services\Pusbin\PusbinKonfigurasiException;
 use Throwable;
 
 /**
- * Klien API Dashboard untuk data JF (bezetting kondisi kini per instansi × jabatan × jenjang). Alamat, autentikasi, nama
- * parameter, dan nama field respons dibaca dari config/dashboardjf.php karena spesifikasi API masih dapat berubah.
- * Mendukung paginasi (parameter halaman + field halaman terakhir). Tidak pernah menulis ke database.
+ * Klien GET /api/v1/jf/bezetting Dashboard (DSB-05, kontrak INTEGRASI.md A6): jumlah ASN JF per instansi × kelompok jabatan × jenjang
+ * × jenis ASN dengan kode baku, dibaca berhalaman lewat kursor after_id. Alamat, token, timeout, dan saklar dari koneksi `pusbin`
+ * di menu Integrasi (Paket Integrasi DSB v2: ApiConnections::koneksi/http/catat). Tidak menulis data selain log panggilan.
  */
 class DashboardJfClient
 {
+    public const ENDPOINT = '/api/v1/jf/bezetting';
+
+    private const BATAS = 500;
+
+    private const MAKS_HALAMAN = 10000;
+
     public function aktif(): bool
     {
-        return (bool) config('dashboardjf.enabled') && filled(config('dashboardjf.base_url'));
+        return ApiConnections::aktif('pusbin');
     }
 
     /**
-     * Ambil seluruh baris untuk satu pembina.
+     * Ambil seluruh baris untuk satu instansi pembina (kode baku referensi `instansi-pembina`).
      *
-     * @return array{per: ?string, baris: array<int, array{instansi_id: ?string, instansi_kode: ?string, instansi_nama: ?string, jabatan: ?string, jenjang: ?string, jumlah: ?int}>}
+     * @return array{per: ?string, sumber: ?string, belum_terpetakan: int, belum_terpetakan_jumlah: int,
+     *     baris: array<int, array{instansi_siasn_id: ?string, instansi_nama: ?string, kel_jabatan_siasn_id: ?string, kel_jabatan_nama: ?string,
+     *     jenjang_kode: ?string, jenjang_nama: ?string, jenis_asn: ?string, jumlah: ?int, terpetakan: bool}>}
      */
     public function ambil(string $pembinaKode, ?string $per = null): array
     {
-        if (! $this->aktif()) {
-            throw new DashboardJfException('Integrasi API Dashboard belum aktif. Isi DASHBOARD_JF_ENABLED=true dan DASHBOARD_JF_BASE_URL (lihat docs/API-DASHBOARD.md).');
+        try {
+            $koneksi = ApiConnections::koneksi('pusbin');
+        } catch (PusbinKonfigurasiException) {
+            throw new DashboardJfException('Koneksi Dashboard belum aktif. Atur alamat dan token di menu Integrasi, lalu aktifkan koneksinya.');
         }
 
-        $cfg = config('dashboardjf');
-        $f = $cfg['respons'];
         $baris = [];
+        $meta = [];
         $perDiterima = null;
-        $halaman = 1;
+        $afterId = null;
+        $halaman = 0;
 
         do {
-            $query = array_filter([
-                $cfg['param']['pembina'] => $pembinaKode, $cfg['param']['per'] => $per,
-                $cfg['param']['halaman'] => $halaman, $cfg['param']['ukuran'] => $cfg['ukuran_halaman'],
-            ], fn ($v) => $v !== null && $v !== '');
-
+            $query = array_filter(['per' => $per, 'instansi_pembina_kode' => $pembinaKode, 'after_id' => $afterId, 'limit' => self::BATAS], fn ($v) => $v !== null && $v !== '');
+            $mulai = microtime(true);
             try {
-                $res = $this->request()->get(rtrim((string) $cfg['base_url'], '/').'/'.ltrim((string) $cfg['endpoint'], '/'), $query);
+                $res = ApiConnections::http('pusbin')->get(self::ENDPOINT, $query);
             } catch (Throwable $e) {
+                ApiConnections::catat($koneksi, 'GET', self::ENDPOINT, 0, $mulai, 'tidak terhubung');
                 throw new DashboardJfException('Tidak dapat menghubungi API Dashboard: '.$e->getMessage(), 0, $e);
             }
-            if ($res->status() === 401 || $res->status() === 403) {
-                throw new DashboardJfException("API Dashboard menolak akses (HTTP {$res->status()}). Periksa DASHBOARD_JF_TOKEN dan DASHBOARD_JF_AUTH_*.");
+            ApiConnections::catat($koneksi, 'GET', self::ENDPOINT, $res->status(), $mulai, $res->successful() ? null : "HTTP {$res->status()}");
+            if (in_array($res->status(), [401, 403], true)) {
+                throw new DashboardJfException("API Dashboard menolak akses (HTTP {$res->status()}). Periksa token koneksi Dashboard di menu Integrasi dan izin baca jf-agregat.");
+            }
+            if ($res->status() === 404) {
+                throw new DashboardJfException($per
+                    ? "Dashboard belum memiliki snapshot bezetting pada atau sebelum {$per}."
+                    : 'Endpoint bezetting tidak ditemukan (HTTP 404). Periksa alamat dasar koneksi Dashboard di menu Integrasi.');
             }
             if (! $res->successful()) {
                 throw new DashboardJfException("API Dashboard gagal (HTTP {$res->status()}).");
             }
 
-            $json = $res->json();
-            $data = Arr::get((array) $json, $f['data']);
+            $json = (array) $res->json();
+            $data = $json['data'] ?? null;
             if (! is_array($data)) {
-                throw new DashboardJfException("Respons API Dashboard tidak memuat field \"{$f['data']}\" berisi daftar. Sesuaikan DASHBOARD_JF_FIELD_DATA.");
+                throw new DashboardJfException('Respons API Dashboard tidak memuat field "data" berisi daftar. Periksa alamat dasar koneksi Dashboard di menu Integrasi.');
             }
-            $perDiterima ??= Arr::get((array) $json, $f['per']);
+            $meta = (array) ($json['meta'] ?? []);
+            $perDiterima ??= is_string($json['per'] ?? null) ? $json['per'] : null;
 
             foreach ($data as $r) {
-                $jumlah = Arr::get((array) $r, $f['jumlah']);
+                $r = (array) $r;
+                $jumlah = $r['jumlah'] ?? null;
                 $baris[] = [
-                    'instansi_id' => $this->teks(Arr::get((array) $r, $f['instansi_id'])), 'instansi_kode' => $this->teks(Arr::get((array) $r, $f['instansi_kode'])),
-                    'instansi_nama' => $this->teks(Arr::get((array) $r, $f['instansi_nama'])), 'jabatan' => $this->teks(Arr::get((array) $r, $f['jabatan'])),
-                    'jenjang' => $this->teks(Arr::get((array) $r, $f['jenjang'])), 'jumlah' => is_numeric($jumlah) ? (int) round((float) $jumlah) : null,
+                    'instansi_siasn_id' => $this->teks($r['instansi_siasn_id'] ?? null), 'instansi_nama' => $this->teks($r['instansi_nama'] ?? null),
+                    'kel_jabatan_siasn_id' => $this->teks($r['kel_jabatan_siasn_id'] ?? null), 'kel_jabatan_nama' => $this->teks($r['kel_jabatan_nama'] ?? null),
+                    'jenjang_kode' => $this->teks($r['jenjang_kode'] ?? null), 'jenjang_nama' => $this->teks($r['jenjang_nama'] ?? null),
+                    'jenis_asn' => $this->teks($r['jenis_asn'] ?? null), 'jumlah' => is_numeric($jumlah) ? (int) round((float) $jumlah) : null,
+                    'terpetakan' => (bool) ($r['terpetakan'] ?? true),
                 ];
             }
 
-            $terakhir = (int) (Arr::get((array) $json, $f['halaman_terakhir']) ?: 1);
-            $halaman++;
-        } while ($halaman <= $terakhir && $data !== [] && $halaman <= 10000);
+            $lanjut = (bool) ($meta['has_more'] ?? false) && filled($meta['next_after_id'] ?? null) && $data !== [];
+            if ($lanjut && (string) $meta['next_after_id'] === (string) $afterId) {
+                throw new DashboardJfException('Kursor halaman API Dashboard tidak bergerak (next_after_id sama); penarikan dihentikan.');
+            }
+            $afterId = $meta['next_after_id'] ?? null;
+        } while ($lanjut && ++$halaman < self::MAKS_HALAMAN);
 
-        return ['per' => is_string($perDiterima) ? $perDiterima : $per, 'baris' => $baris];
-    }
-
-    private function request(): PendingRequest
-    {
-        $req = Http::acceptJson()->timeout((int) config('dashboardjf.timeout'));
-        if (! config('dashboardjf.verify_ssl')) {
-            $req = $req->withoutVerifying();
-        }
-        if (filled($token = config('dashboardjf.token'))) {
-            $skema = trim((string) config('dashboardjf.auth_skema'));
-            $req = $req->withHeaders([config('dashboardjf.auth_header') => ($skema !== '' ? $skema.' ' : '').$token]);
-        }
-
-        return $req;
+        return [
+            'per' => $perDiterima, 'sumber' => $meta['sumber'] ?? null,
+            'belum_terpetakan' => (int) ($meta['belum_terpetakan'] ?? 0), 'belum_terpetakan_jumlah' => (int) ($meta['belum_terpetakan_jumlah'] ?? 0),
+            'baris' => $baris,
+        ];
     }
 
     private function teks(mixed $v): ?string

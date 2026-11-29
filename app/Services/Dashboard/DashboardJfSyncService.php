@@ -15,107 +15,131 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Menulis hasil API Dashboard ke kebutuhan_fakta untuk sumber ber-adapter "dashboard" milik satu pembina.
- * Jabatan dan jenjang dicocokkan dengan master (kode atau nama); yang tidak cocok dilaporkan, tidak dibuat otomatis
- * agar master tetap terkurasi. Alias instansi dicocokkan lewat ID SIASN/kode/nama, dan dibuat bila belum ada.
+ * KEB-03: menulis bezetting dari GET /api/v1/jf/bezetting Dashboard ke kebutuhan_fakta (berversi) untuk sumber ber-adapter "dashboard"
+ * milik satu pembina. Pencocokan hanya lewat kode baku (INTEGRASI.md A5): instansi_siasn_id, kel_jabatan_siasn_id, jenjang_kode.
+ * Baris berkode null (belum terpetakan di Dashboard) atau berkode yang tidak dikenal master SIMONKEB dilaporkan, tidak membuat master baru.
+ * PNS dan PPPK dijumlahkan per instansi × jabatan × jenjang.
  */
 class DashboardJfSyncService
 {
     public function __construct(private DashboardJfClient $klien, private KebutuhanFaktaService $fakta) {}
 
-    /** @return array{impor_id: ?int, baris: int, fakta_baru: int, alias_baru: int, header_baru: int, tak_cocok: array<string, int>} */
+    /** @return array{impor_id: ?int, per: ?string, baris: int, fakta_baru: int, alias_baru: int, header_baru: int, belum_terpetakan: int, tak_cocok: array<string, int>, siap?: int} */
     public function jalankan(InstansiPembina $pembina, ?string $per = null, bool $uji = false): array
     {
         $sumber = SumberData::where('pembina_id', $pembina->id)->where('adapter', 'dashboard')->first();
         if (! $sumber) {
-            throw new DashboardJfException("Pembina {$pembina->kode} belum punya sumber data ber-adapter \"dashboard\" (menu Referensi JF → Sumber Data).");
+            throw new DashboardJfException("Pembina {$pembina->kode} belum punya sumber data ber-adapter \"dashboard\" (menu Master JF & Sumber).");
+        }
+        if (blank($pembina->kode_baku)) {
+            throw new DashboardJfException("Pembina {$pembina->kode} belum punya kode baku referensi (menu Master JF & Sumber → Instansi pembina).");
         }
 
-        $hasil = $this->klien->ambil((string) $pembina->kode, $per);
-        $tglData = $this->tanggal($hasil['per']);
+        $hasil = $this->klien->ambil((string) $pembina->kode_baku, $per);
+        $tglData = $this->tanggal($hasil['per']) ?? now()->toDateString();
 
-        $jabatan = $this->indeks(JfJabatanPokok::where('pembina_id', $pembina->id)->get());
-        $jenjang = $this->indeks(JfJenjang::all());
-        $refSiasn = RefInstansiBkn::pluck('id', 'siasn_id')->all();
-        $refKode = RefInstansiBkn::whereNotNull('kode')->pluck('id', 'kode')->all();
-        $aliasAda = InstansiAlias::pluck('id', 'nama_normal')->all();
+        $jabatan = JfJabatanPokok::where('pembina_id', $pembina->id)->whereNotNull('kel_jabatan_siasn_id')->with('jenjangs:id')->get()
+            ->keyBy(fn ($j) => mb_strtolower($j->kel_jabatan_siasn_id));
+        $jenjang = JfJenjang::whereNotNull('jenjang_kode')->get()->keyBy(fn ($j) => mb_strtoupper($j->jenjang_kode));
 
         $tak = [];
-        $catat = function (string $jenis, ?string $nilai) use (&$tak) {
-            $k = $jenis.': '.($nilai ?? '(kosong)');
+        $catat = function (string $jenis, ?string $kode, ?string $nama = null) use (&$tak) {
+            $k = $jenis.': '.($kode ?? '(kosong)').($nama ? " ({$nama})" : '');
             $tak[$k] = ($tak[$k] ?? 0) + 1;
         };
 
-        // satu nilai per instansi × jabatan × jenjang; baris ganda dijumlahkan
+        // satu nilai per instansi × jabatan × jenjang; PNS + PPPK dan baris ganda dijumlahkan
         $agregat = [];
+        $belum = 0;
         foreach ($hasil['baris'] as $r) {
-            $jab = $jabatan[$this->kunci($r['jabatan'])] ?? null;
-            $jen = $jenjang[$this->kunci($r['jenjang'])] ?? null;
-            if (! $jab) {
-                $catat('jabatan tidak dikenal', $r['jabatan']);
-            }
-            if (! $jen) {
-                $catat('jenjang tidak dikenal', $r['jenjang']);
-            }
-            if ($r['jumlah'] === null) {
-                $catat('jumlah kosong', $r['jabatan']);
-            }
-            $nama = $r['instansi_nama'];
-            if (! $jab || ! $jen || $r['jumlah'] === null || blank($nama)) {
-                if (blank($nama)) {
-                    $catat('nama instansi kosong', $r['jabatan']);
-                }
+            if (! $r['terpetakan'] || ! $r['instansi_siasn_id'] || ! $r['kel_jabatan_siasn_id'] || ! $r['jenjang_kode']) {
+                $belum++;
+                $kosong = ! $r['instansi_siasn_id'] ? 'instansi' : (! $r['kel_jabatan_siasn_id'] ? 'jabatan' : 'jenjang');
+                $catat("belum terpetakan di Dashboard ({$kosong})", null, $r[$kosong === 'instansi' ? 'instansi_nama' : ($kosong === 'jabatan' ? 'kel_jabatan_nama' : 'jenjang_nama')]);
 
                 continue;
             }
-            $normal = InstansiAlias::normalisasi($nama);
-            $ref = $refSiasn[$r['instansi_id']] ?? $refKode[$r['instansi_kode']] ?? null;
-            $k = $normal.'|'.$jab->id.'|'.$jen->id;
-            $agregat[$k] ??= ['normal' => $normal, 'nama' => $nama, 'ref' => $ref, 'jab' => $jab->id, 'jen' => $jen->id, 'n' => 0];
+            $jab = $jabatan[mb_strtolower($r['kel_jabatan_siasn_id'])] ?? null;
+            $jen = $jenjang[mb_strtoupper($r['jenjang_kode'])] ?? null;
+            if (! $jab) {
+                $catat('kode jabatan tidak dikenal master', $r['kel_jabatan_siasn_id'], $r['kel_jabatan_nama']);
+            }
+            if (! $jen) {
+                $catat('kode jenjang tidak dikenal master', $r['jenjang_kode'], $r['jenjang_nama']);
+            }
+            if ($jab && $jen && ! $jab->jenjangs->contains('id', $jen->id)) {
+                $catat("jenjang {$jen->nama} tidak berlaku untuk {$jab->nama}", $r['jenjang_kode']);
+                $jen = null;
+            }
+            if ($r['jumlah'] === null) {
+                $catat('jumlah kosong', $r['instansi_siasn_id'], $r['instansi_nama']);
+            }
+            if (! $jab || ! $jen || $r['jumlah'] === null) {
+                continue;
+            }
+            $kodeInstansi = mb_strtolower($r['instansi_siasn_id']);
+            $k = $kodeInstansi.'|'.$jab->id.'|'.$jen->id;
+            $agregat[$k] ??= ['siasn' => $r['instansi_siasn_id'], 'kunci' => $kodeInstansi, 'nama' => $r['instansi_nama'], 'jab' => $jab->id, 'jen' => $jen->id, 'n' => 0];
             $agregat[$k]['n'] += max(0, $r['jumlah']);
         }
 
+        $ringkas = ['per' => $hasil['per'], 'baris' => count($hasil['baris']), 'belum_terpetakan' => $belum];
         if ($uji) {
-            return ['impor_id' => null, 'baris' => count($hasil['baris']), 'fakta_baru' => 0, 'alias_baru' => 0, 'header_baru' => 0, 'tak_cocok' => $tak, 'siap' => count($agregat)];
+            return $ringkas + ['impor_id' => null, 'fakta_baru' => 0, 'alias_baru' => 0, 'header_baru' => 0, 'tak_cocok' => $tak, 'siap' => count($agregat)];
         }
 
-        return DB::transaction(function () use ($agregat, $hasil, $sumber, $aliasAda, $tak, $tglData, $pembina) {
+        return DB::transaction(function () use ($agregat, $hasil, $sumber, $tak, $tglData, $pembina, $ringkas) {
             $impor = RekomendasiJfImpor::create(['nama_berkas' => 'API Dashboard ('.$pembina->kode.')', 'jumlah_baris' => count($hasil['baris']), 'peringatan' => array_slice(array_keys($tak), 0, 300)]);
+            $alias = $this->petaAlias();
             $faktaBaru = $aliasBaru = $headerBaru = 0;
             foreach ($agregat as $a) {
-                $alias = isset($aliasAda[$a['normal']]) ? InstansiAlias::find($aliasAda[$a['normal']]) : null;
-                if (! $alias) {
-                    $alias = InstansiAlias::create(['nama' => $a['nama'], 'nama_normal' => $a['normal'], 'ref_instansi_id' => $a['ref'], 'asal' => 'dashboard']);
-                    $aliasAda[$a['normal']] = $alias->id;
+                if (! isset($alias[$a['kunci']])) {
+                    $alias[$a['kunci']] = $this->buatAlias($a['siasn'], $a['nama']);
                     $aliasBaru++;
-                } elseif (! $alias->ref_instansi_id && $a['ref']) {
-                    $alias->update(['ref_instansi_id' => $a['ref']]);
                 }
-                $rekom = RekomendasiJf::firstOrCreate(['alias_id' => $alias->id, 'jabatan_pokok_id' => $a['jab']]);
+                $rekom = RekomendasiJf::firstOrCreate(['alias_id' => $alias[$a['kunci']], 'jabatan_pokok_id' => $a['jab']]);
                 $headerBaru += $rekom->wasRecentlyCreated ? 1 : 0;
                 $faktaBaru += $this->fakta->simpan($rekom, $sumber->id, $a['jen'], $a['n'], $impor->id, $tglData);
             }
             $impor->update(['dibuat' => $headerBaru, 'fakta_baru' => $faktaBaru]);
 
-            return ['impor_id' => $impor->id, 'baris' => count($hasil['baris']), 'fakta_baru' => $faktaBaru, 'alias_baru' => $aliasBaru, 'header_baru' => $headerBaru, 'tak_cocok' => $tak];
+            return $ringkas + ['impor_id' => $impor->id, 'fakta_baru' => $faktaBaru, 'alias_baru' => $aliasBaru, 'header_baru' => $headerBaru, 'tak_cocok' => $tak];
         });
     }
 
-    /** kode dan nama (huruf kecil, tanpa tanda baca) sebagai kunci cocok */
-    private function indeks($koleksi): array
+    /** instansi_siasn_id (huruf kecil) => id alias tertua yang memakai kode itu. */
+    private function petaAlias(): array
     {
-        $out = [];
-        foreach ($koleksi as $m) {
-            $out[$this->kunci($m->nama)] ??= $m;
-            $out[$this->kunci($m->kode)] ??= $m;
+        $peta = [];
+        foreach (InstansiAlias::whereNotNull('instansi_siasn_id')->orderBy('id')->get(['id', 'instansi_siasn_id']) as $a) {
+            $peta[mb_strtolower($a->instansi_siasn_id)] ??= $a->id;
         }
 
-        return $out;
+        return $peta;
     }
 
-    private function kunci(?string $v): string
+    /** Alias untuk instansi yang belum punya: lewat referensi instansi BKN bila ada, atau alias bernama sama yang belum berkode. */
+    private function buatAlias(string $siasn, ?string $nama): int
     {
-        return trim(preg_replace('/[^a-z0-9]+/', ' ', strtolower((string) $v)));
+        $ref = RefInstansiBkn::whereRaw('LOWER(siasn_id) = ?', [mb_strtolower($siasn)])->first();
+        $nama = filled($nama) ? $nama : ($ref?->nama ?? $siasn);
+        $normal = InstansiAlias::normalisasi($nama);
+
+        $ada = InstansiAlias::where('nama_normal', $normal)->first();
+        if ($ada) {
+            // nama sama: alias lama dipakai bila belum berkode; bila berkode lain, nama dibedakan dengan kodenya
+            if (blank($ada->instansi_siasn_id)) {
+                $ada->update($ref ? ['ref_instansi_id' => $ref->id] : ['instansi_siasn_id' => $siasn]);
+
+                return $ada->id;
+            }
+            $nama = "{$nama} [{$siasn}]";
+            $normal = InstansiAlias::normalisasi($nama);
+        }
+
+        $data = ['nama' => $nama, 'nama_normal' => $normal, 'asal' => 'dashboard'];
+
+        return InstansiAlias::create($ref ? $data + ['ref_instansi_id' => $ref->id] : $data + ['instansi_siasn_id' => $siasn])->id;
     }
 
     private function tanggal(?string $per): ?string

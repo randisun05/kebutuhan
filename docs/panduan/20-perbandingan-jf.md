@@ -19,7 +19,7 @@ Kolom mengikuti **sumber aktif** milik instansi pembina (menu [Master JF & Sumbe
 | Kebutuhan | ABK SIMONKEB | Dihitung langsung: ABK final terbaru per unit kerja, dijumlahkan per instansi |
 | Bezetting | Bezetting saat rekomendasi | Impor Excel (foto saat rekomendasi disusun) |
 | Bezetting | Pegawai aktif SIMONKEB | Dihitung langsung: pegawai aktif per jabatan (kondisi kini) |
-| Bezetting | Bezetting API Dashboard | Ditarik dari API Dashboard (nonaktif sampai dikonfigurasi; lihat panduan server) |
+| Bezetting | Bezetting API Dashboard | Ditarik dari API Dashboard (nonaktif sampai koneksi diatur di menu Integrasi) |
 
 Sumber **ABK** dan **pegawai** SIMONKEB hanya terisi bila (1) nama instansi sudah dipetakan ke referensi instansi BKN yang dikaitkan ke instansi di aplikasi, dan (2) jabatan SIMONKEB-nya sudah **dikaitkan ke JF MASN** di form Jabatan ([Referensi jabatan](/panduan/16-administrasi)). Jabatan tanpa kaitan diabaikan.
 
@@ -39,4 +39,4 @@ Klik **Rincian** untuk melihat perbandingan **per jenjang** dan, bila ada data S
 
 ## Menghubungkan bezetting dari API Dashboard
 
-Sumber **Bezetting Dashboard** nonaktif sampai API Dashboard dihubungkan oleh administrator sistem: isi `DASHBOARD_JF_*` di `.env`, aktifkan sumbernya di **Referensi JF → Sumber Data**, lalu jalankan `php artisan jf:tarik-dashboard --uji` untuk menguji. Langkah lengkap dan format data ada di `docs/API-DASHBOARD.md`. Setelah aktif, kolomnya muncul berdampingan dengan sumber lain di halaman ini.
+Sumber **Bezetting Dashboard** nonaktif sampai API Dashboard dihubungkan oleh administrator: atur dan uji koneksinya di menu **Integrasi** (lihat [Integrasi dengan Dashboard](/panduan/21-integrasi)), lalu aktifkan sumbernya di **Master JF & Sumber**. Bezetting ditarik otomatis setiap malam. Setelah aktif, kolomnya muncul berdampingan dengan sumber lain di halaman ini.

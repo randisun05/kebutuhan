@@ -11,7 +11,7 @@ class JfTarikDashboard extends Command
 {
     protected $signature = 'jf:tarik-dashboard
         {--pembina=* : kode instansi pembina (bawaan: semua pembina yang punya sumber adapter dashboard)}
-        {--per= : tanggal data yang diminta ke API (bawaan: terbaru menurut API)}
+        {--per= : tanggal snapshot (YYYY-MM-DD; Dashboard memakai snapshot terdekat pada/sebelum tanggal itu). Bawaan: data terkini}
         {--uji : hanya uji koneksi dan pencocokan, tanpa menulis data}';
 
     protected $description = 'Tarik data bezetting JF dari API Dashboard ke kebutuhan_fakta (sumber ber-adapter dashboard)';
@@ -37,9 +37,12 @@ class JfTarikDashboard extends Command
 
                 continue;
             }
-            $this->info("[{$p->kode}] {$h['baris']} baris diterima".(isset($h['siap']) ? ", {$h['siap']} siap ditulis (uji, tidak disimpan)" : ", {$h['fakta_baru']} fakta baru, {$h['header_baru']} header baru, {$h['alias_baru']} alias baru").'.');
+            $per = $h['per'] ?? 'terkini';
+            $this->info("[{$p->kode}] data {$per}: {$h['baris']} baris diterima, {$h['belum_terpetakan']} belum terpetakan di Dashboard"
+                .(isset($h['siap']) ? ", {$h['siap']} siap ditulis (uji, tidak disimpan)" : ", {$h['fakta_baru']} fakta baru, {$h['header_baru']} header baru, {$h['alias_baru']} alias baru").'.');
+            $this->line('   tak cocok: '.array_sum($h['tak_cocok']).' baris');
             foreach (array_slice($h['tak_cocok'], 0, 20, true) as $k => $n) {
-                $this->line("   tak cocok ({$n}×) {$k}");
+                $this->line("   - ({$n}×) {$k}");
             }
         }
 
