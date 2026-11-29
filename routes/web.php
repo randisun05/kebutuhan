@@ -12,6 +12,7 @@ use App\Http\Controllers\HealthController;
 use App\Http\Controllers\HistoriController;
 use App\Http\Controllers\ImporProfilController;
 use App\Http\Controllers\InstansiController;
+use App\Http\Controllers\IntegrasiController;
 use App\Http\Controllers\JabatanController;
 use App\Http\Controllers\JfMasterController;
 use App\Http\Controllers\KebutuhanSementaraController;
@@ -187,5 +188,13 @@ Route::middleware('auth')->group(function () {
         Route::resource('jabatan', JabatanController::class)->except('show');
         Route::resource('users', UserController::class)->except('show');
         Route::get('/audit', [AuditController::class, 'index'])->name('audit.index');
+
+        // Integrasi ekosistem (Paket Integrasi DSB v2, routes/integrasi.php) + tambahan KEB: jam tarik bezetting dan tautan referensi
+        require __DIR__.'/integrasi.php';
+        Route::middleware('can:kelola-integrasi')->group(function () {
+            Route::put('/integrasi/jadwal', [IntegrasiController::class, 'simpanJadwal'])->name('integrasi.jadwal');
+            Route::put('/integrasi/sinkron-jf-lama', [IntegrasiController::class, 'simpanSinkronJfLama'])->name('integrasi.sinkron-jf-lama');
+            Route::post('/integrasi/referensi/tautkan', [IntegrasiController::class, 'tautkan'])->name('integrasi.referensi.tautkan');
+        });
     });
 });

@@ -1,0 +1,67 @@
+---
+judul: Integrasi dengan Dashboard
+ringkas: Mengatur koneksi SIMONKEB ke Dashboard (PUSBIN), kiriman data, referensi baku, jadwal tarik bezetting, dan log panggilan.
+bagian: Administrasi
+urutan: 61
+peran: [admin]
+menu: [/integrasi]
+---
+
+SIMONKEB adalah bagian dari ekosistem aplikasi Dit. JF MASN. Pertukaran data antar-aplikasi berjalan lewat satu pusat, yaitu **Dashboard (PUSBIN)**: SIMONKEB menarik bezetting JF dan referensi baku dari Dashboard, dan mengirim datanya ke sana. Menu **Integrasi** hanya untuk administrator dan memiliki lima tab.
+
+## Koneksi
+
+1. Minta token ke administrator Dashboard. Token dibuat di menu **Manajemen API** Dashboard (satu token untuk SIMONKEB per lingkungan) dan hanya tampil sekali.
+2. Isi:
+   - **Alamat dasar DSB**: alamat Dashboard saja, misalnya `https://dashboard.example.go.id`, tanpa `/api/v1`.
+   - **Token**: tempel token dari Dashboard. Token disimpan terenkripsi dan **tidak ditampilkan lagi**. Untuk menggantinya, isi token baru; bila kolom dikosongkan, token lama tetap dipakai.
+   - **Timeout**: berapa detik SIMONKEB menunggu jawaban (1–120).
+   - **Aktif**: matikan untuk menghentikan semua panggilan ke Dashboard tanpa menghapus pengaturan.
+3. Klik **Simpan**, lalu **Uji koneksi**. Bila berhasil, muncul nama klien SIMONKEB di Dashboard beserta dataset yang boleh dikirim.
+
+Bila uji koneksi gagal: *HTTP 401/403* berarti token salah atau kedaluwarsa, atau IP server belum diizinkan di Dashboard; *HTTP 404* berarti alamat dasar salah; *tidak terjangkau* berarti server Dashboard tidak dapat dihubungi dari server SIMONKEB.
+
+Di tab yang sama, isian **Tarik bezetting JF dari Dashboard setiap hari pukul** (bawaan 02.30) menentukan jam penarikan bezetting otomatis (lihat bagian *Bezetting dari Dashboard* di bawah).
+
+Saklar **Sinkron JF lama aktif** mengatur jalur lama pengambilan data JF: sinkron dari API instansi pembina BKN dan salinan dari database aplikasi ujikom. Data JF kini diambil dari Dashboard, jadi matikan saklar ini setelah penarikan bezetting dari Dashboard berjalan stabil. Saat dimatikan, kedua jalur lama dan jadwal mingguannya berhenti tanpa menghapus data yang sudah ada.
+
+Perubahan koneksi dan pengaturan tercatat di [Log Audit](/panduan/16-administrasi). Token tidak pernah dicatat.
+
+## Dataset kirim dan Outbox
+
+Tab **Dataset kirim** berisi data yang dikirim SIMONKEB ke Dashboard, beserta jadwal, ukuran kiriman, dan status. **Kirim sekarang** mengirim perubahan terbaru; **Backfill** mengirim ulang semua data dari awal (aman, karena Dashboard mengabaikan data yang tidak lebih baru).
+
+Tab **Outbox** menampilkan setiap kiriman beserta statusnya: *menunggu*, *terkirim*, *sebagian* (sebagian item ditolak Dashboard; lihat kolom galat), *gagal* (dicoba ulang otomatis dengan jeda bertahap), atau *ditolak* (masalah token, izin, atau alamat; perbaiki koneksi lalu klik **Kirim ulang**).
+
+SIMONKEB mengirim dua dataset:
+
+| Dataset | Isi | Kapan dikirim |
+| --- | --- | --- |
+| `rekomendasi-jf` | Status rekomendasi BKN, jenis rekomendasi, status KemenPANRB, dan daftar surat per instansi × jabatan pokok | Setiap 15 menit bila ada rekomendasi atau surat yang berubah |
+| `kebutuhan-jf` | Angka terbaru per instansi × jabatan pokok × jenjang × sumber, untuk sumber yang dicentang **Kirim angka sumber ini ke Dashboard** | Setiap 15 menit bila ada angka yang berubah (termasuk angka yang dicabut) |
+
+Kedua dataset terdaftar **nonaktif**. Aktifkan setelah koneksi berhasil diuji dan klien SIMONKEB di Dashboard diberi izin kedua dataset itu. Jalankan **Backfill** sekali untuk mengirim semua data yang sudah ada.
+
+Yang **tidak** dikirim: angka yang berasal dari Dashboard (sumber Bezetting Dashboard), angka per unit kerja, rekomendasi tanpa status, dan data yang instansi, jabatan, jenjang, atau sumbernya belum memiliki kode baku. Setelah kode baku dilengkapi, jalankan **Backfill** agar data itu ikut terkirim. Beberapa nama instansi yang menuju instansi yang sama dijumlahkan menjadi satu angka.
+
+Setiap pagi SIMONKEB mencocokkan jumlah data yang diterima Dashboard dengan catatan outbox. Bila berbeda, atau ada kiriman yang tertahan, keterangannya tampil di kolom *Terakhir* pada tab Dataset kirim.
+
+## Referensi
+
+Instansi, jabatan, jenjang, instansi pembina, dan sumber kebutuhan memakai kode yang sama dengan Dashboard. Tab **Referensi** memuat:
+
+- **Tautan master SIMONKEB ke kode baku**: seberapa lengkap jabatan pokok, jenjang, instansi pembina, sumber kebutuhan, dan alias instansi sudah memiliki kode baku. *Tertaut* = sudah berkode; *Terverifikasi* = kodenya cocok dengan butir aktif pada salinan referensi. Label *belum disinkron* berarti salinan referensi jenis itu belum diterima. **Tautkan otomatis** mengisi kode yang masih kosong dengan mencocokkan nama ke referensi (kode, nama, lalu alias yang disetujui Dashboard). Kode yang sudah terisi tidak pernah ditimpa; untuk mengubahnya gunakan [Master JF & Sumber](/panduan/19-master-jf).
+- **Salinan referensi baku**: jenis referensi yang sudah disalin dari Dashboard. **Sinkron sekarang** mengambil perubahan terbaru; sinkron juga berjalan otomatis setiap malam.
+- **Nilai lokal belum terpetakan**: nama instansi dari SIMONKEB yang belum cocok dengan referensi. **Usulkan ke DSB** mengirimnya sebagai usulan alias (juga otomatis setiap malam). Setelah disetujui admin Dashboard, nama itu terpetakan pada sinkron berikutnya.
+
+SIMONKEB tidak menambah butir referensi sendiri.
+
+## Log & pengaturan
+
+Tabel log mencatat setiap panggilan SIMONKEB ke Dashboard: waktu, metode, jalur, status, durasi, dan galat. Log tidak menyimpan token atau isi data. Isian **Retensi log (hari)** (bawaan 90) menentukan berapa lama log disimpan; log yang lebih lama dihapus otomatis setiap malam.
+
+## Bezetting dari Dashboard
+
+Setelah koneksi aktif, aktifkan sumber **Bezetting Dashboard** di menu **Master JF & Sumber**. Bezetting kemudian ditarik otomatis setiap hari pada jam yang diatur di tab Koneksi, selama koneksi dan sumbernya sama-sama aktif. Hasilnya tampil di [Perbandingan Kebutuhan JF](/panduan/20-perbandingan-jf).
+
+Bezetting dicocokkan lewat **kode baku** instansi, jabatan, dan jenjang, bukan lewat nama. Karena itu instansi pembina, jabatan pokok, dan jenjang harus sudah memiliki kode baku. Jumlah PNS dan PPPK dijumlahkan. Baris yang belum terpetakan di Dashboard atau kodenya belum ada di master SIMONKEB dilewati dan dilaporkan, tanpa membuat jabatan atau jenjang baru. Instansi yang belum ada di SIMONKEB otomatis dibuatkan alias berkode.

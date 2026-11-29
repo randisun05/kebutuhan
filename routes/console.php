@@ -1,5 +1,9 @@
 <?php
 
+use App\Models\SumberData;
+use App\Services\Pusbin\ApiConnections;
+use App\Support\JadwalIntegrasi;
+use App\Support\SinkronJfLama;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
@@ -25,8 +29,21 @@ Schedule::call(fn () => Cache::put('scheduler:detak', now(), now()->addHour()))-
 // Sinkronisasi data JF dari API instansi pembina BKN, mingguan (aktifkan dengan JFPEMBINA_SYNC_TERJADWAL=true).
 // Putaran yang macet dilanjutkan otomatis oleh command-nya.
 Schedule::command('jf:sync')->weeklyOn(0, '01:30')->withoutOverlapping()
-    ->when(fn () => config('jfpembina.enabled') && config('jfpembina.scheduled'));
+    ->when(fn () => config('jfpembina.enabled') && config('jfpembina.scheduled') && SinkronJfLama::aktif());
 
-// Tarik bezetting dari API Dashboard setiap malam (aktifkan dengan DASHBOARD_JF_ENABLED=true dan DASHBOARD_JF_TERJADWAL=true)
-Schedule::command('jf:tarik-dashboard')->dailyAt('02:30')->withoutOverlapping()
-    ->when(fn () => config('dashboardjf.enabled') && config('dashboardjf.scheduled'));
+// Tarik bezetting dari API Dashboard menurut jadwal di menu Integrasi (bawaan setiap hari 02.30). Berjalan bila koneksi Dashboard
+// aktif dan ada sumber ber-adapter dashboard yang aktif (menu Master JF & Sumber); tanpa saklar .env.
+Schedule::command('jf:tarik-dashboard')->cron(JadwalIntegrasi::cron('integrasi.tarik_bezetting_cron', '30 2 * * *'))->withoutOverlapping()
+    ->when(fn () => ApiConnections::aktif('pusbin')
+        && SumberData::where('adapter', 'dashboard')->where('is_active', true)->exists());
+
+// Paket Integrasi DSB v2: kirim outbox (jadwal per dataset di menu Integrasi), salin referensi baku + usulkan alias, pangkas log
+Schedule::command('integrasi:kirim')->everyMinute()->withoutOverlapping();
+Schedule::command('integrasi:sinkron-referensi --usulkan=KEB')->dailyAt('02:00')->withoutOverlapping();
+Schedule::command('integrasi:pangkas-log')->dailyAt('03:15')->withoutOverlapping();
+
+// KEB-04: rekonsiliasi harian kiriman rekomendasi-jf dan kebutuhan-jf dengan catatan Dashboard
+Schedule::command('integrasi:rekonsiliasi')->dailyAt('05:00')->withoutOverlapping();
+
+// Lengkapi tautan master lokal ke kode referensi baku Dashboard (setelah salinan referensi disinkron)
+Schedule::command('referensi:tautkan')->dailyAt('04:00')->withoutOverlapping();

@@ -9,6 +9,14 @@ menu: []
 
 Halaman ini mencatat perubahan aplikasi. Membuka halaman ini menandai pembaruan sebagai sudah dibaca.
 
+## v1.10.0 — 2026-11-30
+
+- **Integrasi** (menu baru, khusus administrator) dengan tab **Koneksi**, **Dataset kirim**, **Outbox**, **Referensi**, serta **Log & pengaturan**: alamat, token, dan batas waktu koneksi ke **Dashboard (PUSBIN)** diatur dari layar dan dapat diuji; kiriman data dipantau dan dapat dikirim ulang; referensi baku disalin dari Dashboard setiap malam dan nama instansi yang belum cocok diusulkan ke sana; log panggilan disimpan sesuai retensi (bawaan 90 hari). Token disimpan terenkripsi dan tidak ditampilkan lagi. Pengaturan `DASHBOARD_JF_*` di `.env` tidak dipakai lagi, dan nilai lama disalin otomatis saat pembaruan.
+- **Kode referensi baku**: jabatan pokok, jenjang, instansi pembina, sumber kebutuhan, dan alias instansi kini memiliki **kode baku** yang sama dengan Dashboard (kolom baru di **Master JF & Sumber** dan **Alias Instansi**), lengkap dengan status verifikasi. Master bawaan BKN langsung terisi. Ringkasan kelengkapan dan tombol **Tautkan otomatis** ada di menu Integrasi.
+- **Kirim ke Dashboard**: rekomendasi (status dan surat) serta angka kebutuhan JF dikirim ke Dashboard secara berkala, dengan rekonsiliasi harian. Sumber mana yang dikirim diatur dengan isian baru **Kirim angka sumber ini ke Dashboard** di Master JF & Sumber. Impor ulang Excel tidak lagi mengganti surat yang isinya tidak berubah.
+- Saklar **Sinkron JF lama aktif** di menu Integrasi untuk menghentikan jalur JF lama (API pembina BKN dan salinan database ujikom) setelah data JF dari Dashboard berjalan stabil. Bawaannya tetap aktif.
+- **Bezetting dari Dashboard** kini mengikuti API Dashboard yang baru: dicocokkan lewat kode baku instansi, jabatan, dan jenjang (bukan nama), PNS dan PPPK dijumlahkan, dan baris yang belum terpetakan dilaporkan. Jam tarik harian diatur di menu Integrasi (bawaan 02.30); penarikan berjalan selama koneksi Dashboard dan sumber **Bezetting Dashboard** sama-sama aktif. Saklar jadwal di `.env` dihapus.
+
 ## v1.9.0 — 2026-11-28
 
 - **Perbandingan Kebutuhan JF** (menu baru, juga untuk Operator Instansi Pembina): rekomendasi BKN, penetapan KemenPANRB, bezetting, ABK SIMONKEB, dan jumlah pegawai SIMONKEB ditampilkan **berdampingan** sebagai referensi, tanpa saling mengunci. Angka yang berjauhan (ambang dapat diatur) diberi warna; nilai kosong berarti belum ada data, bukan nol. Rincian per jenjang dan per unit kerja tersedia di halaman detail.

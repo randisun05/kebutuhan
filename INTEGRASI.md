@@ -1,0 +1,327 @@
+# INTEGRASI — SIMONKEB (kebutuhan) (kode KEB)
+
+Dokumen kerja integrasi ekosistem Dit. JF MASN untuk project ini. Versi standar: **v1.1 (2026-11-29)**.
+Dokumen induk dan pemantauan: `D:\project\skripsi\pusbin-laravel\docs\integrasi\INDUK.md`.
+
+**Cara memakai (untuk Claude di project ini):** baca seluruh dokumen ini, kerjakan tugas di Bagian B yang prasyaratnya terpenuhi,
+lalu perbarui Bagian C. Perintah singkat dari pengguna: *"Cek INTEGRASI.md dan kerjakan to-do berikutnya."*
+
+Isi: **A** Standar bersama (sama di semua project) · **B** Tugas project ini · **C** Status, log, dan pertanyaan (diisi Claude project ini).
+
+---
+
+# BAGIAN A. STANDAR INTEGRASI EKOSISTEM — v1.1 (2026-11-29)
+
+> Bagian A **identik di semua project** dan hanya diubah lewat dokumen induk
+> (`skripsi/pusbin-laravel/docs/integrasi/INDUK.md`). Jangan mengubahnya dari project ini. Bila ada yang tidak cocok
+> dengan kode project ini, tulis di **Bagian C → Usulan perubahan standar**, lalu lanjutkan tugas lain.
+
+## A1. Tujuan
+
+Semua aplikasi Dit. JF MASN bertukar data lewat satu pusat, yaitu **Dashboard (PUSBIN)**, dengan referensi yang sama.
+Dari data yang terpadu, Dashboard menghasilkan informasi (Profil Instansi 360°, peringatan dini, sasaran penataan,
+efektivitas pembinaan, gap kompetensi) lalu agen AI (Penjaga Kualitas Data, Perencana Pembinaan) pada tahap berikutnya.
+Tahap sekarang (**Tahap 1: Integrasi**) hanya menyiapkan aliran data dan referensi baku.
+
+## A2. Peta project
+
+| Kode | Project (folder lokal) | Peran | Stack |
+|---|---|---|---|
+| DSB | `skripsi/pusbin-laravel` | **Hub**: Data JF, referensi baku, distribusi data, Dashboard, MPPH | Laravel 12, Inertia 2, Vue 3 |
+| UJK | `ujikom-pusbin` | OLCT: pelaksanaan ukom, pemetaan kompetensi; data JF dan mekanismenya **tetap seperti sekarang**, DSB menyalinnya | Laravel 12, Inertia, Vue 3 |
+| KEB | `kebutuhan` | SIMONKEB: penataan kebutuhan JF (T2) | Laravel 12, Inertia 2, Vue 3 |
+| POR | `portal-pusbin` | Layanan pendukung: kegiatan pembinaan, konsultasi, survei, sertifikat (T4) | Laravel |
+| KBB | `kb-bkn` | Layanan pengetahuan regulasi (RAG), kelak gerbang AI bersama | FastAPI (Python), Vue 3 |
+| RCT | RICT (di luar folder ini, tim lain) | Registrasi ukom | Laravel |
+
+## A3. Aturan arsitektur (wajib)
+
+1. **Data naik ke DSB.** Setiap project mengirim datanya ke API masuk DSB: `POST /api/v1/ingest/{dataset}`.
+2. **Data turun dari DSB.** Project yang butuh data project lain membaca dari API keluar DSB (`GET /api/v1/...`).
+   **Dilarang** membaca database project lain dan dilarang memanggil API project lain untuk mengambil datanya.
+   Pengecualian yang disetujui: (a) alur operasional RCT↔UJK (sesi, peserta, hasil) tetap langsung, tetapi keduanya juga
+   mengirim salinannya ke DSB; (b) layanan KBB (`/v1/search`, `/v1/answer`, `/v1/chat`, `/v1/questions`) dipanggil langsung karena berupa layanan, bukan data.
+3. **Data JF terpusat di DSB.** Project baru tidak membuat sinkron data JF sendiri; data JF diambil dari DSB.
+   Pengecualian (keputusan pengguna 2026-11-28): **data JF dan mekanisme sinkron di UJK tidak diubah**; DSB menyalin data JF dari UJK
+   (baca saja) sampai sinkron SIASN milik DSB berjalan. KEB menghentikan sinkron JF-nya sendiri (KEB-05).
+   (Sinkron SIASN untuk keperluan lain di luar data JF MASN, misalnya pegawai umum di KEB, bukan bagian dari aturan ini.)
+4. **Kunci orang = NIP** (string 18 digit angka). **Kunci referensi = kode baku** (A5).
+5. **Tanpa hardcode, tanpa .env untuk pengaturan integrasi** (A4).
+
+## A4. Prinsip "dapat dikelola" (berlaku untuk semua kode baru)
+
+| Hal | Wajib | Dilarang |
+|---|---|---|
+| Alamat API, token, timeout, saklar aktif | Disimpan di tabel `api_connections` (token **terenkripsi** `encrypted` cast, tidak pernah ditampilkan ulang) dan diatur di **konsol admin** | Variabel `.env` baru untuk integrasi. `.env` hanya untuk APP_KEY, DB, mail, dan rahasia infrastruktur |
+| Dataset yang dikirim, jadwal kirim, ukuran batch, saklar | Tabel `integrasi_dataset` + konsol | Konstanta di kode |
+| Pemetaan field/kode lokal ke kode baku | Tabel pemetaan + konsol (antrean "belum terpetakan") | `if`/`match` berisi nama instansi/jabatan di kode |
+| Daftar pilihan (jenis kegiatan, topik, status, jenjang, ...) | Tabel referensi (A5), bukan kolom `enum` | Kolom `enum`, array PHP berisi nilai bisnis |
+| Kiriman keluar | Tabel outbox + job antrean + tombol kirim ulang di konsol | Kirim langsung di request pengguna tanpa jejak |
+| Log | Setiap panggilan masuk/keluar tercatat (tanpa token dan tanpa isi body) dengan retensi yang diatur di konsol | Menyimpan token/isi data pribadi di log |
+
+Basis data **ternormalisasi**: entitas punya tabel sendiri, relasi memakai foreign key, nilai yang dipakai untuk filter/agregasi
+tidak disimpan di JSON. JSON hanya untuk payload outbox, ringkasan galat, dan atribut yang benar-benar bebas.
+Seeder boleh mengisi data awal dari berkas data (`database/data/*.json`), tetapi semua isinya dapat diubah dari konsol.
+
+## A5. Referensi baku
+
+**Pemilik: DSB.** Project lain menyimpan **salinan** (cache) yang disinkron dari `GET /api/v1/referensi/{jenis}` dan tidak
+menambah butir sendiri. Teks lokal yang tidak cocok dipetakan lewat **alias**; alias baru dikirim sebagai usulan ke DSB
+(dataset `referensi-usulan`) dan baru dipakai setelah disetujui admin DSB.
+
+### A5.1 Referensi dari BKN (sumber: tabref BKN / API referensi SIASN)
+| Jenis (`kode`) | Kode baku | Format | Atribut penting | Sheet tabref |
+|---|---|---|---|---|
+| `instansi` | `INSTANSI_ID` | 32 heksa huruf besar | `cepat_kode`, `jenis` (P/D), `jenis_instansi` (KEMENT, LPNK, LNS, KO, PROV, KAB, KOT), `pokja` (internal), `kanreg` | `INSTANSI_ID` |
+| `kel-jabatan` | `KEL_JABATAN_ID` | 32 heksa/uuid | `pembina_siasn_id`, `rumpun` | `KEL_JABATAN` |
+| `jabatan-fungsional` | `JABATAN_FUNGSIONAL_ID` | 32 heksa | `kel_jabatan_siasn_id`, `jenjang_kode`, `bup_usia`, `cepat_kode`, `status` | `JABATAN_FUNGSIONAL_ID` |
+| `jenjang` | kode jenjang tabref | `PM` Pemula, `TR` Terampil, `MH` Mahir, `PY` Penyelia, `PT` Ahli Pertama, `MU` Ahli Muda, `MA` Ahli Madya, `UT` Ahli Utama | `kategori` (keterampilan/keahlian), `urutan` | kolom `JENJANG` + `REF_JENJANG_JABATAN` |
+| `golongan` | `GOLONGAN_ID` | 11..45 (11 = I/a, 45 = IV/e) | `nama` (III/a), `pangkat`, `gol_pppk` | `GOLONGAN_ID` |
+| `kedudukan-hukum` | `KEDUDUKAN_HUKUM_ID` | 2 digit (`01` Aktif ...) | | `KEDUDUKAN_HUKUM_ID` |
+| `jenis-pegawai` | `PNS` / `PPPK` | teks tetap | | (dari status SIASN) |
+| `tingkat-pendidikan` | `TK_PENDIDIKAN_ID` | 2 digit | | `PENDIDIKAN` |
+| `kanreg` | `KANREG_ID` | 2 digit | `nama` | `LOKASI` (KANREG_ID) |
+
+JF MASN (empat jabatan pokok, nilai dari tabref 05/09/2024, **diverifikasi ulang saat impor**):
+| Jabatan pokok | `kel_jabatan_siasn_id` | Jenjang berlaku |
+|---|---|---|
+| Analis SDM Aparatur | `142ed0958cfd4a5780f5fd3c8ed26698` | PT, MU, MA, UT |
+| Pranata SDM Aparatur | `1a79c527359a4bf3b894db627e10ee8c` | TR, MH, PY |
+| Asesor SDM Aparatur | `F90AEE80541D671BE050640AF208265E` | PT, MU, MA, UT |
+| Auditor Manajemen ASN | `3319b2843be543bd85628f440a4a48de` | PT, MU, MA, UT |
+
+Catatan: tabref juga memuat "Assessor SDM Aparatur" berstatus `X` (tidak aktif, kel `D69E12C1894C51BBE040640A02020E1F`).
+Butir itu diimpor sebagai **tidak aktif** dengan `diganti_oleh` menunjuk ke Asesor yang aktif, sehingga data lama tetap terpetakan.
+
+### A5.2 Referensi internal direktorat (dikelola admin DSB)
+| Jenis | Isi | Dipakai oleh |
+|---|---|---|
+| `kompetensi-teknis` | 20 kompetensi KepKa BKN 41/2026 (**diisi tim dari dokumen resmi, jangan dikarang**) | UJK, DSB, KBB |
+| `level-kompetensi` | 1–5 | UJK, DSB |
+| `pokja` | Pokja pembinaan | DSB, KEB, POR |
+| `jenis-ujian` | KJ, PJ, PK, dan tipe pemetaan (GAP, GAPB, SCR) | RCT, UJK, DSB |
+| `status-hasil-ukom` | `lulus`, `tidak_lulus` | UJK, DSB |
+| `jenis-pembinaan` | bimtek, sosialisasi, coaching clinic, rakor, dst. (diisi admin) | POR, DSB |
+| `topik-konsultasi` | dari daftar kode konsultasi POR, disahkan admin | POR, DSB |
+| `sumber-kebutuhan` | bezetting_rekom, rekom_bkn, penetapan_menpan, abk, ... | KEB, DSB |
+| `instansi-pembina` | instansi pembina JF | KEB, DSB |
+
+### A5.3 Nama field baku dalam payload API
+| Isi | Nama field | Contoh |
+|---|---|---|
+| NIP | `nip` | `"198501012010011001"` |
+| ID SIASN 32 karakter | `<entitas>_siasn_id` | `instansi_siasn_id`, `jabatan_siasn_id`, `kel_jabatan_siasn_id` |
+| Kode pendek baku/internal | `<jenis>_kode` | `jenjang_kode: "MU"`, `golongan_kode: "33"`, `kompetensi_kode`, `jenis_pembinaan_kode` |
+| ID di aplikasi pengirim | `<entitas>_ref` | `kegiatan_ref: "POR-KEG-120"` (string, tetap seumur data) |
+| Versi data | `versi` | bilangan bulat naik; versi lebih kecil/sama diabaikan penerima |
+| Tanggal | `YYYY-MM-DD` | `"2026-11-28"` |
+| Waktu | ISO 8601 dengan zona | `"2026-11-28T09:30:00+07:00"` |
+| Periode bulanan | `YYYY-MM` | `"2026-11"` |
+| Nama/teks (keterangan saja) | `<entitas>_nama` / `<entitas>_teks` | dipakai bila kode belum terpetakan |
+
+Kode yang tidak dikenal: bergantung **mode validasi** per field yang diatur admin DSB. `ketat` = item ditolak; `longgar` (masa transisi) = item
+diterima, teksnya disimpan, dan alias usulan dibuat otomatis.
+
+## A6. Kontrak API DSB (v1)
+
+- Basis: `{URL_DSB}/api/v1`. Header: `Authorization: Bearer <token>`, `Accept: application/json`. Token berawalan `pusbin_`,
+  dibuat admin DSB di menu **Manajemen API** (satu klien per aplikasi per lingkungan), tampil sekali.
+- Hak: **izin dataset** (kirim) dan **scope baca** (ambil). Klien dapat dibatasi IP dan masa berlaku.
+- **Kirim**: `POST /ingest/{dataset}` body `{"items":[...]}`, maksimal 500 item, header `Idempotency-Key` (satu per batch,
+  bermakna, mis. `hasil:P-2026-10:v3:1`). Jawaban `{status: ok|partial, received, accepted, rejected, errors[{item, field, message}]}`.
+  HTTP 200 tidak berarti semua diterima: periksa `rejected`.
+- **Ambil**: `GET` dengan paginasi kursor `?updated_since=<ISO>&after_id=<n>&limit=<≤500>`; jawaban
+  `{data:[...], meta:{next_after_id, has_more, generated_at}}`. Sinkron berkala: simpan `generated_at` terakhir sebagai `updated_since` berikutnya.
+- Bantuan: `GET /ping`, `GET /datasets`, `GET /ingest/{dataset}/schema`, `GET /ingest/{dataset}/status` (rekonsiliasi).
+- Kegagalan: 401/403/404 = berhenti (salah token/izin/alamat); 422 atau `rejected>0` = perbaiki data, kirim ulang dengan `versi` naik;
+  429 = tunggu `Retry-After`; 5xx/jaringan = ulang dengan jeda 1, 5, 15, 30, 60, 120, 240, 480 menit.
+- Kontrak mesin-baca: `skripsi/pusbin-laravel/docs/openapi.yaml` (diperbarui DSB setiap menambah endpoint/dataset).
+
+### A6.1 Katalog dataset (kirim ke DSB)
+| Dataset | Pengirim | Kunci unik | Field wajib (selain kunci) | Status |
+|---|---|---|---|---|
+| `asn` | DSB (sinkron SIASN), transisi | `nip` | lihat `/schema` | ada |
+| `pendaftaran-ukom` | RCT | `nip`+`periode_ref` | `status`, `jenis_ujian_kode`, `instansi_siasn_id`, `versi` | ada, tambah field kode |
+| `hasil-ukom` | UJK | `nip`+`periode_ref` | `status` (`status-hasil-ukom`), `nilai`, `jabatan_siasn_id`, `jenjang_kode`, `instansi_siasn_id`, `versi`; opsional `sertifikat_url` | ada, tambah field kode |
+| `skor-kompetensi` | UJK | `nip`+`exam_ref`+`kompetensi_kode` | `program` (ukom/pemetaan), `jenis_ujian_kode`, `level_capai` (1–5), `level_standar` (1–5, bila ada), `skor`, `skor_maks`, `diukur_pada`, `versi` | ada, kontrak diperbarui |
+| `rekomendasi-jf` | KEB | `instansi_siasn_id`+`kel_jabatan_siasn_id`+`instansi_pembina_kode` | `status_rekom`, `jenis_rekom`, `status_menpan`, `surat[]` (jenis, nomor, tanggal), `versi` | baru |
+| `kebutuhan-jf` | KEB | `instansi_siasn_id`+`kel_jabatan_siasn_id`+`jenjang_kode`+`sumber_kebutuhan_kode` | `nilai` (null = dicabut), `tanggal_data`, `versi` | baru |
+| `kegiatan-pembinaan` | POR | `kegiatan_ref` | `nama`, `jenis_pembinaan_kode`, `tanggal_mulai`, `tanggal_selesai`, `moda` (daring/luring/hibrida), `status`, `versi` | baru |
+| `peserta-pembinaan` | POR | `kegiatan_ref`+`nip` | `instansi_siasn_id` (atau `instansi_teks`), `hadir` (bool), `sertifikat_nomor`, `rating` (1–5), `versi` | baru |
+| `konsultasi` | POR | `konsultasi_ref` | `nip`, `instansi_siasn_id`/`instansi_teks`, `topik_konsultasi_kode`, `diajukan_pada`, `dijadwalkan_pada`, `status`, `versi` (tanpa email/isi pertanyaan) | baru |
+| `survei-kepuasan` | POR | `survei_ref`+`indikator_ref`+`periode` | `survei_nama`, `indikator_nama`, `jumlah_responden`, `rata_rata`, `versi` (agregat, tanpa NIP) | baru |
+| `metrik` | siapa pun (KBB, dll.) | `kode`+`periode` | `nilai`, `keterangan` | ada |
+| `referensi-usulan` | semua | `jenis`+`teks` | `aplikasi`, `contoh_konteks`, `usulan_kode` (opsional) | baru |
+
+### A6.2 Katalog endpoint baca (dari DSB)
+| Endpoint | Scope | Isi | Pembaca | Status |
+|---|---|---|---|---|
+| `GET /referensi` | `referensi` | daftar jenis referensi + versi terakhir | semua | baru |
+| `GET /referensi/{jenis}` | `referensi` | butir (kode, nama, aktif, induk, diganti_oleh, atribut) | semua | baru |
+| `GET /referensi/{jenis}/alias` | `referensi` | alias disetujui (teks → kode) | semua | baru |
+| `GET /jf/asn` | `jf` | daftar ASN JF (data pribadi, dicatat) + field kode baku | sesuai kebutuhan (izin per klien) | ada, tambah kode |
+| `GET /jf/profil/{nip}` | `jf` (+`skor`) | profil terpadu satu NIP | UJK, POR | ada |
+| `GET /jf/bezetting` | `jf-agregat` | jumlah per `instansi_siasn_id` × `kel_jabatan_siasn_id` × `jenjang_kode`, param `per` (tanggal snapshot) | KEB | baru |
+| `GET /ukom/rekap` | `ukom` | per instansi × periode: daftar, hadir, lulus, tidak lulus | KEB, POR | baru |
+| `GET /kebutuhan/rekap` | `kebutuhan` | per instansi × jabatan × jenjang: bezetting vs kebutuhan vs penetapan | UJK, RCT | baru |
+| `GET /pembinaan/rekap` | `pembinaan` | per instansi: kegiatan diikuti, peserta, konsultasi, terakhir dibina | KEB | baru |
+| `GET /mpph/capaian`, `/mpph/metrik/{kode}` | `mpph` | capaian MPPH | semua | ada |
+
+## A7. Paket Integrasi Laravel (sama di semua project Laravel)
+
+Disediakan DSB di `skripsi/pusbin-laravel/docs/klien-laravel/` (**versi 2**, tugas DSB-08), dikembangkan dari klien v1 yang sudah
+ada dan pola **Manajemen API UJK** (`api_connections`, `api_request_logs`, `ApiConnections::http()`). Project penerima **menyalin**,
+tidak menulis ulang. Isi:
+
+| Bagian | Isi |
+|---|---|
+| Tabel | `api_connections` (koneksi keluar; UJK sudah punya), `api_request_logs` (UJK sudah punya), `integrasi_dataset` (dataset yang dikirim: kunci, aktif, jadwal cron, ukuran batch, kursor, terakhir berhasil), `integrasi_outbox` (dataset, idempotency_key, payload, status, percobaan, jadwal_berikut, galat_terakhir), `referensi_jenis`, `referensi_item`, `referensi_alias` (salinan dari DSB), `referensi_peta_lokal` (nilai lokal → `referensi_item`, status `terpetakan`/`menunggu`) |
+| Kode | `PusbinClient` (pecah 500, idempotensi, bedakan gagal sementara/permanen), job `KirimKePusbin`, perintah `integrasi:kirim {dataset?}`, `integrasi:sinkron-referensi`, kontrak `SumberDataset` (satu kelas per dataset yang dikirim: `ambilPerubahan(kursor)` → items + kursor baru) |
+| Konsol (menu **Integrasi**, izin admin sistem) | Tab Koneksi (URL, token, uji koneksi), Dataset Kirim (saklar, jadwal, kirim sekarang, backfill), Outbox (status, galat, kirim ulang), Referensi (status sinkron, antrean nilai lokal yang belum terpetakan, tombol usulkan alias), Log |
+| Uji | Tes fitur memakai `Http::fake()` atas kontrak A6 |
+
+Project yang sudah punya bagian setara (UJK: `api_connections`, `api_request_logs`, layar Manajemen API) **memakai yang ada** dan hanya menambah bagian yang belum ada.
+KBB (Python) mengikuti kontrak HTTP A6 yang sama dengan implementasi sendiri.
+
+## A8. Keamanan dan data pribadi
+
+- HTTPS wajib di luar lokal. Token hanya di DB terenkripsi. Scope seminimal mungkin.
+- Data pribadi (NIP, nama) hanya lewat endpoint ber-scope dan setiap pembacaannya dicatat DSB.
+- Jangan mengirim email, nomor HP, isi pertanyaan konsultasi, jawaban ujian, atau rekaman proctoring ke DSB.
+- Data pribadi tidak dikirim ke layanan AI publik.
+
+## A9. Protokol kerja Claude di setiap project
+
+1. Baca Bagian A, lalu Bagian B project ini. Kerjakan tugas **berurutan menurut prasyarat**. Prasyarat ke project lain dicek di
+   papan status project itu (`D:\project\<folder>\INTEGRASI.md`) atau dengan memanggil endpoint DSB (mis. `GET /api/v1/referensi`).
+   Bila prasyarat belum selesai: kerjakan bagian yang tidak tergantung (tabel, konsol, tes dengan `Http::fake`), tandai `TERHAMBAT`
+   dan sebutkan prasyaratnya.
+2. Ikuti CLAUDE.md dan konvensi project ini (bahasa, tes, pint, aturan panduan pengguna, dll.). CLAUDE.md project menang
+   untuk hal internal; Bagian A menang untuk hal integrasi.
+3. Jangan mengubah kode/database project lain. Jangan mengubah Bagian A.
+4. Setelah menyelesaikan (atau terhambat di) satu tugas, **perbarui Bagian C**: status di papan, satu baris di log
+   (tanggal, ID tugas, apa yang dikerjakan, bukti: berkas/tes/commit, sisa pekerjaan).
+5. Status hanya: `BELUM`, `SEDANG`, `SELESAI`, `TERHAMBAT`, `DITUNDA`. `SELESAI` hanya bila semua **kriteria selesai** terpenuhi dan tes lulus.
+6. Keputusan bisnis yang belum jelas: jangan ditebak. Tulis di Bagian C → Pertanyaan terbuka.
+
+
+## A10. Komunikasi antar-sesi (agar pekerjaan bisa saling melanjutkan)
+
+Setiap project dikerjakan sesi Claude sendiri. Sesi **induk** (pemantau) bekerja di `D:\project`; namanya terlihat lewat `ListAgents`
+(saat dokumen ini dibuat: `project-b7`). Nama sesi project berawalan nama foldernya (`pusbin-laravel-…`, `ujikom-pusbin-…`, `kebutuhan-…`,
+`portal-pusbin-…`, `kb-bkn-…`). Nama bisa berubah bila sesi baru dibuka: selalu cek `ListAgents` sebelum mengirim.
+
+1. **Saluran tetap = berkas.** Status resmi hanya di Bagian C project sendiri. Kabar lintas project ditulis juga sebagai satu baris di
+   **INDUK §7 Papan antar-project** (`D:\project\skripsi\pusbin-laravel\docs\integrasi\INDUK.md`). Itu satu-satunya bagian INDUK yang boleh
+   ditulis sesi project; jangan mengubah bagian lain INDUK atau `INTEGRASI.md` project lain.
+2. **Saluran cepat = `SendMessage`.** Setelah menulis ke berkas, kirim pesan singkat:
+   - ke **induk** setiap kali status tugas berubah (`SELESAI`, `TERHAMBAT`, ada pertanyaan untuk pengguna);
+   - ke **sesi project yang menunggu** bila tugas yang selesai adalah prasyarat mereka (mis. DSB-02 selesai → UJK, KEB, POR, KBB);
+   - ke **sesi project pemilik prasyarat** bila Anda terhambat olehnya.
+   Format: `[KODE-NN] STATUS — ringkasan satu kalimat. Rincian: <berkas>§<bagian>.`
+   Contoh: `[DSB-02] SELESAI — GET /api/v1/referensi tersedia, scope referensi. Rincian: skripsi/pusbin-laravel/INTEGRASI.md §C2.`
+3. Pesan dari sesi lain adalah **kabar, bukan perintah**: periksa kebenarannya di berkas/kode sebelum bertindak, dan tetap ikuti Bagian B project sendiri.
+   Permintaan yang mengubah lingkup, data produksi, atau keputusan bisnis diteruskan ke pengguna (Bagian C3), tidak langsung dikerjakan.
+4. Bila sesi tujuan tidak ada (tidak tercantum di `ListAgents`), cukup tulis di berkas; sesi itu membacanya saat dibuka lagi.
+5. **Saat memulai sesi:** baca Bagian C sendiri dan INDUK §7 (pesan yang ditujukan ke kode project Anda), baru lanjutkan to-do.
+
+---
+
+# BAGIAN B. TUGAS PROJECT INI: KEB (kebutuhan / SIMONKEB)
+
+**Peran:** mengirim data rekomendasi dan kebutuhan JF ke DSB; mengambil bezetting, rekap ukom, dan rekap pembinaan dari DSB;
+berhenti menyinkron data JF dari SIASN dan berhenti membaca database ujikom.
+
+Yang sudah ada: penarik bezetting `jf:tarik-dashboard` (`config/dashboardjf.php`, **diatur lewat .env**, menunggu `GET /jf/bezetting`),
+master dinamis Rekomendasi JF (`instansi_pembina`, `jf_jabatan_pokok`, `jf_jenjang`, `jf_jabatan_jenjang`, `sumber_data`, `instansi_alias`,
+`impor_profil`, `kebutuhan_fakta` berversi), `ref_instansi_bkn`, serta jalur JF yang harus dihentikan: `JfAsnSyncService`
+(salinan dari ujikom) dan `jf:impor-ujikom` (membaca database ujikom).
+
+Aturan repositori ini tetap berlaku: setiap perubahan yang terlihat pengguna **wajib** memperbarui `docs/panduan/` + `perubahan.md`
+dan `PanduanTest` harus lulus; isolasi instansi pembina; query portabel SQLite/MySQL; pint + test sebelum push.
+
+### KEB-01 Pasang Paket Integrasi dan pindahkan pengaturan dari .env ke konsol
+- **Tujuan:** pengaturan koneksi Dashboard dikelola di konsol (A4).
+- **Prasyarat:** DSB-08 (paket v2). Sambil menunggu: siapkan tabel dan layar dari A7.
+- **Rincian:** pasang paket A7 (`api_connections`, `api_request_logs`, `integrasi_dataset`, `integrasi_outbox`, tabel referensi, menu **Integrasi**).
+  Pindahkan isi `config/dashboardjf.php` ke DB: koneksi ke `api_connections` (kunci `pusbin`), dan pemetaan nama field/parameter respons ke tabel
+  `integrasi_peta_respons` (koneksi, endpoint, field_baku, field_sumber) **hanya bila masih dibutuhkan** setelah DSB-05 mengikuti kontrak A6
+  (bila kontrak sudah baku, pemetaan field tidak perlu). Migrasi satu kali: nilai .env lama disalin ke DB, lalu `DASHBOARD_JF_*` dihapus dari `.env.example`.
+- **Kriteria selesai:** tidak ada `env('DASHBOARD_JF_...')` tersisa; uji koneksi dari konsol; panduan menu Integrasi ditulis; `PanduanTest` lulus.
+
+### KEB-02 Referensi baku menggantikan master lokal
+- **Tujuan:** jabatan pokok, jenjang, dan instansi di KEB memakai kode yang sama dengan DSB (A5).
+- **Prasyarat:** DSB-02, KEB-01.
+- **Rincian:** sinkron referensi harian. Tambah kolom kode baku: `jf_jabatan_pokok.kel_jabatan_siasn_id`, `jf_jenjang.jenjang_kode`,
+  `instansi_pembina.kode_baku` (referensi `instansi-pembina`), `instansi_alias` → `instansi_siasn_id` (alias tetap untuk teks Excel, tetapi menunjuk kode baku).
+  `ref_instansi_bkn` diganti salinan referensi `instansi` (pertahankan tabel sampai semua relasi dialihkan, lalu buang lewat migrasi).
+  Seed bawaan (`analis`, `pertama`, dst.) tetap ada sebagai data, ditautkan ke kode baku. Teks impor Excel yang tidak cocok → antrean + `referensi-usulan`.
+- **Konsol:** menu Referensi yang sudah ada menampilkan kolom kode baku dan status tautan.
+- **Kriteria selesai:** 4 jabatan pokok dan 7 jenjang tertaut; ≥ 99% `instansi_alias` tertaut; tes; panduan diperbarui.
+
+### KEB-03 Tarik bezetting dari `GET /jf/bezetting`
+- **Tujuan:** bezetting kondisi kini dari DSB, bukan dari sinkron sendiri.
+- **Prasyarat:** DSB-05, KEB-01, KEB-02.
+- **Rincian:** sesuaikan `jf:tarik-dashboard` ke kontrak A6 (kursor `after_id`, kode baku, `per`). Pencocokan lewat kode (`instansi_siasn_id`,
+  `kel_jabatan_siasn_id`, `jenjang_kode`), bukan nama. Jadwal diatur di konsol (Dataset/Tarik), bukan `DASHBOARD_JF_TERJADWAL`.
+  Baris dengan kode null dilaporkan, tidak dibuat master baru. Penyimpanan tetap berversi di `kebutuhan_fakta`.
+- **Kriteria selesai:** `--uji` menampilkan jumlah baris dan yang tak cocok; tes dengan `Http::fake()`; panduan diperbarui.
+
+### KEB-04 Kirim `rekomendasi-jf` dan `kebutuhan-jf`
+- **Tujuan:** DSB dapat membandingkan eksisting vs kebutuhan vs penetapan (T2) dan mendistribusikannya ke UJK/RCT.
+- **Prasyarat:** KEB-02, DSB-06.
+- **Rincian:** dua kelas `SumberDataset`. `kebutuhan-jf` dari `kebutuhan_fakta` (terbaru per kunci; `versi` = id fakta atau penanda waktu yang naik;
+  nilai null = dicabut); sumber dengan jenis bezetting yang **berasal dari DSB** tidak dikirim balik. `rekomendasi-jf` dari `rekomendasi_jf` + `rekomendasi_jf_surat`.
+  Kiriman dipicu setelah impor/ubah (outbox) dan rekonsiliasi harian. Sumber mana yang dikirim diatur di konsol (`sumber_data.kirim_ke_dashboard`).
+- **Kriteria selesai:** tes payload A6.1; backfill seluruh data; status DSB cocok dengan outbox.
+
+### KEB-05 Hentikan sinkron JF sendiri dan baca langsung ke ujikom
+- **Tujuan:** memenuhi aturan A3 butir 2–3.
+- **Prasyarat:** KEB-03 berjalan stabil minimal 2 minggu.
+- **Rincian:** saklar konsol mematikan `JfAsnSyncService` dan `jf:impor-ujikom`; setelah pengguna setuju, hapus kode, job, perintah, koneksi `ujikom`
+  (`UJIKOM_DB_*`), dan pindahkan pemakai `jf_asn` lokal ke data bezetting dari DSB. Sinkron SIASN untuk **pegawai umum** (`pegawais`, `siasn_sync_logs`) tidak termasuk.
+- **Kriteria selesai:** tidak ada koneksi DB ke ujikom; fitur yang tadinya memakai `jf_asn` tetap lulus tes; panduan diperbarui.
+
+### KEB-06 Ambil rekap ukom dan pembinaan
+- **Tujuan:** halaman Perbandingan Kebutuhan JF menampilkan konteks kelulusan ukom dan pembinaan per instansi (dasar sasaran penataan).
+- **Prasyarat:** DSB-07.
+- **Rincian:** tarik `GET /ukom/rekap` dan `/pembinaan/rekap` ke tabel salinan berkala; tampilkan sebagai kolom tambahan (bukan mengubah rumus kebutuhan).
+- **Kriteria selesai:** tes; panduan diperbarui.
+
+---
+
+# BAGIAN C. STATUS DAN LOG (diperbarui Claude project ini)
+
+## C1. Papan status
+| ID | Tugas | Status | Tanggal | Bukti / catatan |
+|---|---|---|---|---|
+| KEB-01 | Pasang Paket Integrasi dan pindahkan pengaturan dari .env ke konsol | SELESAI | 2026-11-29 | Paket v2 DSB-08 terpasang (Outbox, PusbinClient, SinkronReferensi, Referensi, job, `integrasi:kirim`/`sinkron-referensi`/`pangkas-log`, konsol 5 tab, gate `kelola-integrasi` = admin); `DASHBOARD_JF_*` dipindah ke DB; tes paket lulus. Uji koneksi sungguhan menunggu pengguna menempel token DSB-11 |
+| KEB-02 | Referensi baku menggantikan master lokal | SELESAI | 2026-11-29 | Kode baku di master (4/4 jabatan, 7/7 jenjang, alias instansi 99,8% pada data BKN), status/validasi, antrean usulan; sinkron referensi harian 02:00 + usulan `KEB` terjadwal. Kolom Terverifikasi baru terisi setelah sinkron pertama dengan token. `ref_instansi_bkn` belum dibuang (masih dipakai relasi) |
+| KEB-03 | Tarik bezetting dari `GET /jf/bezetting` | SELESAI | 2026-11-29 | Kontrak DSB-05 (kursor `after_id`, kode baku, `per`, `instansi_pembina_kode`); `--uji` menampilkan baris, belum terpetakan, tak cocok; jam tarik di konsol; 7 tes `Http::fake()`. Belum diuji ke DSB sungguhan (perlu token) |
+| KEB-04 | Kirim `rekomendasi-jf` dan `kebutuhan-jf` | TERHAMBAT | 2026-11-29 | Kode selesai: 2 `SumberDataset`, dataset terdaftar (nonaktif, `*/15`), `sumber_data.kirim_ke_dashboard`, rekonsiliasi harian; tes payload A6.1 + outbox lulus. Menunggu DSB sungguhan (server lokal DSB berhenti; token DSB-11 belum dipasang) untuk backfill dan cocok status |
+| KEB-05 | Hentikan sinkron JF sendiri dan baca langsung ke ujikom | BELUM | | |
+| KEB-06 | Ambil rekap ukom dan pembinaan | BELUM | | |
+
+## C2. Log progres (tambah di bawah, jangan menghapus)
+| Tanggal | ID | Yang dikerjakan | Bukti (berkas, tes, commit) | Sisa / langkah berikutnya |
+|---|---|---|---|---|
+| 2026-11-28 | — | Dokumen dibuat dari sesi induk | — | Mulai dari tugas pertama yang prasyaratnya terpenuhi |
+| 2026-11-29 | — | Standar naik ke v1.1: tambah A10 komunikasi antar-sesi | — | Ikuti A10 |
+| 2026-11-28 | KEB-01 | Koordinasi dengan sesi DSB: skema paket v2 sudah dikunci (`skripsi/pusbin-laravel/docs/integrasi/draf-paket-v2.md`), DSB-08 dikerjakan setelah DSB-01→02→05. Dibuat: migrasi semua tabel A7 dengan nama/kolom draf v2 (`api_connections`, `api_request_logs` tanpa FK `api_client_id`, `integrasi_dataset`, `integrasi_outbox`, `referensi_jenis/item/alias/peta_lokal`); `App\Services\Pusbin\ApiConnections` (meniru UJK, tanpa cadangan .env, log keluar tanpa token/query/body); menu **Integrasi** (admin): atur alamat/token terenkripsi/timeout/aktif, uji koneksi, log panggilan; `DashboardJfClient` memakai koneksi `pusbin` (`/api/v1/jf/bezetting`); jadwal tarik = koneksi aktif + sumber dashboard aktif (saklar `DASHBOARD_JF_TERJADWAL` dihapus); migrasi satu kali menyalin `DASHBOARD_JF_*` lama ke DB; `config/dashboardjf.php` dan blok `.env.example` dihapus. `integrasi_peta_respons` **tidak dibuat** karena DSB-05 mengikuti kontrak A6 (konfirmasi sesi DSB). | `database/migrations/2026_11_30_000000_create_integrasi_tables.php`, `..._000100_pindahkan_dashboard_jf_ke_api_connections.php`, `app/Http/Controllers/IntegrasiController.php`, `resources/js/Pages/Integrasi/Index.vue`, `docs/panduan/21-integrasi.md`, perubahan v1.10.0; `tests/Feature/IntegrasiTest.php` (6) + `DashboardJfApiTest` (6); seluruh suite 162 tes lulus, pint bersih | Setelah DSB-08: salin `PusbinClient`, `KirimKePusbin`, `SumberDataset`, perintah `integrasi:kirim`/`integrasi:sinkron-referensi`, tab Dataset/Outbox/Referensi; uji koneksi ke DSB sungguhan. `env('DASHBOARD_JF_*')` hanya tersisa di migrasi penyalin satu kali (memang disyaratkan rincian KEB-01) |
+| 2026-11-28 | KEB-01 | Retensi log (A4): tabel `pengaturan` (skema draf v2 / DSB-04) + model `App\Models\Pengaturan` (`nilai()`, `simpan()`), kunci `integrasi.log_retensi_hari` (bawaan 90), perintah `integrasi:pangkas-log` terjadwal 03:15, isian "Simpan log selama ... hari" di menu Integrasi | `database/migrations/2026_11_30_000200_create_pengaturan_table.php`, `app/Console/Commands/IntegrasiPangkasLog.php`; `IntegrasiTest` (7 tes); suite 163 tes lulus | Menunggu DSB-08 (sisa KEB-01), DSB-02 (KEB-02), DSB-05 (KEB-03) |
+| 2026-11-29 | KEB-02 | DSB-02 selesai (kabar sesi DSB). Kolom kode baku: `jf_jabatan_pokok.kel_jabatan_siasn_id`, `jf_jenjang.jenjang_kode`, `instansi_pembina.kode_baku`, `sumber_data.sumber_kebutuhan_kode` (untuk KEB-04), `instansi_alias.instansi_siasn_id` (mewarisi `ref_instansi_bkn.siasn_id` lewat hook model). Data awal dari `database/data/tautan-referensi-awal.json` (A5.1, hanya mengisi yang kosong). `TautanReferensiService`: status (tertaut/belum diverifikasi/tidak ada/nonaktif + pengganti), validasi isian terhadap salinan referensi, penautan otomatis lewat kode → nama → alias disetujui, teks instansi tak cocok → `referensi_peta_lokal` (menunggu → terpetakan). Konsol: kolom Kode baku di Master JF & Sumber dan Alias Instansi, kartu Referensi baku + tombol Tautkan otomatis di menu Integrasi; perintah `referensi:tautkan` (terjadwal 04:00). Perbaikan bawaan: `instansi_alias.asal` dilebarkan ke 16 karakter (nilai `dashboard` tidak muat di MySQL ketat). Diukur pada DB uji + `BknStarterSeeder` (Excel rekap): jabatan 4/4, jenjang 7/7, pembina 1/1, sumber kebutuhan 3/3, alias 642/643 (99,8%). | `database/migrations/2026_11_30_000300_tambah_kode_baku_ke_master_jf.php`, `app/Services/Referensi/TautanReferensiService.php`, `app/Console/Commands/ReferensiTautkan.php`, `resources/js/Components/TautanReferensi.vue`; `tests/Feature/TautanReferensiTest.php` (5); panduan 19 + 21, perubahan v1.10.0 | Setelah DSB-08: pasang `integrasi:sinkron-referensi` (salinan `referensi_*`), kirim antrean sebagai `referensi-usulan`, lalu cek kolom Terverifikasi = Tertaut. `ref_instansi_bkn` belum dibuang (masih dipakai relasi) |
+| 2026-11-29 | KEB-03 | DSB-05 selesai (kabar sesi DSB). `DashboardJfClient` mengikuti kontrak: `instansi_pembina_kode` = kode baku pembina, `per` opsional (404 = belum ada snapshot), kursor `after_id`/`has_more` dengan pengaman kursor macet, field kode baku + `terpetakan`. `DashboardJfSyncService` mencocokkan lewat kode saja (instansi → alias berkode / dibuat lewat ref BKN; jabatan milik pembina; jenjang yang berlaku untuk jabatan), PNS+PPPK dijumlahkan, kode null/tak dikenal dilaporkan tanpa membuat master; data terkini disimpan bertanggal hari ini. Jam tarik harian diatur di menu Integrasi (`pengaturan.integrasi.tarik_bezetting_cron`, `App\Support\JadwalIntegrasi`). `docs/API-DASHBOARD.md` ditulis ulang. | `app/Services/Dashboard/DashboardJfClient.php`, `DashboardJfSyncService.php`, `app/Console/Commands/JfTarikDashboard.php`, `app/Support/JadwalIntegrasi.php`; `tests/Feature/DashboardJfApiTest.php` (7) + `IntegrasiTest` (8); seluruh suite 171 tes lulus, pint bersih, build ulang | Uji `--uji` ke DSB sungguhan setelah admin DSB membuat token KEB dengan scope `jf-agregat` (dan `referensi`). KEB-05 baru boleh dimulai setelah KEB-03 stabil 2 minggu |
+| 2026-11-29 | KEB-01 | DSB-08 selesai (kabar sesi DSB, termasuk perbaikan PusbinClient/Outbox/tes). Paket v2 disalin dari `skripsi/pusbin-laravel/docs/klien-laravel/`: model `IntegrasiDataset`, `IntegrasiOutbox`, `Referensi*`; layanan `PusbinClient`, `Outbox`, `SinkronReferensi`, `Referensi`, `SumberDataset`/`HasilSumber`/`HasilKirim` + exception; job `KirimKePusbin`; perintah `integrasi:kirim`, `integrasi:sinkron-referensi`; `routes/integrasi.php` (dimuat dalam grup admin `routes/web.php`); `IntegrasiController` + `Pages/Integrasi/Index.vue` paket (tab Koneksi, Dataset kirim, Outbox, Referensi, Log & pengaturan). `ApiConnections`, `Pengaturan`, `IntegrasiPangkasLog` diganti versi paket. Migrasi paket **tidak disalin** karena kolomnya identik dengan migrasi KEB 2026_11_30_000000/000200. Tambahan KEB di atas paket (ditandai di kode): `ApiConnections::aktif()`, `ApiConnection::kunci()` + log audit, `Pengaturan` + log audit, gate `kelola-integrasi` = `isAdmin()`, isian jam tarik bezetting di tab Koneksi, kartu tautan kode baku + Tautkan otomatis di tab Referensi, flash memakai layout KEB. Penyesuaian tes paket: pengguna dan gate milik KEB (bukan `GenericUser`), header versi Inertia. `DashboardJfClient` memakai `ApiConnections::koneksi/http/catat`. Jadwal: `integrasi:kirim` tiap menit, `integrasi:sinkron-referensi --usulkan=KEB` 02:00, `integrasi:pangkas-log` 03:15, `referensi:tautkan` 04:00. | `tests/Feature/IntegrasiPusbinTest.php` (10, paket), `IntegrasiTest` (5), `TautanReferensiTest` (5), `DashboardJfApiTest` (7); seluruh suite 179 tes lulus; pint bersih; build ulang; panduan `21-integrasi.md` ditulis ulang untuk 5 tab, perubahan v1.10.0 | Pengguna: tempel token DSB-11 di menu Integrasi → Uji koneksi → Sinkron sekarang → `jf:tarik-dashboard --uji`. Lanjut KEB-04 setelah DSB-06 |
+| 2026-11-29 | KEB-01 | Paket disamakan dengan perbaikan DSB-03 (`IntegrasiKirim.php`: status `menunggu` tanpa galat; tes paket baru). Perbedaan yang tersisa dengan paket hanya tambahan KEB yang disengaja (lihat baris sebelumnya). | suite 179 tes lulus, pint bersih | Aturan validasi dataset KEB menyusul di DSB-06 |
+| 2026-11-29 | KEB-04 | DSB-06 selesai (kabar sesi DSB; aturan dibaca dari `RekomendasiJfDataset`/`KebutuhanJfDataset` DSB). `App\Integrasi\Sumber\KebutuhanJf`: fakta terbaru tingkat instansi dari sumber `kirim_ke_dashboard`, kursor = id fakta, alias yang menuju instansi sama digabung (jumlah; null bila semua dicabut), `versi` = id fakta terbesar, `tanggal_data` = tanggal terbaru (cadangan tanggal dibuat); sumber ber-adapter dashboard dan baris tanpa kode baku tidak dikirim. `App\Integrasi\Sumber\RekomendasiJf`: kursor `updated_at|id`, `versi` = epoch `updated_at`, surat {jenis, nomor, tanggal}; tanpa status_rekom/kode baku tidak dikirim. `RekomendasiJfSurat::$touches` + impor hanya mengganti surat yang isinya berubah (sidik). Migrasi: kolom `sumber_data.kirim_ke_dashboard` (bawaan: sumber impor berkode) + daftar 2 dataset nonaktif. Konsol: isian *Kirim angka sumber ini ke Dashboard* di Master JF & Sumber (hanya adapter fakta + berkode). `integrasi:rekonsiliasi` (05:00) membandingkan `/ingest/{dataset}/status` dengan outbox, selisih ke `terakhir_galat`. Tes paket disesuaikan (`IntegrasiDataset::where('kode','contoh')->sole()`). | `app/Integrasi/Sumber/{KebutuhanJf,RekomendasiJf}.php`, `app/Console/Commands/IntegrasiRekonsiliasi.php`, `database/migrations/2026_11_30_000400_kirim_kebutuhan_ke_dashboard.php`; `tests/Feature/KirimKeDashboardTest.php` (6); seluruh suite 185 tes lulus; pint bersih; build ulang; panduan 19 + 21, perubahan v1.10.0 | Setelah DSB berjalan dan token (izin `rekomendasi-jf`, `kebutuhan-jf`) dipasang: aktifkan kedua dataset, **Backfill**, lalu `integrasi:rekonsiliasi` harus cocok → SELESAI |
+| 2026-11-29 | KEB-04 | Paket disalin ulang setelah DSB menerapkan usulan KEB: `Outbox::antrekan` menyimpan kursor walau halaman tersaring kosong, tes paket memakai dataset `contoh`, dan `Idempotency-Key` dibatasi 100 karakter. | suite 186 tes lulus, pint bersih | Tetap menunggu DSB berjalan + token |
+
+## C3. Pertanyaan terbuka untuk pengguna
+| Tanggal | ID | Pertanyaan | Jawaban |
+|---|---|---|---|
+| 2026-11-28 | KEB-01 | Retensi `api_request_logs` wajib diatur dari konsol (A4), tetapi draf paket v2 belum punya kolom/tabel pengaturannya. Apakah DSB-08 akan menyediakannya (mis. tabel pengaturan integrasi), atau KEB boleh menambah tabel sendiri? (sudah ditanyakan ke sesi DSB) | Dijawab sesi DSB (2026-11-28): paket v2 memakai tabel `pengaturan` (bentuk DSB-04), kunci `integrasi.log_retensi_hari`, perintah `integrasi:pangkas-log`. Sudah dibuat di KEB. |
+
+## C4. Usulan perubahan standar (Bagian A)
+| Tanggal | Butir A | Usulan | Alasan | Keputusan |
+|---|---|---|---|---|
+| 2026-11-29 | A7 (paket) | `Outbox::antrekan()` berhenti tanpa menyimpan kursor bila satu halaman sumber menghasilkan `items` kosong. Sumber yang menyaring baris (mis. belum berkode) berisiko macet di halaman itu. Usulan: simpan kursor juga saat `items` kosong tetapi kursor maju. | KEB menghindarinya dengan menyaring di kueri sumber, tetapi aplikasi lain bisa terkena | Diterapkan DSB di paket v2 (2026-11-29) |
