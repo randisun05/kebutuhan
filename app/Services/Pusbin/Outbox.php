@@ -43,7 +43,7 @@ class Outbox
             DB::transaction(function () use ($ds, $hasil, $batas, &$baru) {
                 foreach (array_chunk(array_values($hasil->items), $batas) as $potongan) {
                     $baris = IntegrasiOutbox::firstOrCreate(
-                        ['idempotency_key' => $ds->kode.':'.sha1((string) json_encode($potongan))],      // isi sama = kiriman sama
+                        ['idempotency_key' => PusbinClient::ringkasKunci($ds->kode.':'.sha1((string) json_encode($potongan)))],      // isi sama = kiriman sama
                         ['dataset' => $ds->kode, 'payload' => ['items' => $potongan], 'jumlah_item' => count($potongan), 'status' => 'menunggu'],
                     );
                     $baru += (int) $baris->wasRecentlyCreated;
@@ -63,7 +63,7 @@ class Outbox
     {
         $baru = 0;
         foreach (array_chunk(array_values($items), PusbinClient::BATAS) as $n => $potongan) {
-            $baris = IntegrasiOutbox::firstOrCreate(['idempotency_key' => mb_substr("{$kunci}:{$n}", 0, 150)],
+            $baris = IntegrasiOutbox::firstOrCreate(['idempotency_key' => PusbinClient::ringkasKunci("{$kunci}:{$n}")],
                 ['dataset' => $dataset, 'payload' => ['items' => $potongan], 'jumlah_item' => count($potongan), 'status' => 'menunggu']);
             $baru += (int) $baris->wasRecentlyCreated;
         }
@@ -130,9 +130,9 @@ class Outbox
     public function siapkanUlang(IntegrasiOutbox $baris): void
     {
         if (in_array($baris->status, ['ditolak', 'sebagian'], true)) {
-            $asal = preg_replace('/:u\d+$/', '', $baris->idempotency_key);
+            $asal = PusbinClient::ringkasKunci(preg_replace('/:u\d+$/', '', $baris->idempotency_key));   // baris lama berkunci > 94 ikut diringkas
             $n = preg_match('/:u(\d+)$/', $baris->idempotency_key, $m) ? (int) $m[1] + 1 : 1;
-            $baris->idempotency_key = mb_substr($asal, 0, 100 - strlen(":u$n")).":u$n";
+            $baris->idempotency_key = PusbinClient::ringkasKunci("$asal:u$n", PusbinClient::MAKS_KUNCI);
         }
         $baris->fill(['status' => 'menunggu', 'percobaan' => 0, 'jadwal_berikut' => null])->save();
     }

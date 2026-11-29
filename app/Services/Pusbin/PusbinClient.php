@@ -18,6 +18,25 @@ class PusbinClient
 {
     public const BATAS = 500;
 
+    /** Batas header Idempotency-Key di DSB. */
+    public const MAKS_KUNCI = 100;
+
+    /** Panjang maks kunci dasar: sisa 6 karakter untuk sufiks kirim ulang ":u<n>". */
+    public const MAKS_KUNCI_DASAR = 94;
+
+    /**
+     * Kunci yang muat di header DSB tanpa bertabrakan: kunci panjang diringkas menjadi awalan + "~" + 16 heksa sha256 kunci utuh
+     * (bukan dipotong polos, yang membuat dua kunci berawalan sama menjadi satu dan DSB me-replay jawaban kiriman lain).
+     */
+    public static function ringkasKunci(string $kunci, int $maks = self::MAKS_KUNCI_DASAR): string
+    {
+        if (strlen($kunci) <= $maks) {
+            return $kunci;
+        }
+
+        return mb_strcut($kunci, 0, $maks - 17).'~'.substr(hash('sha256', $kunci), 0, 16);
+    }
+
     /** Percobaan ulang cepat dalam satu panggilan, hanya untuk koneksi putus (5xx/429 dijadwal ulang lewat outbox). */
     public int $ulangCepat = 2;
 
@@ -33,7 +52,7 @@ class PusbinClient
         $kunci ??= $dataset.':'.sha1((string) json_encode($items));
         $batas = max(1, min(self::BATAS, $batas));
         foreach (array_chunk(array_values($items), $batas) as $n => $potongan) {
-            $satu = $this->kirimSatu($dataset, $potongan, "{$kunci}:{$n}");
+            $satu = $this->kirimSatu($dataset, $potongan, self::ringkasKunci("{$kunci}:{$n}"));
             $hasil->kiriman++;
             $hasil->diterima += $satu->diterima;
             $hasil->ditolak += $satu->ditolak;
@@ -49,7 +68,7 @@ class PusbinClient
     /** @param  array<int, array<string, mixed>>  $items  maks 500 */
     public function kirimSatu(string $dataset, array $items, string $kunci): HasilKirim
     {
-        $res = $this->panggil('POST', "/api/v1/ingest/{$dataset}", ['items' => array_values($items)], ['Idempotency-Key' => mb_substr($kunci, 0, 100)]);
+        $res = $this->panggil('POST', "/api/v1/ingest/{$dataset}", ['items' => array_values($items)], ['Idempotency-Key' => self::ringkasKunci($kunci, self::MAKS_KUNCI)]);
         $hasil = new HasilKirim;
         $hasil->kiriman = 1;
         $hasil->diterima = (int) $res->json('accepted', 0);
