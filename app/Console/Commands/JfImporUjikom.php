@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\JfAsn;
 use App\Models\RefInstansiBkn;
 use App\Services\JfPembina\JfAsnSyncService;
+use App\Support\SinkronJfLama;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -24,6 +25,11 @@ class JfImporUjikom extends Command
 
     public function handle(JfAsnSyncService $service): int
     {
+        if (! SinkronJfLama::aktif()) {
+            $this->warn(SinkronJfLama::pesanMati());
+
+            return self::SUCCESS;
+        }
         $sumber = DB::connection($this->option('koneksi'));
         try {
             $sumber->getPdo();

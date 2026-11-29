@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\RefInstansiBkn;
 use App\Services\JfPembina\JfAsnSyncService;
 use App\Services\JfPembina\JfPembinaClient;
+use App\Support\SinkronJfLama;
 use Illuminate\Console\Command;
 
 class JfSync extends Command
@@ -19,6 +20,11 @@ class JfSync extends Command
 
     public function handle(JfAsnSyncService $service, JfPembinaClient $client): int
     {
+        if (! SinkronJfLama::aktif()) {
+            $this->warn(SinkronJfLama::pesanMati());
+
+            return self::SUCCESS;
+        }
         if (! RefInstansiBkn::exists()) {
             $this->warn('Referensi instansi BKN kosong. Jalankan dulu: php artisan jf:impor-ref');
 
