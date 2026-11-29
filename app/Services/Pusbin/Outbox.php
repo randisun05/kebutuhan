@@ -120,9 +120,20 @@ class Outbox
         return $baris;
     }
 
-    /** Siapkan ulang baris untuk dikirim (tombol "Kirim ulang"). Item yang ditolak harus diperbaiki di sumber dan dikirim dengan versi naik. */
+    /**
+     * Siapkan ulang baris untuk dikirim (tombol "Kirim ulang").
+     * Baris `ditolak`/`sebagian` SUDAH dijawab DSB: dengan Idempotency-Key yang sama DSB hanya me-replay jawaban lama (A6), jadi
+     * diberi kunci baru `<kunci asal>:u<n>` agar diproses ulang (mis. setelah penyebab penolakan diperbaiki di DSB). Baris `gagal`
+     * (jaringan/server, belum tentu sampai) tetap memakai kunci lama agar tidak tercatat ganda. Item yang ditolak karena isinya
+     * tetap harus diperbaiki di sumber dan dikirim dengan versi naik.
+     */
     public function siapkanUlang(IntegrasiOutbox $baris): void
     {
+        if (in_array($baris->status, ['ditolak', 'sebagian'], true)) {
+            $asal = preg_replace('/:u\d+$/', '', $baris->idempotency_key);
+            $n = preg_match('/:u(\d+)$/', $baris->idempotency_key, $m) ? (int) $m[1] + 1 : 1;
+            $baris->idempotency_key = mb_substr($asal, 0, 100 - strlen(":u$n")).":u$n";
+        }
         $baris->fill(['status' => 'menunggu', 'percobaan' => 0, 'jadwal_berikut' => null])->save();
     }
 }
