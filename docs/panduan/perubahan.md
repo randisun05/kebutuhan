@@ -9,6 +9,10 @@ menu: []
 
 Halaman ini mencatat perubahan aplikasi. Membuka halaman ini menandai pembaruan sebagai sudah dibaca.
 
+## v1.10.2 — 2026-11-30
+
+- **Tautkan otomatis** (menu Integrasi, juga berjalan setiap malam) kini memetakan alias instansi yang sudah berkode baku ke referensi instansi BKN berkode sama. Instansi seperti *Pemerintah Kab. Kepulauan Mentawai* atau *Kejaksaan Republik Indonesia* tidak lagi berlabel **belum dipetakan** di halaman **Perbandingan Kebutuhan JF**, dan kolom pegawai/ABK SIMONKEB-nya ikut terisi.
+
 ## v1.10.1 — 2026-11-30
 
 - **Bezetting dari Dashboard** kini mengikuti Dashboard lebih rapat: angka yang tidak ada lagi di Dashboard dicatat 0 sebagai versi baru (riwayat tetap ada), dan setiap tarikan membandingkan total salinan dengan total Dashboard per jabatan × jenjang.

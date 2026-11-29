@@ -115,8 +115,31 @@ class TautanReferensiService
                 $this->antrekan($jenisId, $belumCocok);
             }
         }
+        $hasil['alias_ref_bkn'] = $this->isiRefInstansiAlias();
 
         return $hasil;
+    }
+
+    /**
+     * Kebalikan salinIdInstansiAlias: alias yang sudah ber-kode baku (instansi_siasn_id) tetapi belum dipetakan ke ref_instansi_bkn
+     * dipetakan ke baris referensi BKN dengan siasn_id yang sama (mis. nama di Excel berbeda dengan nama tabref). Tanpa ini halaman
+     * Perbandingan menandai alias itu "belum dipetakan" dan kolom pegawai/ABK SIMONKEB kosong. Kode sementara Dashboard yang tidak
+     * ada di referensi BKN dibiarkan.
+     */
+    public function isiRefInstansiAlias(): int
+    {
+        $n = 0;
+        DB::table('instansi_alias')->whereNull('ref_instansi_id')->whereNotNull('instansi_siasn_id')->orderBy('id')
+            ->chunkById(500, function ($baris) use (&$n) {
+                $ref = DB::table('ref_instansi_bkn')->whereIn('siasn_id', $baris->pluck('instansi_siasn_id'))->pluck('id', 'siasn_id');
+                foreach ($baris as $b) {
+                    if ($id = $ref[$b->instansi_siasn_id] ?? null) {
+                        $n += DB::table('instansi_alias')->where('id', $b->id)->update(['ref_instansi_id' => $id, 'updated_at' => now()]);
+                    }
+                }
+            });
+
+        return $n;
     }
 
     /** Status tautan satu kode terhadap salinan referensi. */

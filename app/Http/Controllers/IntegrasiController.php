@@ -210,6 +210,6 @@ class IntegrasiController extends Controller
     {
         $n = collect($ref->tautkan())->sum();
 
-        return back()->with('success', "Penautan selesai: {$n} kode baku baru diisi.");
+        return back()->with('success', "Penautan selesai: {$n} tautan baru diisi (kode baku dan pemetaan alias ke referensi BKN).");
     }
 }

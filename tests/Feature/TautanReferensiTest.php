@@ -69,6 +69,26 @@ class TautanReferensiTest extends TestCase
         $this->assertNull($a->fresh()->instansi_siasn_id);
     }
 
+    public function test_alias_berkode_baku_dipetakan_ke_referensi_bkn_dengan_siasn_id_sama(): void
+    {
+        $this->salinan('instansi', ['A5EB03E23CB0F6A0E040640A040252AD' => ['Pemerintah Kab. Kep. Mentawai'], 'kode-sementara-dsb' => ['Badan Intelijen Negara']]);
+        $ref = RefInstansiBkn::create(['siasn_id' => 'A5EB03E23CB0F6A0E040640A040252AD', 'nama' => 'Pemerintah Kab. Kep. Mentawai']);
+        // nama di Excel berbeda dengan tabref; kode baku sudah terisi dari Dashboard, tetapi belum dipetakan ke ref_instansi_bkn
+        $mentawai = DB::table('instansi_alias')->insertGetId(['nama' => 'Pemerintah Kab. Kepulauan Mentawai', 'nama_normal' => 'pemerintah kabupaten kepulauan mentawai',
+            'instansi_siasn_id' => 'A5EB03E23CB0F6A0E040640A040252AD', 'created_at' => now(), 'updated_at' => now()]);
+        $bin = DB::table('instansi_alias')->insertGetId(['nama' => 'Badan Intelijen Negara', 'nama_normal' => 'badan intelijen negara',
+            'instansi_siasn_id' => 'kode-sementara-dsb', 'created_at' => now(), 'updated_at' => now()]);
+
+        $hasil = app(TautanReferensiService::class)->tautkan();
+
+        $this->assertSame(1, $hasil['alias_ref_bkn']);
+        $this->assertSame($ref->id, InstansiAlias::find($mentawai)->ref_instansi_id);
+        $this->assertSame('A5EB03E23CB0F6A0E040640A040252AD', InstansiAlias::find($mentawai)->instansi_siasn_id);
+        // kode sementara Dashboard tidak ada di referensi BKN: tetap belum dipetakan
+        $this->assertNull(InstansiAlias::find($bin)->ref_instansi_id);
+        $this->assertSame('kode-sementara-dsb', InstansiAlias::find($bin)->instansi_siasn_id);
+    }
+
     public function test_tautkan_mencocokkan_nama_dan_alias_lalu_mengantrekan_yang_tak_cocok(): void
     {
         $jenisInstansi = $this->salinan('instansi', [
