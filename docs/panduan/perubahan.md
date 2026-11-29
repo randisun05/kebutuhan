@@ -9,6 +9,12 @@ menu: []
 
 Halaman ini mencatat perubahan aplikasi. Membuka halaman ini menandai pembaruan sebagai sudah dibaca.
 
+## v1.10.1 — 2026-11-30
+
+- **Bezetting dari Dashboard** kini mengikuti Dashboard lebih rapat: angka yang tidak ada lagi di Dashboard dicatat 0 sebagai versi baru (riwayat tetap ada), dan setiap tarikan membandingkan total salinan dengan total Dashboard per jabatan × jenjang.
+- Halaman **Rekomendasi JF MASN** dan **Perbandingan Kebutuhan JF** menampilkan tanggal salinan bezetting dari Dashboard, dengan tanda kuning bila salinan berumur 2 hari atau lebih atau tarikan terakhir gagal.
+- Tab **Koneksi** di menu Integrasi menampilkan catatan tarikan bezetting terakhir: angka yang dinolkan, baris tak cocok, selisih total, dan galat.
+
 ## v1.10.0 — 2026-11-30
 
 - **Integrasi** (menu baru, khusus administrator) dengan tab **Koneksi**, **Dataset kirim**, **Outbox**, **Referensi**, serta **Log & pengaturan**: alamat, token, dan batas waktu koneksi ke **Dashboard (PUSBIN)** diatur dari layar dan dapat diuji; kiriman data dipantau dan dapat dikirim ulang; referensi baku disalin dari Dashboard setiap malam dan nama instansi yang belum cocok diusulkan ke sana; log panggilan disimpan sesuai retensi (bawaan 90 hari). Token disimpan terenkripsi dan tidak ditampilkan lagi. Pengaturan `DASHBOARD_JF_*` di `.env` tidak dipakai lagi, dan nilai lama disalin otomatis saat pembaruan.

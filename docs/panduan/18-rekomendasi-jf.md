@@ -73,6 +73,8 @@ Yang ikut dirapikan saat impor:
 
 Nama instansi di Excel dicocokkan dengan **referensi instansi BKN** setelah dinormalkan (mis. *Kab.* dibaca *Kabupaten*). Yang belum cocok ditandai **belum dipetakan**; administrator memetakannya di menu **Alias Instansi** ([panduan](/panduan/19-master-jf)). Pemetaan itu **dipertahankan** pada impor berikutnya, dan instansi yang berganti nama cukup ditambah aliasnya.
 
+Bila instansi pembina memakai sumber **Bezetting Dashboard**, di atas ringkasan tampil tanggal salinan bezetting dari Dashboard dan waktu penarikannya; catatan berwarna kuning berarti salinan sudah lama atau tarikan terakhir gagal (lihat [Integrasi dengan Dashboard](/panduan/21-integrasi)).
+
 > Data ini per instansi. Rekomendasi BKN per unit kerja dan pembandingan dengan ABK serta bezetting terkini akan menyusul setelah sumber datanya dipetakan.
 
 ![Rekomendasi JF MASN](/img/panduan/rekomendasi-jf.png)

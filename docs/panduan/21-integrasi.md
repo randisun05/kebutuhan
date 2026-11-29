@@ -69,3 +69,9 @@ Setiap malam (03.45) SIMONKEB menyalin rekap uji kompetensi dan rekap pembinaan 
 Setelah koneksi aktif, aktifkan sumber **Bezetting Dashboard** di menu **Master JF & Sumber**. Bezetting kemudian ditarik otomatis setiap hari pada jam yang diatur di tab Koneksi, selama koneksi dan sumbernya sama-sama aktif. Hasilnya tampil di [Perbandingan Kebutuhan JF](/panduan/20-perbandingan-jf).
 
 Bezetting dicocokkan lewat **kode baku** instansi, jabatan, dan jenjang, bukan lewat nama. Karena itu instansi pembina, jabatan pokok, dan jenjang harus sudah memiliki kode baku. Jumlah PNS dan PPPK dijumlahkan. Baris yang belum terpetakan di Dashboard atau kodenya belum ada di master SIMONKEB dilewati dan dilaporkan, tanpa membuat jabatan atau jenjang baru. Instansi yang belum ada di SIMONKEB otomatis dibuatkan alias berkode.
+
+Bezetting **disalin** ke SIMONKEB, bukan dibaca langsung dari Dashboard setiap kali halaman dibuka. Halaman tetap berjalan saat Dashboard tidak dapat dihubungi, tetapi salinan hanya diperbarui pada jam tarik. Agar salinan tidak menyimpang dari Dashboard:
+
+- Angka yang sebelumnya ada tetapi **tidak ada lagi** di Dashboard dicatat **0** sebagai versi baru; angka lama tetap tersimpan sebagai riwayat. Baris yang ada di Dashboard tetapi jumlahnya kosong tidak dinolkan, dan tarikan yang tidak memuat baris sama sekali tidak menolkan apa pun.
+- Setelah setiap tarikan, **total salinan** per jabatan × jenjang dibandingkan dengan **total Dashboard**. Selisih biasanya berasal dari baris yang instansinya belum terpetakan di Dashboard atau kodenya belum ada di master SIMONKEB.
+- Di bawah isian jam tarik pada tab Koneksi tampil catatan tarikan terakhir per instansi pembina: tanggal data, waktu tarik, jumlah angka yang dinolkan, baris tak cocok, tabel selisih (bila ada), dan pesan galat bila tarikan terakhir gagal. Catatan ini tampil kuning bila salinan berumur 2 hari atau lebih, tarikan terakhir gagal, atau ada selisih.

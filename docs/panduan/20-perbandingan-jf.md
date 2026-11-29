@@ -49,3 +49,5 @@ Kedua kolom hanya sebagai **konteks** untuk menilai kesiapan instansi (misalnya 
 ## Menghubungkan bezetting dari API Dashboard
 
 Sumber **Bezetting Dashboard** nonaktif sampai API Dashboard dihubungkan oleh administrator: atur dan uji koneksinya di menu **Integrasi** (lihat [Integrasi dengan Dashboard](/panduan/21-integrasi)), lalu aktifkan sumbernya di **Master JF & Sumber**. Bezetting ditarik otomatis setiap malam. Setelah aktif, kolomnya muncul berdampingan dengan sumber lain di halaman ini.
+
+Angka bezetting dari Dashboard adalah **salinan**. Di atas ringkasan tampil tanggal data dan waktu salinan terakhir ditarik. Catatan itu berubah kuning bila salinan berumur 2 hari atau lebih atau tarikan terakhir gagal; artinya angkanya bisa sudah berbeda dengan Dashboard. Laporkan ke administrator agar koneksi diperiksa di menu Integrasi.

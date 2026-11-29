@@ -10,6 +10,8 @@
     </div>
     <div v-else-if="pembinaOptions.length === 1" class="mb-2 small text-muted">Instansi pembina: <b>{{ pembinaOptions[0].nama }}</b></div>
 
+    <SalinanBezetting :status="salinanBezetting" />
+
     <div class="row g-3 mb-3">
         <div class="col-6 col-lg"><StatCard label="Instansi" :value="ringkasan.instansi" icon="fa-building" color="#2a78d6" /></div>
         <div class="col-6 col-lg"><StatCard label="Baris (instansi × jabatan)" :value="ringkasan.baris" icon="fa-th-list" color="#6b7280" /></div>
@@ -66,13 +68,14 @@ import axios from 'axios';
 import Swal from 'sweetalert2';
 import { Head, Link, router } from '@inertiajs/vue3';
 import StatCard from '../../Components/StatCard.vue';
+import SalinanBezetting from '../../Components/SalinanBezetting.vue';
 import Pagination from '../../Components/Pagination.vue';
 import { escapeHtml } from '../../ai';
 import { num, waktu } from '../../utils';
 
 const props = defineProps({
     datas: Object, sumber: Array, pembinaOptions: { type: Array, default: () => [] }, pembinaId: Number, filters: Object, jabatanOptions: Array, statusOptions: Array, ringkasan: Object,
-    profilOptions: { type: Array, default: () => [] }, imporTerakhir: Object, bolehImpor: Boolean, batasUnggahMb: Number,
+    profilOptions: { type: Array, default: () => [] }, imporTerakhir: Object, bolehImpor: Boolean, batasUnggahMb: Number, salinanBezetting: Object,
 });
 
 const f = reactive({ q: '', jabatan_pokok_id: '', status_rekom: '', status_menpan: '', ...props.filters, pembina_id: props.pembinaId });

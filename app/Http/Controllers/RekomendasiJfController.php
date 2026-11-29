@@ -13,6 +13,7 @@ use App\Models\RekomendasiJfImpor;
 use App\Models\SumberData;
 use App\Services\RekomendasiJfImportService;
 use App\Services\WawasanRekomendasiJfService;
+use App\Support\SalinanBezetting;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -78,6 +79,7 @@ class RekomendasiJfController extends Controller
             'profilOptions' => $bolehImpor ? ImporProfil::where('pembina_id', $pembinaId)->where('is_active', true)->orderBy('nama')->get(['id', 'nama']) : [],
             'imporTerakhir' => RekomendasiJfImpor::with('user:id,name')->whereHas('profil', fn ($q) => $q->where('pembina_id', $pembinaId))->latest('id')->first(),
             'bolehImpor' => $bolehImpor,
+            'salinanBezetting' => SalinanBezetting::status($pembinaId),
             'batasUnggahMb' => $bolehImpor ? $this->batasUnggahMb() : null,
         ]);
     }

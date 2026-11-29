@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Role;
 use App\Models\ApiConnection;
 use App\Models\ApiRequestLog;
 use App\Models\InstansiAlias;
@@ -14,6 +15,7 @@ use App\Models\RekomendasiJf;
 use App\Models\SumberData;
 use App\Services\Dashboard\DashboardJfClient;
 use App\Services\Dashboard\DashboardJfException;
+use App\Support\SalinanBezetting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\Feature\Concerns\BuildsKebutuhanData;
@@ -176,5 +178,55 @@ class DashboardJfApiTest extends TestCase
         $baru = InstansiAlias::where('instansi_siasn_id', self::INSTANSI)->firstOrFail();
         $this->assertStringContainsString(self::INSTANSI, $baru->nama);
         $this->assertNull($baru->ref_instansi_id);
+    }
+
+    public function test_angka_yang_hilang_di_dashboard_dinolkan_dan_selisih_serta_umur_salinan_dicatat(): void
+    {
+        $this->konfigurasi();
+        $lain = 'B1111111111111111111111111111111';
+        $data = [
+            $this->baris(['jumlah' => 4]),
+            $this->baris(['id' => 2, 'instansi_siasn_id' => $lain, 'instansi_nama' => 'Pemda Lain', 'jumlah' => 3]),
+            $this->baris(['id' => 3, 'instansi_siasn_id' => null, 'instansi_nama' => 'Belum Terpetakan', 'terpetakan' => false, 'jumlah' => 2]),
+        ];
+        $putus = false;
+        Http::fake(['dash.test/*' => function () use (&$data, &$putus) {
+            return $putus ? Http::response(['message' => 'galat'], 500) : Http::response($this->halaman($data));
+        }]);
+        $pembina = InstansiPembina::where('kode', 'bkn')->firstOrFail();
+
+        $this->artisan('jf:tarik-dashboard')->expectsOutputToContain('0 dinolkan')->assertSuccessful();
+        $s = SalinanBezetting::status($pembina->id);
+        $this->assertFalse($s['usang']);
+        $this->assertSame(0, $s['dinolkan']);
+        // baris yang instansinya belum terpetakan ada di total Dashboard tetapi tidak di salinan
+        $this->assertSame([['jabatan' => 'Analis SDM Aparatur', 'dashboard' => 9, 'salinan' => 7, 'selisih' => -2]],
+            array_map(fn ($x) => array_diff_key($x, ['jenjang' => 1]), $s['selisih']));
+
+        // Pemda Lain hilang dari Dashboard: dinolkan sebagai versi baru, riwayat 3 tetap ada
+        unset($data[1]);
+        $this->artisan('jf:tarik-dashboard')->expectsOutputToContain('1 dinolkan')->assertSuccessful();
+        $f = KebutuhanFakta::whereHas('rekomendasi.alias', fn ($q) => $q->where('instansi_siasn_id', $lain))->orderBy('id')->pluck('nilai', 'is_terbaru');
+        $this->assertSame([0 => 3, 1 => 0], $f->all());
+
+        // jumlah kosong tidak dinolkan; tarikan kosong tidak menolkan apa pun
+        $data[0]['jumlah'] = null;
+        $this->artisan('jf:tarik-dashboard')->expectsOutputToContain('0 dinolkan')->assertSuccessful();
+        $data = [];
+        $this->artisan('jf:tarik-dashboard')->expectsOutputToContain('0 dinolkan')->assertSuccessful();
+        $this->assertSame(4, KebutuhanFakta::whereHas('rekomendasi.alias', fn ($q) => $q->where('instansi_siasn_id', self::INSTANSI))->where('is_terbaru', true)->value('nilai'));
+
+        // gagal dan usang tampil di halaman Perbandingan
+        $putus = true;
+        $this->travel(3)->days();
+        $this->artisan('jf:tarik-dashboard')->assertFailed();
+        $this->actingAs($this->user(Role::Admin))->get('/perbandingan-jf')->assertOk()->assertInertia(fn ($p) => $p
+            ->where('salinanBezetting.usang', true)->where('salinanBezetting.umur_hari', 3)->has('salinanBezetting.gagal.pesan'));
+    }
+
+    public function test_penanda_salinan_tidak_tampil_bila_sumber_dashboard_nonaktif(): void
+    {
+        $this->assertNull(SalinanBezetting::status(InstansiPembina::where('kode', 'bkn')->value('id')));
+        $this->actingAs($this->user(Role::Admin))->get('/rekomendasi-jf')->assertOk()->assertInertia(fn ($p) => $p->where('salinanBezetting', null));
     }
 }

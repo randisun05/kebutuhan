@@ -17,6 +17,7 @@ use App\Services\Pusbin\SinkronReferensi;
 use App\Services\Pusbin\SumberDataset;
 use App\Services\Referensi\TautanReferensiService;
 use App\Support\JadwalIntegrasi;
+use App\Support\SalinanBezetting;
 use App\Support\SinkronJfLama;
 use Cron\CronExpression;
 use Illuminate\Http\Request;
@@ -62,6 +63,7 @@ class IntegrasiController extends Controller
             'jamTarik' => JadwalIntegrasi::jamHarian(JadwalIntegrasi::cron('integrasi.tarik_bezetting_cron', '30 2 * * *')),
             'tautan' => app(TautanReferensiService::class)->ringkasan(),
             'sinkronJfLama' => SinkronJfLama::aktif(),
+            'salinanBezetting' => SalinanBezetting::semua(),
         ]);
     }
 

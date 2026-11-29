@@ -9,6 +9,8 @@
     </div>
     <div v-else-if="pembinaOptions.length === 1" class="mb-2 small text-muted">Instansi pembina: <b>{{ pembinaOptions[0].nama }}</b></div>
 
+    <SalinanBezetting :status="salinanBezetting" />
+
     <div class="row g-3 mb-3">
         <div class="col-6 col-lg-3"><StatCard label="Baris (instansi × jabatan)" :value="ringkasan.baris" icon="fa-th-list" color="#6b7280" /></div>
         <div class="col-6 col-lg-3"><StatCard label="Kebutuhan berjauhan" :value="ringkasan.berjauhan_kebutuhan" icon="fa-arrows-h" color="#b77900" :hint="`selisih > ${ambang}% antar sumber kebutuhan`" /></div>
@@ -60,10 +62,11 @@
 import { computed, reactive } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import StatCard from '../../Components/StatCard.vue';
+import SalinanBezetting from '../../Components/SalinanBezetting.vue';
 import Pagination from '../../Components/Pagination.vue';
 import { num, tanggal } from '../../utils';
 
-const props = defineProps({ datas: Object, sumber: Array, pembinaOptions: Array, pembinaId: Number, filters: Object, jabatanOptions: Array, ringkasan: Object, ambang: Number, rekapDisalin: { type: Object, default: () => ({}) } });
+const props = defineProps({ datas: Object, sumber: Array, pembinaOptions: Array, pembinaId: Number, filters: Object, jabatanOptions: Array, ringkasan: Object, ambang: Number, rekapDisalin: { type: Object, default: () => ({}) }, salinanBezetting: Object });
 const adaRekap = computed(() => Object.values(props.rekapDisalin || {}).some(Boolean));
 const f = reactive({ q: '', jabatan: '', berjauhan: '', ...props.filters });
 const go = () => router.get('/perbandingan-jf', Object.fromEntries(Object.entries(f).filter(([, v]) => v)), { preserveState: true, replace: true });

@@ -7,6 +7,7 @@ use App\Models\JfJabatanPokok;
 use App\Models\RekomendasiJf;
 use App\Services\Dashboard\RekapDashboardService;
 use App\Services\PerbandinganJfService;
+use App\Support\SalinanBezetting;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 /**
@@ -60,6 +61,7 @@ class PerbandinganJfController extends Controller
             ],
             'ambang' => (int) config('simonkeb.perbandingan.ambang_beda_persen'),
             'rekapDisalin' => $rekap->disalinPada(),
+            'salinanBezetting' => SalinanBezetting::status($pembinaId),
         ]);
     }
 
