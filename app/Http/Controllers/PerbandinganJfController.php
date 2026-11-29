@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\InstansiPembina;
 use App\Models\JfJabatanPokok;
 use App\Models\RekomendasiJf;
+use App\Services\Dashboard\RekapDashboardService;
 use App\Services\PerbandinganJfService;
 use Illuminate\Pagination\LengthAwarePaginator;
 
@@ -17,7 +18,7 @@ class PerbandinganJfController extends Controller
 {
     private const PER_HALAMAN = 25;
 
-    public function index(PerbandinganJfService $service)
+    public function index(PerbandinganJfService $service, RekapDashboardService $rekap)
     {
         $user = request()->user();
         $pembinaOptions = InstansiPembina::where('is_active', true)->when($user->isScopedToPembina(), fn ($q) => $q->where('id', $user->pembina_id))->orderBy('nama')->get();
@@ -38,7 +39,11 @@ class PerbandinganJfController extends Controller
             ->values();
 
         $halaman = max(1, request()->integer('page', 1));
-        $datas = (new LengthAwarePaginator($baris->forPage($halaman, self::PER_HALAMAN)->values(), $baris->count(), self::PER_HALAMAN, $halaman,
+        // KEB-06: konteks ukom dan pembinaan dari salinan rekap Dashboard (hanya informasi, tidak masuk rumus kebutuhan)
+        $konteks = $rekap->konteks();
+        $halamanIni = $baris->forPage($halaman, self::PER_HALAMAN)->values()
+            ->map(fn ($b) => $b + ['konteks' => $b['instansi_siasn_id'] ? ($konteks[mb_strtolower($b['instansi_siasn_id'])] ?? null) : null]);
+        $datas = (new LengthAwarePaginator($halamanIni, $baris->count(), self::PER_HALAMAN, $halaman,
             ['path' => request()->url(), 'query' => request()->except('page')]))->toArray();
 
         return inertia('Perbandingan/Index', [
@@ -54,6 +59,7 @@ class PerbandinganJfController extends Controller
                 'berjauhan_bezetting' => $semua->filter(fn ($b) => $b['berjauhan']['bezetting'])->count(),
             ],
             'ambang' => (int) config('simonkeb.perbandingan.ambang_beda_persen'),
+            'rekapDisalin' => $rekap->disalinPada(),
         ]);
     }
 

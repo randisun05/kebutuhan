@@ -50,7 +50,7 @@ class PerbandinganJfService
 
             return [
                 'id' => $h->id, 'instansi' => $h->alias->nama, 'jabatan' => $h->jabatanPokok->nama, 'urutan_jabatan' => $h->jabatanPokok->urutan, 'pokja' => $h->pokja,
-                'dipetakan' => $h->alias->ref_instansi_id !== null, 'instansi_lokal_id' => $instansiLokal, 'nilai' => $nilai,
+                'dipetakan' => $h->alias->ref_instansi_id !== null, 'instansi_lokal_id' => $instansiLokal, 'instansi_siasn_id' => $h->alias->instansi_siasn_id, 'nilai' => $nilai,
                 'berjauhan' => $this->kelompokBerjauhan($sumber, $nilai, $ambang),
             ];
         })->sortBy([['instansi', 'asc'], ['urutan_jabatan', 'asc']])->values();

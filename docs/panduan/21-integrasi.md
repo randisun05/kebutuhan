@@ -60,6 +60,10 @@ SIMONKEB tidak menambah butir referensi sendiri.
 
 Tabel log mencatat setiap panggilan SIMONKEB ke Dashboard: waktu, metode, jalur, status, durasi, dan galat. Log tidak menyimpan token atau isi data. Isian **Retensi log (hari)** (bawaan 90) menentukan berapa lama log disimpan; log yang lebih lama dihapus otomatis setiap malam.
 
+## Rekap ukom dan pembinaan
+
+Setiap malam (03.45) SIMONKEB menyalin rekap uji kompetensi dan rekap pembinaan per instansi dari Dashboard. Salinan diganti utuh setiap kali; bila penyalinan gagal di tengah jalan, salinan sebelumnya tetap dipakai. Hasilnya tampil sebagai kolom konteks di [Perbandingan Kebutuhan JF](/panduan/20-perbandingan-jf). Klien SIMONKEB di Dashboard perlu izin baca `ukom` dan `pembinaan`.
+
 ## Bezetting dari Dashboard
 
 Setelah koneksi aktif, aktifkan sumber **Bezetting Dashboard** di menu **Master JF & Sumber**. Bezetting kemudian ditarik otomatis setiap hari pada jam yang diatur di tab Koneksi, selama koneksi dan sumbernya sama-sama aktif. Hasilnya tampil di [Perbandingan Kebutuhan JF](/panduan/20-perbandingan-jf).

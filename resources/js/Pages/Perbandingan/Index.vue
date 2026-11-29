@@ -28,11 +28,13 @@
                 <tr>
                     <th rowspan="2">Instansi</th><th rowspan="2">Jabatan</th>
                     <th v-if="kebutuhan.length" :colspan="kebutuhan.length" class="text-center border-start">Kebutuhan</th>
-                    <th v-if="bezetting.length" :colspan="bezetting.length" class="text-center border-start">Bezetting</th><th rowspan="2"></th>
+                    <th v-if="bezetting.length" :colspan="bezetting.length" class="text-center border-start">Bezetting</th>
+                    <th v-if="adaRekap" colspan="2" class="text-center border-start" title="Dari rekap Dashboard; konteks saja, tidak memengaruhi angka kebutuhan">Konteks Dashboard</th><th rowspan="2"></th>
                 </tr>
                 <tr>
                     <th v-for="s in kebutuhan" :key="s.kode" class="num border-start" :title="label(s.adapter)">{{ s.nama }}</th>
                     <th v-for="s in bezetting" :key="s.kode" class="num border-start" :title="label(s.adapter)">{{ s.nama }}</th>
+                    <template v-if="adaRekap"><th class="border-start small" title="Lulus / hadir uji kompetensi, semua periode">Lulus ukom</th><th class="small" title="Kegiatan pembinaan yang diikuti dan tanggal terakhir dibina">Pembinaan</th></template>
                 </tr>
             </thead>
             <tbody>
@@ -41,9 +43,13 @@
                     <td class="small">{{ d.jabatan }}</td>
                     <td v-for="(s, i) in kebutuhan" :key="s.kode" class="num" :class="[i === 0 ? 'border-start' : '', d.berjauhan.kebutuhan ? 'table-warning' : '']">{{ n(d.nilai[s.kode]) }}</td>
                     <td v-for="(s, i) in bezetting" :key="s.kode" class="num" :class="[i === 0 ? 'border-start' : '', d.berjauhan.bezetting ? 'table-danger' : '']">{{ n(d.nilai[s.kode]) }}</td>
+                    <template v-if="adaRekap">
+                        <td class="small border-start text-nowrap"><template v-if="d.konteks?.ukom">{{ n(d.konteks.ukom.lulus) }}/{{ n(d.konteks.ukom.hadir) }}<span v-if="d.konteks.ukom.tingkat !== null" class="text-muted"> ({{ d.konteks.ukom.tingkat }}%)</span></template><span v-else class="text-muted">–</span></td>
+                        <td class="small text-nowrap"><template v-if="d.konteks?.pembinaan">{{ d.konteks.pembinaan.kegiatan }} kegiatan<div class="text-muted">{{ d.konteks.pembinaan.terakhir ? 'terakhir ' + tanggal(d.konteks.pembinaan.terakhir) : '' }}</div></template><span v-else class="text-muted">–</span></td>
+                    </template>
                     <td class="text-end"><Link :href="`/perbandingan-jf/${d.id}`" class="btn btn-sm btn-light">Rincian <i class="fa fa-angle-right"></i></Link></td>
                 </tr>
-                <tr v-if="!datas.data.length"><td :colspan="3 + kebutuhan.length + bezetting.length" class="text-center text-muted py-4">Tidak ada data.</td></tr>
+                <tr v-if="!datas.data.length"><td :colspan="3 + kebutuhan.length + bezetting.length + (adaRekap ? 2 : 0)" class="text-center text-muted py-4">Tidak ada data.</td></tr>
             </tbody>
         </table></div>
         <div class="card-body pt-2"><Pagination :links="datas.links" /></div>
@@ -55,9 +61,10 @@ import { computed, reactive } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import StatCard from '../../Components/StatCard.vue';
 import Pagination from '../../Components/Pagination.vue';
-import { num } from '../../utils';
+import { num, tanggal } from '../../utils';
 
-const props = defineProps({ datas: Object, sumber: Array, pembinaOptions: Array, pembinaId: Number, filters: Object, jabatanOptions: Array, ringkasan: Object, ambang: Number });
+const props = defineProps({ datas: Object, sumber: Array, pembinaOptions: Array, pembinaId: Number, filters: Object, jabatanOptions: Array, ringkasan: Object, ambang: Number, rekapDisalin: { type: Object, default: () => ({}) } });
+const adaRekap = computed(() => Object.values(props.rekapDisalin || {}).some(Boolean));
 const f = reactive({ q: '', jabatan: '', berjauhan: '', ...props.filters });
 const go = () => router.get('/perbandingan-jf', Object.fromEntries(Object.entries(f).filter(([, v]) => v)), { preserveState: true, replace: true });
 const kebutuhan = computed(() => props.sumber.filter((s) => s.jenis === 'kebutuhan'));

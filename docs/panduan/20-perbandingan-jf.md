@@ -37,6 +37,15 @@ Klik **Rincian** untuk melihat perbandingan **per jenjang** dan, bila ada data S
 - **Operator instansi**: hanya instansinya sendiri.
 - **Administrator dan peran lain**: semua pembina (pilih lewat *Instansi pembina*).
 
+## Konteks ukom dan pembinaan dari Dashboard
+
+Setelah rekap dari Dashboard pernah disalin, tabel memiliki dua kolom tambahan **Konteks Dashboard**:
+
+- **Lulus ukom**: jumlah lulus / hadir uji kompetensi instansi itu di semua periode yang tercatat di Dashboard, beserta persentasenya.
+- **Pembinaan**: jumlah kegiatan pembinaan yang diikuti instansi itu dan tanggal terakhir dibina.
+
+Kedua kolom hanya sebagai **konteks** untuk menilai kesiapan instansi (misalnya sebagai dasar sasaran penataan), **tidak mengubah angka kebutuhan** apa pun. Angkanya per instansi, sehingga sama untuk semua jabatan pada instansi yang sama. Tanda "–" berarti Dashboard belum mencatat data untuk instansi itu, atau alias instansi belum memiliki kode baku. Rekap disalin ulang setiap malam (lihat [Integrasi](/panduan/21-integrasi)).
+
 ## Menghubungkan bezetting dari API Dashboard
 
 Sumber **Bezetting Dashboard** nonaktif sampai API Dashboard dihubungkan oleh administrator: atur dan uji koneksinya di menu **Integrasi** (lihat [Integrasi dengan Dashboard](/panduan/21-integrasi)), lalu aktifkan sumbernya di **Master JF & Sumber**. Bezetting ditarik otomatis setiap malam. Setelah aktif, kolomnya muncul berdampingan dengan sumber lain di halaman ini.

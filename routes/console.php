@@ -42,6 +42,9 @@ Schedule::command('integrasi:kirim')->everyMinute()->withoutOverlapping();
 Schedule::command('integrasi:sinkron-referensi --usulkan=KEB')->dailyAt('02:00')->withoutOverlapping();
 Schedule::command('integrasi:pangkas-log')->dailyAt('03:15')->withoutOverlapping();
 
+// KEB-06: salin rekap ukom dan pembinaan per instansi dari Dashboard (konteks halaman Perbandingan)
+Schedule::command('integrasi:tarik-rekap')->dailyAt('03:45')->withoutOverlapping()->when(fn () => ApiConnections::aktif('pusbin'));
+
 // KEB-04: rekonsiliasi harian kiriman rekomendasi-jf dan kebutuhan-jf dengan catatan Dashboard
 Schedule::command('integrasi:rekonsiliasi')->dailyAt('05:00')->withoutOverlapping();
 
