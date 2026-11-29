@@ -213,9 +213,13 @@ class RekomendasiJfImportService
                     $faktaBaru += app(KebutuhanFaktaService::class)->simpan($rekom, $sumberId[$f['sumber']], $jenjangId[$f['jenjang']], $f['nilai'], $impor->id);
                 }
 
-                $rekom->surats()->delete();
-                foreach ($b['surat'] as $s) {
-                    $rekom->surats()->create($s);
+                // surat diganti hanya bila isinya berubah, agar rekomendasi yang tidak berubah tidak terkirim ulang ke Dashboard
+                if ($this->sidikSurat($rekom->surats()->get()->map->toArray()->all()) !== $this->sidikSurat($b['surat'])) {
+                    $rekom->surats()->delete();
+                    foreach ($b['surat'] as $s) {
+                        $rekom->surats()->create($s);
+                    }
+                    $rekom->touch();
                 }
             }
 
@@ -226,6 +230,21 @@ class RekomendasiJfImportService
     }
 
     /** Master yang dipakai impor: jabatan (beserta jenjang per posisi kolom) dan sumber aktif. */
+    /** Sidik daftar surat (kolom yang diimpor, urutan tetap) untuk mendeteksi perubahan. */
+    private function sidikSurat(array $surat): string
+    {
+        $kolom = ['jenis', 'urutan', 'nomor', 'tanggal', 'penandatangan_jabatan', 'penandatangan_nama', 'tautan'];
+        $baris = array_map(function ($s) use ($kolom) {
+            $s = (array) $s;
+            $s['tanggal'] = isset($s['tanggal']) && $s['tanggal'] !== null ? substr((string) $s['tanggal'], 0, 10) : null;
+
+            return array_map(fn ($k) => isset($s[$k]) && $s[$k] !== '' ? (string) $s[$k] : null, $kolom);
+        }, $surat);
+        sort($baris);
+
+        return sha1((string) json_encode($baris));
+    }
+
     private function muatMaster(int $pembinaId): array
     {
         $jabatan = [];

@@ -16,7 +16,7 @@ class SumberData extends Model
 
     protected $guarded = [];
 
-    protected $casts = ['is_active' => 'boolean'];
+    protected $casts = ['is_active' => 'boolean', 'kirim_ke_dashboard' => 'boolean'];
 
     public const JENIS = ['kebutuhan' => 'Kebutuhan', 'bezetting' => 'Bezetting'];
 
