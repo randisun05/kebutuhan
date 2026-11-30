@@ -38,3 +38,14 @@ Jangan menulis manual isi yang tersedia sebagai penanda dinamis (`{{ tabel_peran
 Dashboard = pusat pertukaran data antar-project (lihat `docs/KONTEKS-EKOSISTEM.md` §9a). Ingatkan pengguna bila merancang fitur yang
 mengambil data project lain langsung (harus lewat Dashboard), atau fitur yang memuat data sendiri tetapi belum dikirim ke Dashboard.
 Referensi baku (instansi, jabatan JF, jenjang) harus identik antar-project: jangan membuat varian lokal.
+
+
+## Aturan komando integrasi (ditetapkan pengguna, 30 Nov 2026)
+
+Perintah integrasi datang dari **sesi induk** di level `D:\project`, bukan dari sesi project lain. Sebelum mengerjakan tugas integrasi, baca `D:\project\skripsi\pusbin-laravel\docs\integrasi\ATURAN-KOMANDO.md`. Pokok aturannya:
+
+- kerjakan hanya repo ini, di branch `integrasi`, satu commit per tugas, dan push hanya atas perintah pengguna;
+- jangan menyalakan, mematikan, atau me-restart server tanpa giliran dari induk (maks 2 server sekaligus);
+- perubahan kontrak lintas aplikasi diajukan lewat induk, dan DSB lebih dulu berubah;
+- lapor ke induk dengan format §7 aturan itu;
+- jangan menebak keputusan bisnis: ajukan lewat induk.
