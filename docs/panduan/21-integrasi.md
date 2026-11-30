@@ -31,7 +31,7 @@ Perubahan koneksi dan pengaturan tercatat di [Log Audit](/panduan/16-administras
 
 Tab **Dataset kirim** berisi data yang dikirim SIMONKEB ke Dashboard, beserta jadwal, ukuran kiriman, dan status. **Kirim sekarang** mengirim perubahan terbaru; **Backfill** mengirim ulang semua data dari awal (aman, karena Dashboard mengabaikan data yang tidak lebih baru).
 
-Tab **Outbox** menampilkan setiap kiriman beserta statusnya: *menunggu*, *terkirim*, *sebagian* (sebagian item ditolak Dashboard; lihat kolom galat), *gagal* (dicoba ulang otomatis dengan jeda bertahap; termasuk token salah/kedaluwarsa atau izin belum diberikan, *HTTP 401/403*, sehingga kiriman terkirim sendiri setelah token atau izin dibetulkan), atau *ditolak* (alamat salah *HTTP 404*, koneksi nonaktif, atau batas percobaan habis; perbaiki lalu klik **Kirim ulang**).
+Tab **Outbox** menampilkan setiap kiriman beserta statusnya: *menunggu*, *terkirim*, *sebagian* (sebagian item ditolak Dashboard; lihat kolom galat), *gagal* (dicoba ulang otomatis dengan jeda bertahap; termasuk token salah/kedaluwarsa atau izin belum diberikan, *HTTP 401/403*, sehingga kiriman terkirim sendiri setelah token atau izin dibetulkan), atau *ditolak* (alamat salah *HTTP 404*, koneksi nonaktif, *konflik kunci idempoten HTTP 409* karena kunci kiriman yang sama pernah dipakai untuk isi berbeda, atau batas percobaan habis; perbaiki lalu klik **Kirim ulang**, yang selalu memakai kunci baru).
 
 SIMONKEB mengirim dua dataset:
 

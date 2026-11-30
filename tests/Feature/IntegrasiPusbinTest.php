@@ -149,6 +149,13 @@ class IntegrasiPusbinTest extends TestCase
         $this->assertSame('gagal', $tolak->status);                                           // T-19: 401/403 sementara, dijadwal ulang
         $this->assertStringContainsString('403', $tolak->galat_terakhir);
         $this->assertNotNull($tolak->jadwal_berikut);
+
+        $outbox->tambah('hasil-ukom', [['nip' => '3']], 'c');
+        $this->jawab['#^/api/v1/ingest/#'] = fn () => Http::response(['status' => 'conflict', 'message' => "Konflik kunci idempoten 'c'"], 409);
+        $konflik = $outbox->kirim($outbox->jatuhTempo()->where('idempotency_key', 'c:0')->sole());
+        $this->assertSame('ditolak', $konflik->status);                                        // T-18: 409 permanen, tidak diulang
+        $this->assertStringContainsString('konflik kunci idempoten', $konflik->galat_terakhir);
+        $this->assertNull($konflik->jadwal_berikut);
         Carbon::setTestNow();
     }
 

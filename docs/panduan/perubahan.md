@@ -9,6 +9,10 @@ menu: []
 
 Halaman ini mencatat perubahan aplikasi. Membuka halaman ini menandai pembaruan sebagai sudah dibaca.
 
+## v1.10.4 — 2026-11-30
+
+- Bila Dashboard menjawab **konflik kunci idempoten** (*HTTP 409*: kunci kiriman yang sama pernah dipakai untuk isi berbeda), kiriman di tab **Outbox** langsung berstatus **ditolak** dan tidak dicoba ulang. **Kirim ulang** mengirimnya dengan kunci baru.
+
 ## v1.10.3 — 2026-11-30
 
 - Kiriman ke Dashboard yang gagal karena token salah atau kedaluwarsa, atau izin belum diberikan (*HTTP 401/403*), kini berstatus **gagal** dan dicoba ulang otomatis dengan jeda bertahap. Kiriman tidak lagi langsung **ditolak**, jadi setelah token atau izin dibetulkan data terkirim sendiri tanpa **Kirim ulang**.

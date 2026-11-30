@@ -11,8 +11,8 @@ use Illuminate\Http\Client\Response;
  * - kirim(): memecah per 500 item (batas DSB), Idempotency-Key per potongan ("<kunci>:<n>"), aman dikirim ulang.
  * - kirimSatu(): satu permintaan dengan kunci persis (dipakai outbox: satu baris outbox = satu permintaan).
  * - ambil(): GET berkursor (A6) satu halaman.
- * - Membedakan gagal SEMENTARA (jaringan, 5xx, 429, 401/403 → PusbinTidakTersedia) dari PERMANEN (404, koneksi belum diatur
- *   → PusbinKonfigurasiException). 401/403 sementara (keputusan pengguna 2026-11-30, T-19): token/izin bisa sedang diganti atau
+ * - Membedakan gagal SEMENTARA (jaringan, 5xx, 429, 401/403 → PusbinTidakTersedia) dari PERMANEN (404, 409 konflik kunci
+ *   idempoten (T-18), koneksi belum diatur → PusbinKonfigurasiException). 401/403 sementara (keputusan pengguna 2026-11-30, T-19): token/izin bisa sedang diganti atau
  *   dipulihkan di DSB, jadi baris dijadwal ulang dengan jeda bertahap sampai batas percobaan, bukan langsung ditolak.
  *   422 / rejected > 0 bukan exception: dilaporkan di HasilKirim::$galat dengan nomor item global.
  */
@@ -119,6 +119,8 @@ class PusbinClient
             $res->serverError() => throw new PusbinTidakTersedia("DSB galat {$res->status()}."),
             in_array($res->status(), [401, 403], true) => throw new PusbinTidakTersedia("DSB menolak otorisasi: HTTP {$res->status()} ".($res->json('message') ?? '')
                 .' (periksa token/izin klien di menu Integrasi; dicoba ulang otomatis).'),
+            // T-18: kunci sama dipakai untuk isi berbeda. Permanen (mengulang dengan kunci sama selalu 409); Kirim ulang memberi kunci baru.
+            $res->status() === 409 => throw new PusbinKonfigurasiException('DSB menolak: konflik kunci idempoten (HTTP 409). '.($res->json('message') ?? '')),
             default => throw new PusbinKonfigurasiException("DSB menolak: HTTP {$res->status()} ".($res->json('message') ?? '')),
         };
     }
