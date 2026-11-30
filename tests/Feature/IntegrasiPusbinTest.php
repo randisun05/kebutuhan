@@ -146,8 +146,9 @@ class IntegrasiPusbinTest extends TestCase
         $outbox->tambah('hasil-ukom', [['nip' => '2']], 'b');
         $this->jawab['#^/api/v1/ingest/#'] = fn () => Http::response(['message' => 'Dataset di luar izin'], 403);
         $tolak = $outbox->kirim($outbox->jatuhTempo()->sole());
-        $this->assertSame('ditolak', $tolak->status);
+        $this->assertSame('gagal', $tolak->status);                                           // T-19: 401/403 sementara, dijadwal ulang
         $this->assertStringContainsString('403', $tolak->galat_terakhir);
+        $this->assertNotNull($tolak->jadwal_berikut);
         Carbon::setTestNow();
     }
 

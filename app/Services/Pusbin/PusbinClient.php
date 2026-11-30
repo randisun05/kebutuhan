@@ -11,7 +11,9 @@ use Illuminate\Http\Client\Response;
  * - kirim(): memecah per 500 item (batas DSB), Idempotency-Key per potongan ("<kunci>:<n>"), aman dikirim ulang.
  * - kirimSatu(): satu permintaan dengan kunci persis (dipakai outbox: satu baris outbox = satu permintaan).
  * - ambil(): GET berkursor (A6) satu halaman.
- * - Membedakan gagal SEMENTARA (jaringan, 5xx, 429 → PusbinTidakTersedia) dari PERMANEN (401/403/404 → PusbinKonfigurasiException).
+ * - Membedakan gagal SEMENTARA (jaringan, 5xx, 429, 401/403 → PusbinTidakTersedia) dari PERMANEN (404, koneksi belum diatur
+ *   → PusbinKonfigurasiException). 401/403 sementara (keputusan pengguna 2026-11-30, T-19): token/izin bisa sedang diganti atau
+ *   dipulihkan di DSB, jadi baris dijadwal ulang dengan jeda bertahap sampai batas percobaan, bukan langsung ditolak.
  *   422 / rejected > 0 bukan exception: dilaporkan di HasilKirim::$galat dengan nomor item global.
  */
 class PusbinClient
@@ -115,6 +117,8 @@ class PusbinClient
             $res->successful(), $res->status() === 422 => $res,
             $res->status() === 429 => throw new PusbinTidakTersedia('DSB membatasi laju (429).', ((int) $res->header('Retry-After')) ?: 60),
             $res->serverError() => throw new PusbinTidakTersedia("DSB galat {$res->status()}."),
+            in_array($res->status(), [401, 403], true) => throw new PusbinTidakTersedia("DSB menolak otorisasi: HTTP {$res->status()} ".($res->json('message') ?? '')
+                .' (periksa token/izin klien di menu Integrasi; dicoba ulang otomatis).'),
             default => throw new PusbinKonfigurasiException("DSB menolak: HTTP {$res->status()} ".($res->json('message') ?? '')),
         };
     }

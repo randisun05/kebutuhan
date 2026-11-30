@@ -9,6 +9,10 @@ menu: []
 
 Halaman ini mencatat perubahan aplikasi. Membuka halaman ini menandai pembaruan sebagai sudah dibaca.
 
+## v1.10.3 — 2026-11-30
+
+- Kiriman ke Dashboard yang gagal karena token salah atau kedaluwarsa, atau izin belum diberikan (*HTTP 401/403*), kini berstatus **gagal** dan dicoba ulang otomatis dengan jeda bertahap. Kiriman tidak lagi langsung **ditolak**, jadi setelah token atau izin dibetulkan data terkirim sendiri tanpa **Kirim ulang**.
+
 ## v1.10.2 — 2026-11-30
 
 - **Tautkan otomatis** (menu Integrasi, juga berjalan setiap malam) kini memetakan alias instansi yang sudah berkode baku ke referensi instansi BKN berkode sama. Instansi seperti *Pemerintah Kab. Kepulauan Mentawai* atau *Kejaksaan Republik Indonesia* tidak lagi berlabel **belum dipetakan** di halaman **Perbandingan Kebutuhan JF**, dan kolom pegawai/ABK SIMONKEB-nya ikut terisi.
