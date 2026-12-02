@@ -76,6 +76,21 @@ class RekapDashboardService
         return $hasil;
     }
 
+    /** Kartu Monitoring instansi: null bila rekap belum pernah disalin; `data` null bila instansi tanpa catatan. */
+    public function untukInstansi(?string $siasnId): ?array
+    {
+        $disalin = $this->disalinPada();
+        if (! array_filter($disalin)) {
+            return null;
+        }
+
+        return [
+            'ber_id' => filled($siasnId),
+            'data' => filled($siasnId) ? ($this->konteks()[mb_strtolower($siasnId)] ?? null) : null,
+            'disalin' => $disalin,
+        ];
+    }
+
     /** Waktu salinan terakhir per jenis (null bila belum pernah). */
     public function disalinPada(): array
     {

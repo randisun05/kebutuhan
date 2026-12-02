@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\Role;
 use App\Models\ApiConnection;
+use App\Models\Instansi;
 use App\Models\InstansiAlias;
 use App\Models\JfJabatanPokok;
 use App\Models\RekomendasiJf;
@@ -89,5 +90,23 @@ class RekapDashboardTest extends TestCase
             ->where('datas.data.0.konteks.ukom', ['hadir' => 10, 'lulus' => 7, 'periode' => 2, 'tingkat' => 70])
             ->where('datas.data.0.konteks.pembinaan.kegiatan', 3)
             ->where('datas.data.0.konteks.pembinaan.terakhir', '2026-11-02'));
+    }
+
+    public function test_rekap_instansi_tampil_di_monitoring_dan_operator_dibatasi(): void
+    {
+        $instansi = Instansi::create(['kode' => 'K-1', 'nama' => 'Kementerian Contoh', 'jenis' => 'kementerian', 'siasn_instansi_id' => strtolower(self::INSTANSI)]);
+        $lain = Instansi::create(['kode' => 'K-2', 'nama' => 'Instansi Lain', 'jenis' => 'kementerian']);
+        $operator = $this->user(Role::OperatorInstansi, $instansi);
+        $url = "/monitoring/instansi/{$instansi->id}";
+
+        $this->actingAs($operator)->get($url)->assertOk()->assertInertia(fn ($p) => $p->where('rekapDashboard', null));
+
+        $this->artisan('integrasi:tarik-rekap')->assertSuccessful();
+        $this->actingAs($operator)->get($url)->assertOk()->assertInertia(fn ($p) => $p
+            ->where('rekapDashboard.data.ukom.lulus', 7)
+            ->where('rekapDashboard.data.pembinaan.kegiatan', 3));
+        $this->actingAs($operator)->get("/monitoring/instansi/{$lain->id}")->assertForbidden();
+        $this->actingAs($this->user(Role::Admin))->get("/monitoring/instansi/{$lain->id}")->assertOk()->assertInertia(fn ($p) => $p
+            ->where('rekapDashboard.ber_id', false)->where('rekapDashboard.data', null));
     }
 }

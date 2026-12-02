@@ -9,6 +9,10 @@ menu: []
 
 Halaman ini mencatat perubahan aplikasi. Membuka halaman ini menandai pembaruan sebagai sudah dibaca.
 
+## v1.11.0 — 2026-12-03
+
+- Halaman **Monitoring** per instansi menampilkan rekap **uji kompetensi dan pembinaan** instansi itu dari Dashboard (informasi saja, tidak mengubah hitungan kebutuhan).
+
 ## v1.10.4 — 2026-11-30
 
 - Bila Dashboard menjawab **konflik kunci idempoten** (*HTTP 409*: kunci kiriman yang sama pernah dipakai untuk isi berbeda), kiriman di tab **Outbox** langsung berstatus **ditolak** dan tidak dicoba ulang. **Kirim ulang** mengirimnya dengan kunci baru.

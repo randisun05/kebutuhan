@@ -60,6 +60,27 @@
         </div>
     </div>
 
+    <div v-if="rekapDashboard" class="card mb-3">
+        <div class="card-header">Uji kompetensi dan pembinaan (dari Dashboard)</div>
+        <div class="card-body py-2 small">
+            <div v-if="!rekapDashboard.ber_id" class="text-muted">Instansi ini belum memiliki ID Instansi SIASN, sehingga rekap dari Dashboard tidak dapat dicocokkan. Administrator mengisinya di menu Instansi.</div>
+            <div v-else-if="!rekapDashboard.data" class="text-muted">Dashboard belum memiliki catatan uji kompetensi atau pembinaan untuk instansi ini.</div>
+            <div v-else class="row g-2">
+                <div class="col-md-6">
+                    <span class="fw-semibold">Uji kompetensi:</span>
+                    <span v-if="rekapDashboard.data.ukom"> {{ num(rekapDashboard.data.ukom.hadir) }} hadir, {{ num(rekapDashboard.data.ukom.lulus) }} lulus<span v-if="rekapDashboard.data.ukom.tingkat !== null"> ({{ pct(rekapDashboard.data.ukom.tingkat) }})</span>, {{ rekapDashboard.data.ukom.periode }} periode</span>
+                    <span v-else class="text-muted"> belum ada catatan</span>
+                </div>
+                <div class="col-md-6">
+                    <span class="fw-semibold">Pembinaan:</span>
+                    <span v-if="rekapDashboard.data.pembinaan"> {{ num(rekapDashboard.data.pembinaan.kegiatan) }} kegiatan, {{ num(rekapDashboard.data.pembinaan.peserta) }} peserta hadir, {{ num(rekapDashboard.data.pembinaan.konsultasi) }} konsultasi<span v-if="rekapDashboard.data.pembinaan.terakhir">; terakhir {{ tanggal(rekapDashboard.data.pembinaan.terakhir) }}</span></span>
+                    <span v-else class="text-muted"> belum ada catatan</span>
+                </div>
+            </div>
+            <div class="text-muted mt-1">Informasi saja, tidak masuk hitungan kebutuhan.<span v-if="rekapDashboard.disalin.pembinaan || rekapDashboard.disalin.ukom"> Disalin {{ waktu(rekapDashboard.disalin.pembinaan || rekapDashboard.disalin.ukom) }}.</span></div>
+        </div>
+    </div>
+
     <div v-if="$page.props.ai" class="card mb-3 border-info">
         <div class="card-header d-flex justify-content-between align-items-center">
             <span><i class="fa fa-magic text-info me-1"></i> Analisis AI</span>
@@ -168,9 +189,9 @@ import Kondisi from '../../Components/Kondisi.vue';
 import LiveBadge from '../../Components/LiveBadge.vue';
 import MonitoringFilter from '../../Components/MonitoringFilter.vue';
 import { infoRiwayat } from '../../ai';
-import { num, pct, barClass, COLORS } from '../../utils';
+import { num, pct, tanggal, waktu, barClass, COLORS } from '../../utils';
 
-const props = defineProps({ instansi: Object, filters: Object, jenisOptions: Array, summary: Object, units: Array, perJenis: Array, updatedAt: String, analisisAi: Object, kesiapan: Object, bolehAtur: Boolean, batchTerakhir: Object, menunggu: { type: Array, default: () => [] } });
+const props = defineProps({ instansi: Object, filters: Object, jenisOptions: Array, summary: Object, units: Array, perJenis: Array, updatedAt: String, analisisAi: Object, kesiapan: Object, bolehAtur: Boolean, rekapDashboard: Object, batchTerakhir: Object, menunggu: { type: Array, default: () => [] } });
 
 const mode = ref('total');
 const berkas = ref(null);

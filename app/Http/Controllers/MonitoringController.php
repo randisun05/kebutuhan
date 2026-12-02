@@ -9,6 +9,7 @@ use App\Models\KebutuhanSementara;
 use App\Models\KebutuhanSementaraBatch;
 use App\Models\UnitKerja;
 use App\Services\Ai\AsistenAi;
+use App\Services\Dashboard\RekapDashboardService;
 use App\Services\MonitoringService;
 use App\Services\SaranUsulanService;
 use App\Support\Referensi;
@@ -51,6 +52,8 @@ class MonitoringController extends Controller
 
         return inertia('Monitoring/Instansi', [
             'instansi' => $instansi->only(['id', 'kode', 'nama', 'jenis', 'jalur_kebutuhan', 'kebutuhan_perlu_persetujuan']),
+            // rekap ukom dan pembinaan instansi ini dari salinan Dashboard (informasi saja)
+            'rekapDashboard' => fn () => app(RekapDashboardService::class)->untukInstansi($instansi->siasn_instansi_id),
             'bolehAtur' => in_array(request()->user()->role?->value, ['admin', 'operator_instansi'], true),
             'filters' => $filters,
             'jenisOptions' => Referensi::options(Referensi::JENIS_JABATAN),
