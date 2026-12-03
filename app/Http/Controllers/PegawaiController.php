@@ -9,6 +9,7 @@ use App\Models\Jabatan;
 use App\Models\Pegawai;
 use App\Models\PegawaiRiwayat;
 use App\Models\UnitKerja;
+use App\Services\Dashboard\RingkasNipService;
 use App\Support\Referensi;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -44,6 +45,14 @@ class PegawaiController extends Controller
         ]);
     }
 
+    /** Isian otomatis dari NIP (KEB-V2-G3). POST agar NIP tidak masuk URL/log akses. */
+    public function ringkasNip(Request $request, RingkasNipService $layanan)
+    {
+        $data = $request->validate(['nip' => 'required|digits:18']);
+
+        return response()->json($layanan->cari($data['nip'], $request->user()));
+    }
+
     public function create()
     {
         return inertia('Pegawai/Form', $this->formProps(null, $this->selectedInstansiId()));
@@ -52,7 +61,7 @@ class PegawaiController extends Controller
     public function store(Request $request)
     {
         $data = $this->validated($request);
-        Pegawai::create($data);
+        Pegawai::create($data + ['perlu_verifikasi' => (bool) RingkasNipService::tanda($data['nip'])]);
 
         return redirect()->route('pegawai.index', ['instansi_id' => $data['instansi_id']])->with('success', 'Pegawai berhasil ditambahkan.');
     }
@@ -68,7 +77,12 @@ class PegawaiController extends Controller
     {
         $this->authorizeInstansi($pegawai->instansi_id);
         $pegawai->keteranganRiwayat = $request->input('keterangan_mutasi') ?: null;
-        $pegawai->update($this->validated($request, $pegawai));
+        $data = $this->validated($request, $pegawai);
+        $tanda = RingkasNipService::tanda($data['nip']);
+        if ($tanda !== null || $data['nip'] !== $pegawai->nip) {
+            $data['perlu_verifikasi'] = (bool) $tanda;
+        }
+        $pegawai->update($data);
 
         return redirect()->route('pegawai.index', ['instansi_id' => $pegawai->instansi_id])->with('success', 'Data pegawai berhasil diperbarui.');
     }

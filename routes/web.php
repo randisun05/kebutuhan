@@ -128,6 +128,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/pegawai/import', [PegawaiController::class, 'importForm'])->name('pegawai.import.form');
         Route::post('/pegawai/import', [PegawaiController::class, 'import'])->name('pegawai.import');
         Route::get('/pegawai/template', [PegawaiController::class, 'template'])->name('pegawai.template');
+        Route::post('/pegawai/ringkas-nip', [PegawaiController::class, 'ringkasNip'])->name('pegawai.ringkas-nip');
         Route::resource('pegawai', PegawaiController::class)->except('show');
 
         Route::get('/unit-kerja/template', [UnitKerjaController::class, 'template'])->name('unit-kerja.template');

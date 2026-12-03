@@ -3,6 +3,29 @@
     <div class="page-title mb-3">{{ data ? 'Ubah' : 'Tambah' }} Data Pegawai</div>
     <div class="card" style="max-width: 900px"><div class="card-body">
         <form @submit.prevent="submit" class="row g-3">
+            <Field class="col-md-6" label="NIP (18 digit)" :error="form.errors.nip" help="Ketik NIP: nama, jabatan, dan instansi dicari di Dashboard.">
+                <div class="input-group">
+                    <input v-model="form.nip" maxlength="18" inputmode="numeric" class="form-control" :class="{ 'is-invalid': form.errors.nip }" @input="nipDiketik">
+                    <button type="button" class="btn btn-outline-secondary" :disabled="mencari || !nipLengkap" @click="cariNip">{{ mencari ? 'Mencari…' : 'Cari' }}</button>
+                </div>
+            </Field>
+            <div class="col-md-6">
+                <span v-if="data?.perlu_verifikasi" class="badge bg-warning text-dark">Perlu diverifikasi</span>
+            </div>
+            <div v-if="ringkas" class="col-12">
+                <div class="alert mb-0" :class="ringkas.status === 'ditemukan' ? 'alert-info' : 'alert-warning'">
+                    <div>{{ ringkas.pesan }}</div>
+                    <template v-if="ringkas.data">
+                        <div class="small mt-1">{{ ringkas.data.nama }} · {{ ringkas.data.jabatan_nama || 'jabatan tidak tercatat' }}<template v-if="ringkas.data.jenjang"> ({{ ringkas.data.jenjang }})</template> · {{ ringkas.data.instansi_nama || 'instansi tidak tercatat' }}</div>
+                        <div v-if="!ringkas.data.instansi_id" class="small">Instansi ini belum punya padanan di SIMONKEB; pilih manual.</div>
+                        <div v-if="!ringkas.data.jabatan_id" class="small">Jabatan ini belum punya padanan di SIMONKEB; pilih manual.</div>
+                        <div v-if="berbeda.length" class="small mt-2">
+                            Isian berbeda dari Dashboard: {{ berbeda.map((k) => label[k]).join(', ') }}.
+                            <button type="button" class="btn btn-sm btn-outline-primary ms-2" @click="pakaiDashboard(berbeda)">Pakai data Dashboard</button>
+                        </div>
+                    </template>
+                </div>
+            </div>
             <Field class="col-md-6" label="Instansi" :error="form.errors.instansi_id">
                 <select v-model="form.instansi_id" class="form-select" @change="gantiInstansi">
                     <option value="">- pilih -</option>
@@ -21,7 +44,6 @@
                     <option v-for="j in jabatanOptions" :key="j.id" :value="j.id">{{ j.nama }}</option>
                 </select>
             </Field>
-            <Field class="col-md-6" label="NIP (18 digit)" :error="form.errors.nip"><input v-model="form.nip" maxlength="18" class="form-control" :class="{ 'is-invalid': form.errors.nip }"></Field>
             <Field class="col-md-6" label="Nama lengkap" :error="form.errors.nama"><input v-model="form.nama" class="form-control" :class="{ 'is-invalid': form.errors.nama }"></Field>
             <Field class="col-md-3" label="Status"><select v-model="form.status_kepegawaian" class="form-select"><option value="pns">PNS</option><option value="pppk">PPPK</option></select></Field>
             <Field class="col-md-3" label="Golongan"><input v-model="form.golongan" class="form-control" placeholder="III/a"></Field>
@@ -61,7 +83,8 @@
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
+import axios from 'axios';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import Field from '../../Components/Field.vue';
 import { waktu } from '../../utils';
@@ -79,6 +102,39 @@ const gantiInstansi = () => {
     form.unit_kerja_id = '';
     form.usulan_detail_id = null;
     router.reload({ data: { instansi_id: form.instansi_id }, only: ['unitOptions', 'formasiOptions', 'instansiId'] });
+};
+// isian otomatis dari NIP: hanya mengisi yang masih kosong; isian yang sudah ada diganti bila pengguna menekan tombol
+const label = { nama: 'nama', instansi_id: 'instansi', jabatan_id: 'jabatan' };
+const ringkas = ref(null);
+const mencari = ref(false);
+const nipLengkap = computed(() => /^\d{18}$/.test(form.nip));
+const berbeda = computed(() => Object.keys(label).filter((k) => ringkas.value?.data?.[k] && form[k] !== ringkas.value.data[k]));
+const pakaiDashboard = (kunci) => {
+    const nilai = ringkas.value.data;
+    kunci.forEach((k) => {
+        const ganti = form[k] !== nilai[k];
+        form[k] = nilai[k];
+        if (k === 'instansi_id' && ganti) gantiInstansi();
+    });
+};
+const cariNip = async () => {
+    if (!nipLengkap.value || mencari.value) return;
+    const nip = form.nip;
+    mencari.value = true;
+    try {
+        const { data } = await axios.post('/pegawai/ringkas-nip', { nip });
+        if (form.nip !== nip) return;
+        ringkas.value = data;
+        if (data.data) pakaiDashboard(Object.keys(label).filter((k) => !form[k] && data.data[k]));
+    } catch {
+        ringkas.value = { status: 'gangguan', pesan: 'Pencarian gagal. Isi manual atau coba lagi.' };
+    } finally {
+        mencari.value = false;
+    }
+};
+const nipDiketik = () => {
+    ringkas.value = null;
+    cariNip();
 };
 const submit = () => (props.data ? form.put(`/pegawai/${props.data.id}`) : form.post('/pegawai'));
 </script>

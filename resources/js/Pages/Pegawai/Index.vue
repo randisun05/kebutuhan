@@ -31,7 +31,7 @@
                 <tbody>
                     <tr v-for="d in datas.data" :key="d.id" :class="{ 'text-muted': !d.is_active }">
                         <td class="small">{{ d.nip }}</td>
-                        <td>{{ d.nama }}<div class="small text-muted" v-if="instansiOptions.length > 1">{{ d.instansi?.nama }}</div></td>
+                        <td>{{ d.nama }} <span v-if="d.perlu_verifikasi" class="badge bg-warning text-dark">perlu diverifikasi</span><div class="small text-muted" v-if="instansiOptions.length > 1">{{ d.instansi?.nama }}</div></td>
                         <td>{{ d.jabatan?.nama }}</td><td class="small">{{ d.unit_kerja?.nama }}</td>
                         <td class="text-uppercase small">{{ d.status_kepegawaian }} <span v-if="!d.is_active" class="badge bg-secondary">nonaktif</span></td>
                         <td>{{ d.golongan }}</td>

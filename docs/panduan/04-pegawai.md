@@ -19,6 +19,16 @@ Data pegawai aktif adalah angka **existing** pada monitoring. Ada tiga cara memp
 
 Pegawai yang pensiun/berhenti cukup **dinonaktifkan** (hilangkan centang *Aktif*), jangan dihapus, agar histori tetap utuh.
 
+## Isian otomatis dari NIP
+
+Di formulir tambah/ubah, ketik NIP 18 digit (atau tekan **Cari**). **Nama, jabatan, dan instansi** dicari di Dashboard; jenjang ditampilkan bersama jabatan.
+
+- Hanya isian yang masih kosong yang terisi sendiri. Bila isian Anda berbeda dari Dashboard, isian tidak berubah sampai Anda menekan **Pakai data Dashboard**.
+- Jabatan dan instansi dicocokkan lewat kode SIASN. Bila belum ada padanannya, Anda diberi tahu dan memilih sendiri; master baru tidak dibuat otomatis.
+- Bila NIP tidak ditemukan (bukan JF MASN atau tidak aktif), isi manual. Pegawai ditandai **perlu diverifikasi**; tanda hilang bila pencarian berikutnya menemukannya dan data disimpan.
+- Operator instansi hanya melihat data NIP yang menurut Dashboard berada di instansinya.
+- Pencarian dibatasi 10 kali per menit dan 100 kali per hari per pengguna. Bila Dashboard terganggu atau izin belum diberikan, isian manual tetap bisa dipakai.
+
 ## Impor dari Excel
 
 Menu **Impor Excel** → pilih instansi → unggah berkas dengan kolom `nip, nama, kode_unit, kode_jabatan, status_kepegawaian, golongan, pendidikan, tanggal_lahir, tmt_jabatan`. NIP yang sudah ada diperbarui (mutasi tercatat di riwayat), NIP baru ditambahkan. Baris yang gagal ditampilkan beserta alasannya.

@@ -9,6 +9,10 @@ menu: []
 
 Halaman ini mencatat perubahan aplikasi. Membuka halaman ini menandai pembaruan sebagai sudah dibaca.
 
+## v1.12.0 — 2026-12-03
+
+- Formulir **Data Pegawai** dapat mengisi nama, jabatan, dan instansi dari **NIP** lewat Dashboard. NIP yang tidak ditemukan tetap bisa diisi manual dan ditandai **perlu diverifikasi**.
+
 ## v1.11.0 — 2026-12-03
 
 - Halaman **Monitoring** per instansi menampilkan rekap **uji kompetensi dan pembinaan** instansi itu dari Dashboard (informasi saja, tidak mengubah hitungan kebutuhan).

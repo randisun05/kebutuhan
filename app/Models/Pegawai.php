@@ -23,7 +23,7 @@ class Pegawai extends Model
     protected $fillable = [
         'instansi_id', 'unit_kerja_id', 'jabatan_id', 'usulan_detail_id', 'nip', 'nama', 'status_kepegawaian',
         'golongan', 'pendidikan', 'tanggal_lahir', 'tmt_jabatan', 'is_active',
-        'siasn_id', 'sumber', 'siasn_synced_at',
+        'siasn_id', 'sumber', 'siasn_synced_at', 'perlu_verifikasi',
     ];
 
     protected $casts = [
@@ -31,6 +31,7 @@ class Pegawai extends Model
         'tmt_jabatan' => 'date:Y-m-d',
         'tmt_pensiun' => 'date:Y-m-d',
         'is_active' => 'boolean',
+        'perlu_verifikasi' => 'boolean',
         'siasn_synced_at' => 'datetime',
     ];
 
