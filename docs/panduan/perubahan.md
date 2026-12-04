@@ -9,6 +9,10 @@ menu: []
 
 Halaman ini mencatat perubahan aplikasi. Membuka halaman ini menandai pembaruan sebagai sudah dibaca.
 
+## v1.14.0 — 2026-12-04
+
+- Administrator server dapat mengisi **ID Instansi SIASN** yang masih kosong dari referensi Dashboard dengan perintah `php artisan referensi:isi-id-instansi` (hanya yang namanya cocok pasti).
+
 ## v1.13.0 — 2026-12-04
 
 - Pada formulir **Data Pegawai**, nama, instansi, dan jabatan pegawai **JF** mengikuti Dashboard dan dikunci. Pegawai non-JF tetap diisi manual.
