@@ -99,6 +99,32 @@ class RingkasNipTest extends TestCase
         $this->assertNull(RingkasNipService::tanda(self::NIP));
     }
 
+    public function test_data_pegawai_jf_dikunci_mengikuti_dashboard(): void
+    {
+        $instansi = $this->instansi();
+        $instansi->update(['siasn_instansi_id' => 'ID-A']);
+        $unit = $this->unit($instansi, 'Unit');
+        $jabatan = $this->jabatan('J1');
+        $jabatan->update(['siasn_jabatan_id' => 'JAB-1']);
+        $lain = $this->jabatan('J2');
+        $this->jawab();
+        $this->actingAs($this->user(Role::Admin));
+        $isi = ['instansi_id' => $instansi->id, 'unit_kerja_id' => $unit->id, 'jabatan_id' => $jabatan->id,
+            'nip' => self::NIP, 'nama' => 'Pegawai Tiruan', 'status_kepegawaian' => 'pns'];
+
+        $this->postJson('/pegawai/ringkas-nip', ['nip' => self::NIP]);
+        $this->post('/pegawai', ['nama' => 'Diubah'] + $isi)->assertSessionHasErrors('nama');
+        $this->post('/pegawai', $isi)->assertSessionHasNoErrors();
+        $p = Pegawai::firstWhere('nip', self::NIP);
+        $this->assertSame('nama,instansi_id,jabatan_id', $p->kunci_dashboard);
+
+        // tetap terkunci tanpa pencarian baru; kolom lain bebas diubah
+        session()->flush();
+        $this->put('/pegawai/'.$p->id, ['jabatan_id' => $lain->id] + $isi)->assertSessionHasErrors('jabatan_id');
+        $this->put('/pegawai/'.$p->id, ['golongan' => 'III/b'] + $isi)->assertSessionHasNoErrors();
+        $this->put('/pegawai/'.$p->id, ['nip' => '199001012020011002'] + $isi)->assertSessionHasErrors('nip');
+    }
+
     public function test_batas_laju_per_pengguna(): void
     {
         $this->jawab();

@@ -9,6 +9,10 @@ menu: []
 
 Halaman ini mencatat perubahan aplikasi. Membuka halaman ini menandai pembaruan sebagai sudah dibaca.
 
+## v1.13.0 — 2026-12-04
+
+- Pada formulir **Data Pegawai**, nama, instansi, dan jabatan pegawai **JF** mengikuti Dashboard dan dikunci. Pegawai non-JF tetap diisi manual.
+
 ## v1.12.0 — 2026-12-03
 
 - Formulir **Data Pegawai** dapat mengisi nama, jabatan, dan instansi dari **NIP** lewat Dashboard. NIP yang tidak ditemukan tetap bisa diisi manual dan ditandai **perlu diverifikasi**.

@@ -61,6 +61,7 @@ class PegawaiController extends Controller
     public function store(Request $request)
     {
         $data = $this->validated($request);
+        $data['kunci_dashboard'] = RingkasNipService::kunci($data);
         Pegawai::create($data + ['perlu_verifikasi' => (bool) RingkasNipService::tanda($data['nip'])]);
 
         return redirect()->route('pegawai.index', ['instansi_id' => $data['instansi_id']])->with('success', 'Pegawai berhasil ditambahkan.');
@@ -78,6 +79,7 @@ class PegawaiController extends Controller
         $this->authorizeInstansi($pegawai->instansi_id);
         $pegawai->keteranganRiwayat = $request->input('keterangan_mutasi') ?: null;
         $data = $this->validated($request, $pegawai);
+        $data['kunci_dashboard'] = RingkasNipService::kunci($data, $pegawai);
         $tanda = RingkasNipService::tanda($data['nip']);
         if ($tanda !== null || $data['nip'] !== $pegawai->nip) {
             $data['perlu_verifikasi'] = (bool) $tanda;

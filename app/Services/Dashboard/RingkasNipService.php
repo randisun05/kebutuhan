@@ -4,12 +4,14 @@ namespace App\Services\Dashboard;
 
 use App\Models\Instansi;
 use App\Models\Jabatan;
+use App\Models\Pegawai;
 use App\Models\SiasnJabatanPeta;
 use App\Models\User;
 use App\Services\Pusbin\ApiConnections;
 use App\Services\Pusbin\PusbinKonfigurasiException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Validation\ValidationException;
 
 /**
  * KEB-V2-G3: isian otomatis formulir pegawai dari satu NIP (Dashboard GET /api/v1/jf/ringkas/{nip}, scope `jf-ringkas`).
@@ -24,6 +26,50 @@ class RingkasNipService
     public const PER_HARI_PENGGUNA = 100;
 
     private const SESI = 'ringkas_nip';
+
+    private const SESI_NILAI = 'ringkas_nip_nilai';
+
+    /** Kolom yang sumbernya Dashboard untuk pegawai JF. */
+    public const KOLOM = ['nama' => 'Nama', 'instansi_id' => 'Instansi', 'jabatan_id' => 'Jabatan'];
+
+    public static function sidik(string $nama): string
+    {
+        return sha1(mb_strtolower(trim($nama)));
+    }
+
+    /**
+     * Penguncian data pegawai JF: nilai yang sama dengan Dashboard dikunci; kolom terkunci hanya boleh berubah mengikuti Dashboard.
+     * Mengembalikan isi kolom kunci_dashboard yang baru, atau melempar galat validasi.
+     */
+    public static function kunci(array $data, ?Pegawai $pegawai = null): ?string
+    {
+        $terkunci = array_filter(explode(',', (string) $pegawai?->kunci_dashboard));
+        if ($terkunci && $data['nip'] !== $pegawai->nip) {
+            throw ValidationException::withMessages(['nip' => 'NIP pegawai JF dari Dashboard tidak dapat diubah.']);
+        }
+        // NIP kini tidak dikenal Dashboard (bukan JF lagi): kunci dilepas
+        if (self::tanda($data['nip']) === true && ! session()->has(self::SESI_NILAI.'.'.sha1($data['nip']))) {
+            return null;
+        }
+        $dashboard = (array) session(self::SESI_NILAI.'.'.sha1($data['nip']), []);
+        $sama = fn (string $k) => isset($dashboard[$k])
+            && ($k === 'nama' ? self::sidik($data[$k]) === $dashboard[$k] : (int) $data[$k] === (int) $dashboard[$k]);
+
+        $galat = [];
+        foreach (self::KOLOM as $k => $label) {
+            $tetap = $pegawai && (string) $data[$k] === (string) $pegawai->{$k};
+            // pegawai baru wajib mengikuti Dashboard; kolom terkunci tidak boleh diubah di luar nilai Dashboard
+            if ((! $pegawai && isset($dashboard[$k]) && ! $sama($k)) || (in_array($k, $terkunci, true) && ! $tetap && ! $sama($k))) {
+                $galat[$k] = $label.' pegawai JF berasal dari Dashboard dan tidak dapat diubah di sini.';
+            }
+        }
+        if ($galat) {
+            throw ValidationException::withMessages($galat);
+        }
+        $baru = array_values(array_filter(array_keys(self::KOLOM), fn ($k) => in_array($k, $terkunci, true) || $sama($k)));
+
+        return $baru ? implode(',', $baru) : null;
+    }
 
     /**
      * Tanda "perlu diverifikasi" untuk NIP yang disimpan dari formulir, berdasar hasil pencarian pengguna ini di sesi:
@@ -40,6 +86,15 @@ class RingkasNipService
         $hasil = $this->tanya($nip, $user);
         if (in_array($hasil['status'], ['ditemukan', 'tidak_ditemukan', 'di_luar_instansi'], true)) {
             session()->put(self::SESI.'.'.sha1($nip), $hasil['status'] !== 'ditemukan');
+        }
+        if ($hasil['status'] === 'ditemukan') {
+            $d = $hasil['data'];
+            // hanya sidik nama yang disimpan di sesi, bukan namanya
+            session()->put(self::SESI_NILAI.'.'.sha1($nip), array_filter([
+                'nama' => self::sidik($d['nama']), 'instansi_id' => $d['instansi_id'], 'jabatan_id' => $d['jabatan_id'],
+            ]));
+        } elseif ($hasil['status'] === 'tidak_ditemukan') {
+            session()->forget(self::SESI_NILAI.'.'.sha1($nip));
         }
 
         return $hasil;

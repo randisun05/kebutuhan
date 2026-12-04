@@ -5,13 +5,14 @@
         <form @submit.prevent="submit" class="row g-3">
             <Field class="col-md-6" label="NIP (18 digit)" :error="form.errors.nip" help="Ketik NIP: nama, jabatan, dan instansi dicari di Dashboard.">
                 <div class="input-group">
-                    <input v-model="form.nip" maxlength="18" inputmode="numeric" class="form-control" :class="{ 'is-invalid': form.errors.nip }" @input="nipDiketik">
+                    <input v-model="form.nip" maxlength="18" inputmode="numeric" class="form-control" :class="{ 'is-invalid': form.errors.nip }" :readonly="rekamanTerkunci.length > 0" @input="nipDiketik">
                     <button type="button" class="btn btn-outline-secondary" :disabled="mencari || !nipLengkap" @click="cariNip">{{ mencari ? 'Mencari…' : 'Cari' }}</button>
                 </div>
             </Field>
             <div class="col-md-6">
                 <span v-if="data?.perlu_verifikasi" class="badge bg-warning text-dark">Perlu diverifikasi</span>
             </div>
+            <div v-if="adaKunci" class="col-12 small text-muted"><i class="fa fa-lock me-1"></i> Isian yang terkunci berasal dari Dashboard (pegawai JF). Perbaikannya dilakukan di sumber data; tekan <b>Cari</b> untuk mengambil data terbaru.</div>
             <div v-if="ringkas" class="col-12">
                 <div class="alert mb-0" :class="ringkas.status === 'ditemukan' ? 'alert-info' : 'alert-warning'">
                     <div>{{ ringkas.pesan }}</div>
@@ -27,7 +28,7 @@
                 </div>
             </div>
             <Field class="col-md-6" label="Instansi" :error="form.errors.instansi_id">
-                <select v-model="form.instansi_id" class="form-select" @change="gantiInstansi">
+                <select v-model="form.instansi_id" class="form-select" :disabled="terkunci('instansi_id')" @change="gantiInstansi">
                     <option value="">- pilih -</option>
                     <option v-for="i in instansiOptions" :key="i.id" :value="i.id">{{ i.nama }}</option>
                 </select>
@@ -39,12 +40,12 @@
                 </select>
             </Field>
             <Field class="col-md-6" label="Jabatan" :error="form.errors.jabatan_id">
-                <select v-model="form.jabatan_id" class="form-select">
+                <select v-model="form.jabatan_id" class="form-select" :disabled="terkunci('jabatan_id')">
                     <option value="">- pilih -</option>
                     <option v-for="j in jabatanOptions" :key="j.id" :value="j.id">{{ j.nama }}</option>
                 </select>
             </Field>
-            <Field class="col-md-6" label="Nama lengkap" :error="form.errors.nama"><input v-model="form.nama" class="form-control" :class="{ 'is-invalid': form.errors.nama }"></Field>
+            <Field class="col-md-6" label="Nama lengkap" :error="form.errors.nama"><input v-model="form.nama" :readonly="terkunci('nama')" class="form-control" :class="{ 'is-invalid': form.errors.nama }"></Field>
             <Field class="col-md-3" label="Status"><select v-model="form.status_kepegawaian" class="form-select"><option value="pns">PNS</option><option value="pppk">PPPK</option></select></Field>
             <Field class="col-md-3" label="Golongan"><input v-model="form.golongan" class="form-control" placeholder="III/a"></Field>
             <Field class="col-md-4" label="Pendidikan"><input v-model="form.pendidikan" class="form-control" placeholder="S-1"></Field>
@@ -62,7 +63,7 @@
             </Field>
             <Field v-if="data" class="col-12" label="Keterangan perubahan (dicatat di riwayat bila unit/jabatan/status berubah)"><input v-model="form.keterangan_mutasi" class="form-control" placeholder="Contoh: SK Mutasi No. 821/123/2026"></Field>
             <div class="col-12 form-check form-switch ms-2"><input v-model="form.is_active" class="form-check-input" type="checkbox" id="aktif"><label for="aktif" class="form-check-label">Aktif (dihitung sebagai existing)</label></div>
-            <div class="col-12 d-flex gap-2"><button class="btn btn-primary" :disabled="form.processing"><i class="fa fa-save me-1"></i> Simpan</button><Link href="/pegawai" class="btn btn-light">Batal</Link></div>
+            <div class="col-12 d-flex gap-2"><button class="btn btn-primary" :disabled="form.processing || mencari"><i class="fa fa-save me-1"></i> Simpan</button><Link href="/pegawai" class="btn btn-light">Batal</Link></div>
         </form>
     </div></div>
 
@@ -109,6 +110,14 @@ const ringkas = ref(null);
 const mencari = ref(false);
 const nipLengkap = computed(() => /^\d{18}$/.test(form.nip));
 const berbeda = computed(() => Object.keys(label).filter((k) => ringkas.value?.data?.[k] && form[k] !== ringkas.value.data[k]));
+// pegawai JF: kolom yang sama dengan Dashboard dikunci
+const rekamanTerkunci = computed(() => (props.data?.kunci_dashboard && ringkas.value?.status !== 'tidak_ditemukan' ? props.data.kunci_dashboard.split(',') : []));
+const terkunci = (k) => {
+    const dashboard = ringkas.value?.data?.[k];
+    if (dashboard) return form[k] === dashboard;
+    return rekamanTerkunci.value.includes(k) && form.nip === props.data.nip;
+};
+const adaKunci = computed(() => Object.keys(label).some(terkunci));
 const pakaiDashboard = (kunci) => {
     const nilai = ringkas.value.data;
     kunci.forEach((k) => {
@@ -125,7 +134,7 @@ const cariNip = async () => {
         const { data } = await axios.post('/pegawai/ringkas-nip', { nip });
         if (form.nip !== nip) return;
         ringkas.value = data;
-        if (data.data) pakaiDashboard(Object.keys(label).filter((k) => !form[k] && data.data[k]));
+        if (data.data) pakaiDashboard(Object.keys(label).filter((k) => data.data[k] && (!props.data || !form[k])));
     } catch {
         ringkas.value = { status: 'gangguan', pesan: 'Pencarian gagal. Isi manual atau coba lagi.' };
     } finally {
