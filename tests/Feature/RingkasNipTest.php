@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
+use App\Imports\PegawaiImport;
 use App\Models\ApiConnection;
 use App\Models\ApiRequestLog;
 use App\Models\Pegawai;
@@ -123,6 +124,24 @@ class RingkasNipTest extends TestCase
         $this->put('/pegawai/'.$p->id, ['jabatan_id' => $lain->id] + $isi)->assertSessionHasErrors('jabatan_id');
         $this->put('/pegawai/'.$p->id, ['golongan' => 'III/b'] + $isi)->assertSessionHasNoErrors();
         $this->put('/pegawai/'.$p->id, ['nip' => '199001012020011002'] + $isi)->assertSessionHasErrors('nip');
+    }
+
+    public function test_impor_melewati_kolom_terkunci(): void
+    {
+        $instansi = $this->instansi();
+        $unit = $this->unit($instansi, 'Unit');
+        $unit->update(['kode' => 'U1']);
+        $jabatan = $this->jabatan('J1');
+        $this->jabatan('J2');
+        Pegawai::create(['instansi_id' => $instansi->id, 'unit_kerja_id' => $unit->id, 'jabatan_id' => $jabatan->id,
+            'nip' => self::NIP, 'nama' => 'Nama Dashboard', 'kunci_dashboard' => 'nama,jabatan_id']);
+
+        $impor = new PegawaiImport($instansi->id);
+        $impor->collection(collect([['nip' => self::NIP, 'nama' => 'Nama Excel', 'kode_unit' => 'U1', 'kode_jabatan' => 'J2', 'golongan' => 'III/c']]));
+
+        $p = Pegawai::firstWhere('nip', self::NIP);
+        $this->assertSame(['Nama Dashboard', $jabatan->id, 'III/c'], [$p->nama, $p->jabatan_id, $p->golongan]);
+        $this->assertCount(1, $impor->dilewati);
     }
 
     public function test_batas_laju_per_pengguna(): void

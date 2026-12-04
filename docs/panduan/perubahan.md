@@ -12,6 +12,7 @@ Halaman ini mencatat perubahan aplikasi. Membuka halaman ini menandai pembaruan 
 ## v1.13.0 — 2026-12-04
 
 - Pada formulir **Data Pegawai**, nama, instansi, dan jabatan pegawai **JF** mengikuti Dashboard dan dikunci. Pegawai non-JF tetap diisi manual.
+- **Impor Excel** dan **sinkron SIASN** tidak mengubah kolom yang terkunci, dan melaporkan baris yang dilewati.
 
 ## v1.12.0 — 2026-12-03
 

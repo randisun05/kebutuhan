@@ -114,10 +114,13 @@ class PegawaiController extends Controller
         Excel::import($import, $request->file('file'));
 
         $message = "Impor selesai: {$import->created} ditambahkan, {$import->updated} diperbarui.";
-        if ($import->errors) {
+        if ($import->errors || $import->dilewati) {
+            $ringkasan = ($import->errors ? ' '.count($import->errors).' baris gagal.' : '')
+                .($import->dilewati ? ' '.count($import->dilewati).' baris memiliki kolom terkunci yang tidak diubah.' : '');
+
             return redirect()->route('pegawai.import.form')
-                ->with('warning', $message.' '.count($import->errors).' baris gagal.')
-                ->with('importErrors', array_slice($import->errors, 0, 100));
+                ->with('warning', $message.$ringkasan)
+                ->with('importErrors', array_slice(array_merge($import->errors, $import->dilewati), 0, 100));
         }
 
         return redirect()->route('pegawai.index', ['instansi_id' => $request->integer('instansi_id')])->with('success', $message);

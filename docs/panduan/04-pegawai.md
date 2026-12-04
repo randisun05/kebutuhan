@@ -26,7 +26,8 @@ Di formulir tambah/ubah, ketik NIP 18 digit (atau tekan **Cari**). **Nama, jabat
 - **Pegawai JF** (NIP ditemukan): nama, instansi, dan jabatan mengikuti Dashboard dan **dikunci**. Unit kerja, golongan, pendidikan, dan tanggal tetap diisi di SIMONKEB.
 - Saat mengubah pegawai lama yang isinya berbeda dari Dashboard, isian tidak berubah sampai Anda menekan **Pakai data Dashboard**.
 - Kolom yang tidak punya padanan di SIMONKEB tetap dipilih manual. Pegawai non-JF diisi manual seluruhnya.
-- Penguncian berlaku di formulir. Impor Excel dan sinkron SIASN belum dibatasi.
+- Penguncian berlaku di formulir. Impor Excel dan sinkron SIASN juga **tidak mengubah kolom terkunci**: kolom lain tetap diperbarui, dan yang dilewati dilaporkan pada hasil impor atau riwayat sinkronisasi.
+- Perubahan data di Dashboard tidak masuk otomatis; tekan **Cari** lalu simpan.
 - Jabatan dan instansi dicocokkan lewat kode SIASN. Bila belum ada padanannya, Anda diberi tahu dan memilih sendiri; master baru tidak dibuat otomatis.
 - Bila NIP tidak ditemukan (bukan JF MASN atau tidak aktif), isi manual. Pegawai ditandai **perlu diverifikasi**; tanda hilang bila pencarian berikutnya menemukannya dan data disimpan.
 - Operator instansi hanya melihat data NIP yang menurut Dashboard berada di instansinya.

@@ -24,6 +24,9 @@ class PegawaiImport implements ToCollection, WithHeadingRow
 
     public array $errors = [];
 
+    /** Baris yang sebagian kolomnya dilewati karena terkunci dari Dashboard. */
+    public array $dilewati = [];
+
     public function __construct(private int $instansiId) {}
 
     public function collection(Collection $rows): void
@@ -69,6 +72,9 @@ class PegawaiImport implements ToCollection, WithHeadingRow
                 'is_active' => true,
                 'sumber' => 'import',
             ]);
+            if ($kolom = $pegawai->lewatiKolomTerkunci()) {
+                $this->dilewati[] = "Baris {$line}: ".implode(', ', $kolom).' tidak diubah (terkunci dari Dashboard).';
+            }
             $pegawai->keteranganRiwayat = 'Impor Excel';
             $pegawai->save();
 

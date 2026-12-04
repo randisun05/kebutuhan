@@ -177,6 +177,9 @@ class SiasnSyncService
                     $pegawai->is_active = ! Str::contains(Str::lower((string) $this->val($data, 'kedudukan')), self::TIDAK_AKTIF);
                     $pegawai->sumber = 'siasn';
                     $pegawai->siasn_synced_at = now();
+                    if ($kolom = $pegawai->lewatiKolomTerkunci()) {
+                        $pesan[] = "{$nip}: ".implode(', ', $kolom).' tidak diubah (terkunci dari Dashboard).';
+                    }
                     $pegawai->save();
 
                     if (! $unitId || ! $jabatanId) {

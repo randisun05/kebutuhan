@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Dashboard\RingkasNipService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -83,6 +84,24 @@ class Pegawai extends Model
         });
         static::created(fn (Pegawai $p) => $p->usulan_detail_id && $p->is_active ? UsulanDetail::find($p->usulan_detail_id)?->sesuaikanTerisi(+1) : null);
         static::deleted(fn (Pegawai $p) => $p->usulan_detail_id && $p->is_active ? UsulanDetail::find($p->usulan_detail_id)?->sesuaikanTerisi(-1) : null);
+    }
+
+    /**
+     * Untuk impor dan sinkron SIASN: kolom yang terkunci dari Dashboard dikembalikan ke nilai tersimpan.
+     *
+     * @return string[] label kolom yang dilewati
+     */
+    public function lewatiKolomTerkunci(): array
+    {
+        $dilewati = [];
+        foreach (array_filter(explode(',', (string) $this->kunci_dashboard)) as $kolom) {
+            if ($this->isDirty($kolom)) {
+                $this->setAttribute($kolom, $this->getOriginal($kolom));
+                $dilewati[] = RingkasNipService::KOLOM[$kolom];
+            }
+        }
+
+        return $dilewati;
     }
 
     public function catatRiwayat(string $jenis, $dariUnit, $keUnit, $dariJabatan, $keJabatan): void
