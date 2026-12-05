@@ -9,6 +9,10 @@ menu: []
 
 Halaman ini mencatat perubahan aplikasi. Membuka halaman ini menandai pembaruan sebagai sudah dibaca.
 
+## v1.16.0 — 2026-12-06
+
+- Administrator server dapat memuat **daftar instansi dari referensi Dashboard** dengan `php artisan referensi:impor-instansi` (ID Instansi SIASN terisi otomatis) dan menonaktifkan instansi contoh dengan opsi `--arsip=KODE`. Data instansi contoh tidak dihapus.
+
 ## v1.15.0 — 2026-12-05
 
 - **Dashboard** menampilkan kartu **Dari ekosistem** (rekap uji kompetensi dan pembinaan dari Dashboard PUSBIN).
