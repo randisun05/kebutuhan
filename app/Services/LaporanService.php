@@ -100,6 +100,7 @@ class LaporanService
     {
         $rows = DB::table('usulans as u')
             ->join('instansis as i', 'i.id', '=', 'u.instansi_id')
+            ->where('i.is_active', true)
             ->leftJoin('usulan_details as d', 'd.usulan_id', '=', 'u.id')
             ->leftJoin('penetapans as pt', 'pt.usulan_id', '=', 'u.id')
             ->when($p['instansi_id'] ?? null, fn ($q, $i) => $q->where('u.instansi_id', $i))
@@ -127,6 +128,7 @@ class LaporanService
     {
         $rows = DB::table('pegawais as pg')
             ->join('instansis as i', 'i.id', '=', 'pg.instansi_id')
+            ->where('i.is_active', true)
             ->join('unit_kerjas as uk', 'uk.id', '=', 'pg.unit_kerja_id')
             ->join('jabatans as j', 'j.id', '=', 'pg.jabatan_id')
             ->where('pg.is_active', true)->whereNotNull('pg.tmt_pensiun')
@@ -150,6 +152,7 @@ class LaporanService
         $rows = DB::table('anjab_abks as a')
             ->join('unit_kerjas as uk', 'uk.id', '=', 'a.unit_kerja_id')
             ->join('instansis as i', 'i.id', '=', 'a.instansi_id')
+            ->where('i.is_active', true)
             ->join('jabatans as j', 'j.id', '=', 'a.jabatan_id')
             ->leftJoin(DB::raw('(SELECT unit_kerja_id, jabatan_id, COUNT(*) as n FROM pegawais WHERE is_active = 1 GROUP BY unit_kerja_id, jabatan_id) pg'),
                 fn ($jn) => $jn->on('pg.unit_kerja_id', '=', 'a.unit_kerja_id')->on('pg.jabatan_id', '=', 'a.jabatan_id'))
@@ -214,6 +217,7 @@ class LaporanService
 
         $rows = DB::table('kebutuhan_sementara as k')
             ->join('instansis as i', 'i.id', '=', 'k.instansi_id')
+            ->where('i.is_active', true)
             ->join('unit_kerjas as u', 'u.id', '=', 'k.unit_kerja_id')
             ->join('jabatans as j', 'j.id', '=', 'k.jabatan_id')
             ->leftJoinSub($abk, 'ab', fn ($q) => $q->on('ab.unit_kerja_id', '=', 'k.unit_kerja_id')->on('ab.jabatan_id', '=', 'k.jabatan_id'))

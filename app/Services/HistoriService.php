@@ -27,6 +27,7 @@ class HistoriService
         $rows = DB::table('bezetting_snapshots')
             ->where('periode', '>=', $mulai->toDateString())
             ->where('periode', '<', now()->startOfMonth()->toDateString())
+            ->whereIn('instansi_id', DB::table('instansis')->where('is_active', true)->select('id'))
             ->when($filters['instansi_id'] ?? null, fn ($q, $i) => $q->where('instansi_id', $i))
             ->when($filters['unit_ids'] ?? null, fn ($q, $ids) => $q->whereIn('unit_kerja_id', $ids))
             ->groupBy('periode')
@@ -116,6 +117,7 @@ class HistoriService
 
         // existing pada awal periode (rekam jejak bulan tersebut)
         $awalQuery = DB::table('bezetting_snapshots as s')->where('s.periode', $periodeAwal)
+            ->whereIn('s.instansi_id', DB::table('instansis')->where('is_active', true)->select('id'))
             ->when($filters['instansi_id'] ?? null, fn ($q, $i) => $q->where('s.instansi_id', $i))
             ->when($filters['unit_ids'] ?? null, fn ($q, $ids) => $q->whereIn('s.unit_kerja_id', $ids));
         $awal = match ($level) {

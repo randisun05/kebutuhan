@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Instansi;
 use App\Models\UnitKerja;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 abstract class Controller
 {
@@ -12,6 +13,9 @@ abstract class Controller
     protected function scoped(Builder $query, string $column = 'instansi_id'): Builder
     {
         $user = request()->user();
+
+        // instansi nonaktif (arsip) tidak ikut daftar maupun hitungan; master instansi sendiri ('id') disaring oleh pemanggilnya
+        $query->when($column !== 'id', fn ($q) => $q->whereIn($column, DB::table('instansis')->where('is_active', true)->select('id')));
 
         return $query->when($user?->isScopedToInstansi(), fn ($q) => $q->where($column, $user->instansi_id));
     }

@@ -107,6 +107,8 @@ class MonitoringService
         if (! empty($filters['instansi_id'])) {
             $query->where($instansiPrefix.'instansi_id', $filters['instansi_id']);
         }
+        // instansi yang dinonaktifkan (arsip, mis. data contoh) tidak ikut agregat
+        $query->whereIn($instansiPrefix.'instansi_id', DB::table('instansis')->where('is_active', true)->select('id'));
         if (! empty($filters['unit_ids'])) {
             $query->whereIn($unitPrefix.'unit_kerja_id', $filters['unit_ids']);
         }

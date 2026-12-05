@@ -336,6 +336,7 @@ dan `PanduanTest` harus lulus; isolasi instansi pembina; query portabel SQLite/M
 | 2026-12-05 | KEB G3 | ID SIASN instansi dan jabatan fungsional dipilih dari salinan referensi (`GET /referensi/cari`, admin; komponen PilihReferensi); server menolak kode yang tidak ada di referensi bila referensi sudah disalin; jabatan non-fungsional tetap bebas. | `PilihIdSiasnTest` (2) | Uji browser |
 | 2026-12-05 | KEB G4 | Kartu "Dari ekosistem" di Dashboard KEB (agregat ukom + pembinaan; per instansi untuk operator/filter) memakai RekapDashboardService; bezetting DSB tetap ditunda (KEB-05). | `RekapDashboardTest` (+1), panduan 01, v1.15.0 | Uji browser |
 | 2026-12-06 | KEB data nyata (instansi) | Cadangan `database/database.sqlite.bak-20261206-nyata`. Sinkron referensi (delta): instansi +2, jabatan-fungsional +10, kel-jabatan +1. Perintah `referensi:impor-instansi --arsip`: 656 instansi dimuat (ID SIASN = kunci), 4 instansi contoh dinonaktifkan (tidak dihapus; punya 68 unit, 1.080 pegawai, 4 usulan, 380 ABK, 1 penetapan, 4 akun operator). Butir pegawai JF/bezetting DITAHAN: lihat laporan. | `ImporInstansiTest`; v1.16.0 | Keputusan induk/pengguna soal sumber pegawai dan agregat bezetting |
+| 2026-12-06 | KEB arsip instansi | Instansi nonaktif disaring dari agregat Monitoring/Dashboard/Laporan/Histori dan daftar (Controller::scoped, MonitoringService, LaporanService, HistoriService); data tidak dihapus. | `InstansiArsipTest` | - |
 
 ## C3. Pertanyaan terbuka untuk pengguna
 | Tanggal | ID | Pertanyaan | Jawaban |
