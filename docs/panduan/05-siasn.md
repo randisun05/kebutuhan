@@ -15,7 +15,7 @@ Integrasi SIASN memperbarui data existing langsung dari BKN sehingga tidak perlu
 
 ## Urutan sinkronisasi yang disarankan
 
-1. **Isi ID Instansi SIASN** pada data instansi (administrator) agar hanya unor instansi Anda yang ditarik.
+1. **Pilih ID Instansi SIASN** pada data instansi (administrator, dipilih dari referensi Dashboard) agar hanya unor instansi Anda yang ditarik.
 2. **Sinkron unit organisasi (unor)** — unor SIASN dibuat/diperbarui menjadi unit kerja lengkap dengan hierarkinya.
 3. **Petakan jabatan** — isi *ID jabatan SIASN* di referensi jabatan, atau pastikan nama jabatannya sama persis dengan SIASN.
 4. **Sinkron data pegawai** — kosongkan kolom NIP untuk semua PNS aktif instansi, atau tempel daftar NIP tertentu.

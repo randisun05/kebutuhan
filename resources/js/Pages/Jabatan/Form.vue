@@ -18,7 +18,10 @@
             </template>
             <Field class="col-md-4" label="Kelas jabatan" :error="form.errors.kelas_jabatan"><input v-model.number="form.kelas_jabatan" type="number" min="1" max="17" class="form-control"></Field>
             <Field class="col-md-4" label="Batas usia pensiun" :error="form.errors.bup"><input v-model.number="form.bup" type="number" min="50" max="70" class="form-control"></Field>
-            <Field class="col-md-4" label="ID jabatan SIASN" help="ID jabatan fungsional / pelaksana / struktural"><input v-model="form.siasn_jabatan_id" class="form-control"></Field>
+            <Field class="col-md-4" label="ID jabatan SIASN" :error="form.errors.siasn_jabatan_id" :help="form.jenis === 'fungsional' ? 'Pilih dari referensi jabatan fungsional Dashboard.' : 'ID jabatan pelaksana / struktural dari SIASN.'">
+                <PilihReferensi v-if="form.jenis === 'fungsional'" v-model="form.siasn_jabatan_id" jenis="jabatan" :nama-awal="siasnNama" :error="form.errors.siasn_jabatan_id" />
+                <input v-else v-model="form.siasn_jabatan_id" class="form-control">
+            </Field>
             <Field class="col-md-4" label="Estimasi belanja pegawai / orang / tahun (Rp)" :error="form.errors.estimasi_biaya_tahunan"><input v-model.number="form.estimasi_biaya_tahunan" type="number" min="0" class="form-control"></Field>
             <Field class="col-md-4" label="Kualifikasi pendidikan"><input v-model="form.kualifikasi_pendidikan" class="form-control"></Field>
             <div class="col-12 form-check form-switch ms-2"><input v-model="form.is_active" class="form-check-input" type="checkbox" id="aktif"><label for="aktif" class="form-check-label">Aktif</label></div>
@@ -31,8 +34,9 @@
 import { computed } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import Field from '../../Components/Field.vue';
+import PilihReferensi from '../../Components/PilihReferensi.vue';
 
-const props = defineProps({ data: Object, jenisOptions: Array, jfOptions: { type: Array, default: () => [] } });
+const props = defineProps({ data: Object, jenisOptions: Array, jfOptions: { type: Array, default: () => [] }, siasnNama: { type: String, default: null } });
 const d = props.data || {};
 const form = useForm({
     kode: d.kode ?? '', nama: d.nama ?? '', jenis: d.jenis ?? 'fungsional', kategori: d.kategori ?? null, jenjang: d.jenjang ?? '',

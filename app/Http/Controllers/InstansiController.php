@@ -6,6 +6,7 @@ use App\Models\Instansi;
 use App\Support\Referensi;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class InstansiController extends Controller
 {
@@ -27,7 +28,7 @@ class InstansiController extends Controller
 
     public function create()
     {
-        return inertia('Instansi/Form', ['data' => null, 'jenisOptions' => Referensi::options(Referensi::JENIS_INSTANSI), 'jalurOptions' => $this->jalurOptions()]);
+        return inertia('Instansi/Form', ['data' => null, 'jenisOptions' => Referensi::options(Referensi::JENIS_INSTANSI), 'jalurOptions' => $this->jalurOptions(), 'siasnNama' => null]);
     }
 
     public function store(Request $request)
@@ -39,7 +40,8 @@ class InstansiController extends Controller
 
     public function edit(Instansi $instansi)
     {
-        return inertia('Instansi/Form', ['data' => $instansi, 'jenisOptions' => Referensi::options(Referensi::JENIS_INSTANSI), 'jalurOptions' => $this->jalurOptions()]);
+        return inertia('Instansi/Form', ['data' => $instansi, 'jenisOptions' => Referensi::options(Referensi::JENIS_INSTANSI), 'jalurOptions' => $this->jalurOptions(),
+            'siasnNama' => ReferensiCariController::nama($instansi->siasn_instansi_id, 'instansi')]);
     }
 
     public function update(Request $request, Instansi $instansi)
@@ -62,7 +64,7 @@ class InstansiController extends Controller
 
     private function validated(Request $request, ?Instansi $instansi = null): array
     {
-        return $request->validate([
+        $data = $request->validate([
             'kode' => ['required', 'string', 'max:20', Rule::unique('instansis')->ignore($instansi)],
             'siasn_instansi_id' => 'nullable|string|max:64',
             'siasn_satuan_kerja_id' => 'nullable|string|max:64',
@@ -74,6 +76,11 @@ class InstansiController extends Controller
             'alamat' => 'nullable|string|max:255',
             'is_active' => 'boolean',
         ]);
+        if (! ReferensiCariController::boleh($data['siasn_instansi_id'] ?? null, $instansi?->siasn_instansi_id, 'instansi')) {
+            throw ValidationException::withMessages(['siasn_instansi_id' => 'ID instansi tidak ada di referensi Dashboard. Pilih dari daftar.']);
+        }
+
+        return $data;
     }
 
     private function jalurOptions(): array

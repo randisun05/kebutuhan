@@ -30,7 +30,7 @@ class JabatanController extends Controller
 
     public function create()
     {
-        return inertia('Jabatan/Form', ['data' => null, 'jenisOptions' => Referensi::options(Referensi::JENIS_JABATAN), 'jfOptions' => $this->jfOptions()]);
+        return inertia('Jabatan/Form', ['data' => null, 'jenisOptions' => Referensi::options(Referensi::JENIS_JABATAN), 'jfOptions' => $this->jfOptions(), 'siasnNama' => null]);
     }
 
     public function store(Request $request)
@@ -42,7 +42,8 @@ class JabatanController extends Controller
 
     public function edit(Jabatan $jabatan)
     {
-        return inertia('Jabatan/Form', ['data' => $jabatan, 'jenisOptions' => Referensi::options(Referensi::JENIS_JABATAN), 'jfOptions' => $this->jfOptions()]);
+        return inertia('Jabatan/Form', ['data' => $jabatan, 'jenisOptions' => Referensi::options(Referensi::JENIS_JABATAN), 'jfOptions' => $this->jfOptions(),
+            'siasnNama' => ReferensiCariController::nama($jabatan->siasn_jabatan_id, 'jabatan')]);
     }
 
     public function update(Request $request, Jabatan $jabatan)
@@ -83,6 +84,11 @@ class JabatanController extends Controller
             'jf_jenjang_id' => 'nullable|exists:jf_jenjang,id',
             'is_active' => 'boolean',
         ]);
+
+        // jabatan fungsional: ID SIASN harus dari referensi Dashboard (jabatan struktural/pelaksana tetap bebas)
+        if ($data['jenis'] === 'fungsional' && ! ReferensiCariController::boleh($data['siasn_jabatan_id'] ?? null, $jabatan?->siasn_jabatan_id, 'jabatan')) {
+            throw ValidationException::withMessages(['siasn_jabatan_id' => 'ID jabatan tidak ada di referensi Dashboard. Pilih dari daftar.']);
+        }
 
         // kaitan ke master JF harus lengkap (jabatan pokok + jenjang) dan jenjangnya harus berlaku untuk jabatan pokok itu
         $pokok = $data['jf_jabatan_pokok_id'] ?? null;

@@ -27,6 +27,7 @@ use App\Http\Controllers\PenetapanController;
 use App\Http\Controllers\PerbandinganJfController;
 use App\Http\Controllers\PerencanaanController;
 use App\Http\Controllers\PeringatanController;
+use App\Http\Controllers\ReferensiCariController;
 use App\Http\Controllers\RekomendasiJfController;
 use App\Http\Controllers\SiasnController;
 use App\Http\Controllers\SsoSiasnController;
@@ -185,6 +186,7 @@ Route::middleware('auth')->group(function () {
         Route::put('/jf-master/pembina/{pembina}', [JfMasterController::class, 'simpanPembina'])->name('jf-master.pembina.update');
         Route::delete('/jf-master/pembina/{pembina}', [JfMasterController::class, 'hapusPembina'])->name('jf-master.pembina.destroy');
         Route::post('/kebutuhan-sementara/persetujuan', [KebutuhanSementaraController::class, 'persetujuan'])->name('kebutuhan-sementara.persetujuan');
+        Route::get('/referensi/cari', ReferensiCariController::class)->middleware('throttle:60,1')->name('referensi.cari');
         Route::resource('instansi', InstansiController::class)->except('show');
         Route::resource('jabatan', JabatanController::class)->except('show');
         Route::resource('users', UserController::class)->except('show');
