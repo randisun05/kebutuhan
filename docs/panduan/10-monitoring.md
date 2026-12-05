@@ -31,6 +31,8 @@ Semua halaman monitoring diperbarui otomatis setiap 30 detik dan bisa difilter j
 
 Kartu **Uji kompetensi dan pembinaan (dari Dashboard)** pada halaman per instansi menampilkan jumlah peserta uji kompetensi yang hadir dan lulus, serta kegiatan, peserta, dan konsultasi pembinaan instansi tersebut. Angkanya disalin dari Dashboard setiap malam, hanya sebagai informasi, dan tidak masuk hitungan kebutuhan. Instansi dicocokkan lewat **ID Instansi SIASN** di data instansi; bila belum diisi, kartu memberi tahu hal itu. Kartu tidak tampil bila rekap belum pernah disalin.
 
+Kartu **Bezetting JF dari Dashboard (agregat)** menampilkan jumlah JF instansi itu per jabatan dan jenjang, disalin dari Dashboard setiap malam. Dashboard menyamarkan angka yang kurang dari 5 orang: sel itu tampil **<5** (bukan nol) dan total yang memuatnya tampil **≥N** (minimal). Hanya angka agregat; daftar pegawai dan perhitungan pensiun per orang tidak tersedia dari sumber ini.
+
 ![Monitoring per instansi](/img/panduan/monitoring.png)
 
 ## Kebutuhan sementara

@@ -18,6 +18,11 @@ class RekapDashboardService
         'pembinaan' => ['/api/v1/pembinaan/rekap', 'rekap_pembinaan', ['instansi_siasn_id', 'instansi_nama', 'kegiatan_diikuti', 'peserta_hadir', 'peserta_terdaftar', 'konsultasi', 'terakhir_dibina', 'terpetakan']],
     ];
 
+    /** Salinan tambahan (tidak ikut kartu rekap): agregat bezetting JF. jumlah null = disamarkan Dashboard, bukan nol. */
+    public const TAMBAHAN = [
+        'bezetting' => ['/api/v1/jf/bezetting', 'bezetting_dashboard', ['instansi_siasn_id', 'instansi_nama', 'kel_jabatan_siasn_id', 'kel_jabatan_nama', 'jabatan_siasn_id', 'jenjang_kode', 'jenjang_nama', 'jenis_asn', 'jumlah', 'disamarkan', 'terpetakan']],
+    ];
+
     private const MAKS_HALAMAN = 2000;
 
     public function __construct(private PusbinClient $client) {}
@@ -25,7 +30,7 @@ class RekapDashboardService
     /** @return int jumlah baris salinan baru */
     public function tarik(string $jenis): int
     {
-        [$endpoint, $tabel, $kolom] = self::JENIS[$jenis];
+        [$endpoint, $tabel, $kolom] = self::JENIS[$jenis] ?? self::TAMBAHAN[$jenis];
         $baris = [];
         $afterId = null;
         $waktu = now();
@@ -109,6 +114,49 @@ class RekapDashboardService
         ];
     }
 
+    /**
+     * Bezetting JF Dashboard satu instansi: per jabatan x jenjang (PNS dan PPPK dijumlahkan). Sel yang disamarkan tidak dihitung sebagai nol:
+     * jumlah = penjumlahan angka yang diketahui, minimal = true bila ada bagian yang disamarkan (nilai sebenarnya lebih besar).
+     * Null bila salinan belum pernah ditarik.
+     */
+    public function bezettingUntukInstansi(?string $siasnId): ?array
+    {
+        $disalin = DB::table('bezetting_dashboard')->max('disalin_pada');
+        if (! $disalin) {
+            return null;
+        }
+        if (blank($siasnId)) {
+            return ['ber_id' => false, 'disalin' => $disalin, 'jabatan' => [], 'jenjang' => [], 'total' => 0, 'minimal' => false];
+        }
+        $baris = DB::table('bezetting_dashboard')->whereRaw('LOWER(instansi_siasn_id) = ?', [mb_strtolower($siasnId)])->get();
+
+        $jenjang = [];
+        $jabatan = [];
+        $total = 0;
+        $minimalTotal = false;
+        foreach ($baris as $b) {
+            $kodeJenjang = $b->jenjang_kode ?: '-';
+            $jenjang[$kodeJenjang] = $b->jenjang_nama ?: $kodeJenjang;
+            $kunci = $b->kel_jabatan_siasn_id ?: '-';
+            $j = &$jabatan[$kunci];
+            $j ??= ['nama' => $b->kel_jabatan_nama ?: 'Belum terpetakan di Dashboard', 'sel' => [], 'total' => 0, 'minimal' => false];
+            $sel = &$j['sel'][$kodeJenjang];
+            $sel ??= ['jumlah' => 0, 'minimal' => false];
+            if ($b->jumlah === null) {
+                $sel['minimal'] = $j['minimal'] = $minimalTotal = true;
+            } else {
+                $sel['jumlah'] += (int) $b->jumlah;
+                $j['total'] += (int) $b->jumlah;
+                $total += (int) $b->jumlah;
+            }
+            unset($j, $sel);
+        }
+        uasort($jabatan, fn ($a, $b) => [$b['total'], $a['nama']] <=> [$a['total'], $b['nama']]);
+        ksort($jenjang);
+
+        return ['ber_id' => true, 'disalin' => $disalin, 'jabatan' => array_values($jabatan), 'jenjang' => $jenjang, 'total' => $total, 'minimal' => $minimalTotal];
+    }
+
     /** Waktu salinan terakhir per jenis (null bila belum pernah). */
     public function disalinPada(): array
     {
@@ -119,9 +167,11 @@ class RekapDashboardService
     {
         return match ($kolom) {
             'terpetakan' => (bool) ($v ?? true),
+            'disamarkan' => (bool) ($v ?? false),
+            'jumlah' => is_numeric($v) ? max(0, (int) $v) : null,
             'tingkat_lulus' => is_numeric($v) ? (float) $v : null,
             'terakhir_dibina' => is_string($v) && preg_match('/^\d{4}-\d{2}-\d{2}/', $v) ? substr($v, 0, 10) : null,
-            'instansi_siasn_id', 'instansi_nama', 'periode_ref', 'jenis_ujian_kode' => $v === null || $v === '' ? null : mb_substr((string) $v, 0, 255),
+            'instansi_siasn_id', 'instansi_nama', 'periode_ref', 'jenis_ujian_kode', 'kel_jabatan_siasn_id', 'kel_jabatan_nama', 'jabatan_siasn_id', 'jenjang_kode', 'jenjang_nama', 'jenis_asn' => $v === null || $v === '' ? null : mb_substr((string) $v, 0, 255),
             default => is_numeric($v) ? max(0, (int) $v) : 0,
         };
     }

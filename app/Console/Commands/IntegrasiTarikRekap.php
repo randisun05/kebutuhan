@@ -8,13 +8,13 @@ use Throwable;
 
 class IntegrasiTarikRekap extends Command
 {
-    protected $signature = 'integrasi:tarik-rekap {jenis?* : ukom dan/atau pembinaan (bawaan: keduanya)}';
+    protected $signature = 'integrasi:tarik-rekap {jenis?* : ukom, pembinaan, dan/atau bezetting (bawaan: ukom dan pembinaan)}';
 
     protected $description = 'Salin rekap ukom dan pembinaan per instansi dari Dashboard (KEB-06; menggantikan salinan lama)';
 
     public function handle(RekapDashboardService $svc): int
     {
-        $jenis = array_values(array_intersect((array) $this->argument('jenis') ?: array_keys(RekapDashboardService::JENIS), array_keys(RekapDashboardService::JENIS)));
+        $jenis = array_values(array_intersect((array) $this->argument('jenis') ?: array_keys(RekapDashboardService::JENIS), array_keys(RekapDashboardService::JENIS + RekapDashboardService::TAMBAHAN)));
         $gagal = false;
         foreach ($jenis as $j) {
             try {

@@ -60,6 +60,28 @@
         </div>
     </div>
 
+    <div v-if="bezettingDashboard" class="card mb-3">
+        <div class="card-header">Bezetting JF dari Dashboard (agregat)</div>
+        <div class="card-body py-2 small">
+            <div v-if="!bezettingDashboard.ber_id" class="text-muted">Instansi ini belum memiliki ID Instansi SIASN, sehingga bezetting Dashboard tidak dapat dicocokkan.</div>
+            <div v-else-if="!bezettingDashboard.jabatan.length" class="text-muted">Dashboard belum memiliki bezetting JF untuk instansi ini.</div>
+            <div v-else class="table-responsive">
+                <table class="table table-sm table-bordered mb-1">
+                    <thead><tr><th>Jabatan fungsional</th><th v-for="(nama, kode) in bezettingDashboard.jenjang" :key="kode" class="text-end">{{ nama }}</th><th class="text-end">Jumlah</th></tr></thead>
+                    <tbody>
+                        <tr v-for="j in bezettingDashboard.jabatan" :key="j.nama">
+                            <td>{{ j.nama }}</td>
+                            <td v-for="(nama, kode) in bezettingDashboard.jenjang" :key="kode" class="text-end">{{ sel(j.sel[kode]) }}</td>
+                            <td class="text-end fw-semibold">{{ sel({ jumlah: j.total, minimal: j.minimal }) }}</td>
+                        </tr>
+                    </tbody>
+                    <tfoot><tr><th :colspan="Object.keys(bezettingDashboard.jenjang).length + 1">Total JF</th><th class="text-end">{{ sel({ jumlah: bezettingDashboard.total, minimal: bezettingDashboard.minimal }) }}</th></tr></tfoot>
+                </table>
+            </div>
+            <div class="text-muted">"&lt;5" berarti jumlahnya disamarkan Dashboard (kurang dari 5 orang) dan tidak dihitung sebagai nol; tanda "&ge;" berarti total minimal. Hanya angka agregat, tidak masuk hitungan kebutuhan. Daftar pegawai dan perhitungan pensiun per orang belum tersedia dari sumber ini. Disalin {{ waktu(bezettingDashboard.disalin) }}.</div>
+        </div>
+    </div>
+
     <div v-if="rekapDashboard" class="card mb-3">
         <div class="card-header">Uji kompetensi dan pembinaan (dari Dashboard)</div>
         <div class="card-body py-2 small">
@@ -191,8 +213,10 @@ import MonitoringFilter from '../../Components/MonitoringFilter.vue';
 import { infoRiwayat } from '../../ai';
 import { num, pct, tanggal, waktu, barClass, COLORS } from '../../utils';
 
-const props = defineProps({ instansi: Object, filters: Object, jenisOptions: Array, summary: Object, units: Array, perJenis: Array, updatedAt: String, analisisAi: Object, kesiapan: Object, bolehAtur: Boolean, rekapDashboard: Object, batchTerakhir: Object, menunggu: { type: Array, default: () => [] } });
+const props = defineProps({ instansi: Object, filters: Object, jenisOptions: Array, summary: Object, units: Array, perJenis: Array, updatedAt: String, analisisAi: Object, kesiapan: Object, bolehAtur: Boolean, rekapDashboard: Object, bezettingDashboard: Object, batchTerakhir: Object, menunggu: { type: Array, default: () => [] } });
 
+// sel agregat Dashboard: disamarkan tampil "<5", sebagian disamarkan tampil "≥N"
+const sel = (c) => (!c ? '-' : c.minimal ? (c.jumlah > 0 ? `≥${num(c.jumlah)}` : '<5') : num(c.jumlah));
 const mode = ref('total');
 const berkas = ref(null);
 
