@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Enums\UsulanStatus;
+use App\Models\Instansi;
 use App\Models\Penetapan;
 use App\Models\Peringatan;
 use App\Models\Usulan;
+use App\Services\Dashboard\RekapDashboardService;
 use App\Services\MonitoringService;
 use App\Support\Referensi;
 
@@ -46,7 +48,21 @@ class DashboardController extends Controller
                 ->when($filters['instansi_id'] ?? null, fn ($q, $i) => $q->where('instansi_id', $i))
                 ->orderByRaw("CASE tingkat WHEN 'kritis' THEN 1 ELSE 2 END")->latest('pertama_terdeteksi_at')
                 ->limit(5)->get(['id', 'kode', 'tingkat', 'judul', 'pesan', 'url']),
+            // kartu "dari ekosistem": agregat seluruh instansi, atau satu instansi bila dashboard difilter / pengguna operator instansi
+            'ekosistem' => fn () => $this->ekosistem($filters['instansi_id'] ?? null),
             'updatedAt' => fn () => now()->toIso8601String(),
         ]);
+    }
+
+    private function ekosistem(?int $instansiId): ?array
+    {
+        $rekap = app(RekapDashboardService::class);
+        if (! $instansiId) {
+            return ['lingkup' => 'semua', 'rekap' => $rekap->agregat()];
+        }
+        $this->authorizeInstansi($instansiId);
+        $instansi = Instansi::find($instansiId, ['id', 'nama', 'siasn_instansi_id']);
+
+        return ['lingkup' => 'instansi', 'nama' => $instansi?->nama, 'rekap' => $rekap->untukInstansi($instansi?->siasn_instansi_id)];
     }
 }

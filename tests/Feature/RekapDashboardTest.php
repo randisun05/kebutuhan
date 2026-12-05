@@ -109,4 +109,18 @@ class RekapDashboardTest extends TestCase
         $this->actingAs($this->user(Role::Admin))->get("/monitoring/instansi/{$lain->id}")->assertOk()->assertInertia(fn ($p) => $p
             ->where('rekapDashboard.ber_id', false)->where('rekapDashboard.data', null));
     }
+
+    public function test_kartu_ekosistem_di_dashboard_agregat_dan_per_instansi(): void
+    {
+        $instansi = Instansi::create(['kode' => 'K-1', 'nama' => 'Kementerian Contoh', 'jenis' => 'kementerian', 'siasn_instansi_id' => strtolower(self::INSTANSI)]);
+        $admin = $this->user(Role::Admin);
+
+        $this->actingAs($admin)->get('/dashboard')->assertOk()->assertInertia(fn ($p) => $p->where('ekosistem.lingkup', 'semua')->where('ekosistem.rekap', null));
+
+        $this->artisan('integrasi:tarik-rekap')->assertSuccessful();
+        $this->actingAs($admin)->get('/dashboard')->assertInertia(fn ($p) => $p
+            ->where('ekosistem.rekap.ukom.lulus', 7)->where('ekosistem.rekap.pembinaan.kegiatan', 3));
+        $this->actingAs($this->user(Role::OperatorInstansi, $instansi))->get('/dashboard')->assertInertia(fn ($p) => $p
+            ->where('ekosistem.lingkup', 'instansi')->where('ekosistem.rekap.data.ukom.lulus', 7));
+    }
 }

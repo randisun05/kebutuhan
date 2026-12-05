@@ -31,6 +31,8 @@ Setelah masuk, Anda berada di **Dashboard**:
 - **Grafik** kebutuhan vs existing per instansi dan kurang vs lebih per jenis jabatan.
 - **Progres usulan** per status dan **penetapan terbaru**.
 
+Kartu **Dari ekosistem (Dashboard PUSBIN)** merangkum uji kompetensi dan pembinaan dari Dashboard PUSBIN: seluruh instansi, atau satu instansi bila difilter atau Anda operator instansi. Kartu ini informasi saja dan tidak masuk hitungan kebutuhan.
+
 Angka di dashboard diperbarui otomatis setiap 30 detik (lihat tanda *Real-time · diperbarui …*). Klik ikon ↻ untuk memperbarui saat itu juga.
 
 ![Dashboard](/img/panduan/dashboard.png)

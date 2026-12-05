@@ -23,6 +23,29 @@
         </div>
     </div>
 
+    <div v-if="ekosistem" class="card mb-3">
+        <div class="card-header"><i class="fa fa-link me-1"></i> Dari ekosistem (Dashboard PUSBIN)<span v-if="ekosistem.lingkup === 'instansi'"> · {{ ekosistem.nama }}</span></div>
+        <div class="card-body py-2 small">
+            <div v-if="!ekosistem.rekap" class="text-muted">
+                <template v-if="ekosistem.lingkup === 'instansi'">Rekap ujikom dan pembinaan dari Dashboard belum tersedia untuk instansi ini.</template>
+                <template v-else>Rekap ujikom dan pembinaan dari Dashboard belum pernah disalin.</template>
+            </div>
+            <div v-else-if="ekosistem.lingkup === 'instansi' && !ekosistem.rekap.ber_id" class="text-muted">Instansi ini belum memiliki ID Instansi SIASN, sehingga rekap Dashboard tidak dapat dicocokkan.</div>
+            <div v-else-if="ekosistem.lingkup === 'instansi' && !ekosistem.rekap.data" class="text-muted">Dashboard belum memiliki catatan ujikom atau pembinaan untuk instansi ini.</div>
+            <div v-else class="row g-2">
+                <template v-for="r in [ekosistem.lingkup === 'instansi' ? ekosistem.rekap.data : ekosistem.rekap]" :key="1">
+                    <div class="col-md-6"><span class="fw-semibold">Uji kompetensi:</span>
+                        <span v-if="r.ukom"> {{ num(r.ukom.hadir) }} hadir, {{ num(r.ukom.lulus) }} lulus<span v-if="r.ukom.tingkat !== null"> ({{ pct(r.ukom.tingkat) }})</span>, {{ r.ukom.periode }} periode<span v-if="r.ukom.instansi"> · {{ r.ukom.instansi }} instansi</span></span>
+                        <span v-else class="text-muted"> belum ada catatan</span></div>
+                    <div class="col-md-6"><span class="fw-semibold">Pembinaan:</span>
+                        <span v-if="r.pembinaan"> {{ num(r.pembinaan.kegiatan) }} kegiatan, {{ num(r.pembinaan.peserta) }} peserta hadir, {{ num(r.pembinaan.konsultasi) }} konsultasi<span v-if="r.pembinaan.instansi"> · {{ r.pembinaan.instansi }} instansi</span></span>
+                        <span v-else class="text-muted"> belum ada catatan</span></div>
+                </template>
+            </div>
+            <div v-if="ekosistem.rekap" class="text-muted mt-1">Informasi saja, tidak masuk hitungan kebutuhan. Disalin {{ waktu(ekosistem.rekap.disalin.pembinaan || ekosistem.rekap.disalin.ukom) }}.</div>
+        </div>
+    </div>
+
     <div v-if="peringatanTerbaru.length" class="card mb-3 border-danger">
         <div class="card-header d-flex justify-content-between text-danger">
             <span><i class="fa fa-exclamation-triangle me-1"></i> Peringatan penting</span>
@@ -137,11 +160,11 @@ import StatCard from '../../Components/StatCard.vue';
 import BarChart from '../../Components/BarChart.vue';
 import Kondisi from '../../Components/Kondisi.vue';
 import LiveBadge from '../../Components/LiveBadge.vue';
-import { num, pct, tanggal, barClass, COLORS } from '../../utils';
+import { num, pct, tanggal, waktu, barClass, COLORS } from '../../utils';
 
 const props = defineProps({
     filters: Object, instansiOptions: Array, jenisOptions: Array, summary: Object,
-    perInstansi: Array, perJenis: Array, usulan: Array, penetapanTerbaru: Array, peringatanTerbaru: Array, updatedAt: String,
+    perInstansi: Array, perJenis: Array, usulan: Array, penetapanTerbaru: Array, peringatanTerbaru: Array, updatedAt: String, ekosistem: Object,
 });
 
 const LIVE = ['summary', 'perInstansi', 'perJenis', 'usulan', 'penetapanTerbaru', 'peringatanTerbaru', 'updatedAt', 'inbox', 'peringatan'];

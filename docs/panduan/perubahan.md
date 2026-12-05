@@ -11,6 +11,7 @@ Halaman ini mencatat perubahan aplikasi. Membuka halaman ini menandai pembaruan 
 
 ## v1.15.0 — 2026-12-05
 
+- **Dashboard** menampilkan kartu **Dari ekosistem** (rekap uji kompetensi dan pembinaan dari Dashboard PUSBIN).
 - **ID Instansi SIASN** (form Instansi) dan **ID jabatan SIASN** jabatan fungsional (form Jabatan) kini dipilih dari referensi Dashboard dengan pencarian, bukan diketik bebas.
 - Menu **Integrasi** membuka **Status Integrasi** (lampu dan daftar "Perlu tindakan" berbahasa biasa). Pengaturan teknis (koneksi, dataset, outbox, referensi, log) pindah ke tombol **Lanjutan**.
 

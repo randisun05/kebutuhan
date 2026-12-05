@@ -91,6 +91,24 @@ class RekapDashboardService
         ];
     }
 
+    /** Kartu "dari ekosistem" di dashboard: jumlah seluruh instansi pada rekap (agregat); null bila rekap belum pernah disalin. */
+    public function agregat(): ?array
+    {
+        $disalin = $this->disalinPada();
+        if (! array_filter($disalin)) {
+            return null;
+        }
+        $u = DB::table('rekap_ukom')->selectRaw('COALESCE(SUM(hadir),0) as hadir, COALESCE(SUM(lulus),0) as lulus, COUNT(DISTINCT periode_ref) as periode, COUNT(DISTINCT instansi_nama) as instansi')->first();
+        $b = DB::table('rekap_pembinaan')->selectRaw('COALESCE(SUM(kegiatan_diikuti),0) as kegiatan, COALESCE(SUM(peserta_hadir),0) as peserta, COALESCE(SUM(konsultasi),0) as konsultasi, COUNT(*) as instansi')->first();
+
+        return [
+            'ukom' => ['hadir' => (int) $u->hadir, 'lulus' => (int) $u->lulus, 'periode' => (int) $u->periode, 'instansi' => (int) $u->instansi,
+                'tingkat' => $u->hadir > 0 ? round($u->lulus * 100 / $u->hadir, 1) : null],
+            'pembinaan' => ['kegiatan' => (int) $b->kegiatan, 'peserta' => (int) $b->peserta, 'konsultasi' => (int) $b->konsultasi, 'instansi' => (int) $b->instansi],
+            'disalin' => $disalin,
+        ];
+    }
+
     /** Waktu salinan terakhir per jenis (null bila belum pernah). */
     public function disalinPada(): array
     {

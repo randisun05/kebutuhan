@@ -334,6 +334,7 @@ dan `PanduanTest` harus lulus; isolasi instansi pembina; query portabel SQLite/M
 | 2026-12-04 | KEB ID instansi | Perintah `referensi:isi-id-instansi` (--dry-run, idempoten) dari salinan referensi `instansi` lokal. Uji kering pada DB dev: 0 terisi, 0 ragu, 4 tak ketemu (keempatnya instansi contoh). Salinan lokal belum memuat Badan Pengaturan BUMN. | `ReferensiIsiIdInstansi`, `IsiIdInstansiTest`; v1.14.0 | Data instansi asli di KEB; sinkron referensi ulang saat server menyala |
 | 2026-12-05 | KEB G5 | Status Integrasi: `/integrasi` = lampu + Perlu tindakan (StatusIntegrasiService, baca-saja); halaman teknis lama pindah ke `/integrasi/lanjutan` (routes/integrasi.php diadaptasi). | `IntegrasiTest` (+1), `IntegrasiPusbinTest` (alamat), v1.15.0 | Uji browser |
 | 2026-12-05 | KEB G3 | ID SIASN instansi dan jabatan fungsional dipilih dari salinan referensi (`GET /referensi/cari`, admin; komponen PilihReferensi); server menolak kode yang tidak ada di referensi bila referensi sudah disalin; jabatan non-fungsional tetap bebas. | `PilihIdSiasnTest` (2) | Uji browser |
+| 2026-12-05 | KEB G4 | Kartu "Dari ekosistem" di Dashboard KEB (agregat ukom + pembinaan; per instansi untuk operator/filter) memakai RekapDashboardService; bezetting DSB tetap ditunda (KEB-05). | `RekapDashboardTest` (+1), panduan 01, v1.15.0 | Uji browser |
 
 ## C3. Pertanyaan terbuka untuk pengguna
 | Tanggal | ID | Pertanyaan | Jawaban |

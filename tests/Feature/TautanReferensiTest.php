@@ -149,7 +149,7 @@ class TautanReferensiTest extends TestCase
         $this->assertFalse($r['jenjang']['disinkron']);
 
         $this->artisan('referensi:tautkan --uji')->expectsOutputToContain('kel-jabatan')->assertSuccessful();
-        $this->actingAs($this->admin())->get('/integrasi')->assertOk()
+        $this->actingAs($this->admin())->get('/integrasi/lanjutan')->assertOk()
             ->assertInertia(fn ($p) => $p->where('tautan.jabatan_pokok.terverifikasi', 4));
         $this->actingAs($this->admin())->post('/integrasi/referensi/tautkan')->assertSessionHas('success');
     }
