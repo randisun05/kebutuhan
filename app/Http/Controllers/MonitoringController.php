@@ -56,6 +56,7 @@ class MonitoringController extends Controller
             'rekapDashboard' => fn () => app(RekapDashboardService::class)->untukInstansi($instansi->siasn_instansi_id),
             // bezetting JF agregat Dashboard (sel disamarkan = "<5", total "minimal"); tidak masuk hitungan kebutuhan
             'bezettingDashboard' => fn () => app(RekapDashboardService::class)->bezettingUntukInstansi($instansi->siasn_instansi_id),
+            'pensiunDashboard' => fn () => app(RekapDashboardService::class)->pensiunUntukInstansi($instansi->siasn_instansi_id),
             'bolehAtur' => in_array(request()->user()->role?->value, ['admin', 'operator_instansi'], true),
             'filters' => $filters,
             'jenisOptions' => Referensi::options(Referensi::JENIS_JABATAN),

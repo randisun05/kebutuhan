@@ -21,6 +21,7 @@ class RekapDashboardService
     /** Salinan tambahan (tidak ikut kartu rekap): agregat bezetting JF. jumlah null = disamarkan Dashboard, bukan nol. */
     public const TAMBAHAN = [
         'bezetting' => ['/api/v1/jf/bezetting', 'bezetting_dashboard', ['instansi_siasn_id', 'instansi_nama', 'kel_jabatan_siasn_id', 'kel_jabatan_nama', 'jabatan_siasn_id', 'jenjang_kode', 'jenjang_nama', 'jenis_asn', 'jumlah', 'disamarkan', 'terpetakan']],
+        'pensiun' => ['/api/v1/jf/pensiun', 'pensiun_dashboard', ['instansi_siasn_id', 'kel_jabatan_siasn_id', 'jenjang_kode', 'tahun_pensiun', 'jumlah', 'disamarkan']],
     ];
 
     private const MAKS_HALAMAN = 2000;
@@ -157,6 +158,47 @@ class RekapDashboardService
         return ['ber_id' => true, 'disalin' => $disalin, 'jabatan' => array_values($jabatan), 'jenjang' => $jenjang, 'total' => $total, 'minimal' => $minimalTotal];
     }
 
+    /**
+     * Proyeksi pensiun JF satu instansi per jabatan x tahun (jenjang dijumlahkan). Sel disamarkan tidak dihitung sebagai nol:
+     * jumlah = penjumlahan angka yang diketahui, minimal = true bila ada bagian yang disamarkan. Null bila salinan belum ditarik.
+     */
+    public function pensiunUntukInstansi(?string $siasnId): ?array
+    {
+        $disalin = DB::table('pensiun_dashboard')->max('disalin_pada');
+        if (! $disalin) {
+            return null;
+        }
+        if (blank($siasnId)) {
+            return ['ber_id' => false, 'disalin' => $disalin, 'jabatan' => [], 'tahun' => []];
+        }
+        $baris = DB::table('pensiun_dashboard')->whereRaw('LOWER(instansi_siasn_id) = ?', [mb_strtolower($siasnId)])->get();
+        $kel = DB::table('referensi_item')->whereIn('jenis_id', DB::table('referensi_jenis')->where('kode', 'kel-jabatan')->select('id'))
+            ->whereIn('kode', $baris->pluck('kel_jabatan_siasn_id')->filter()->unique())->pluck('nama', 'kode');
+
+        $tahun = [];
+        $jabatan = [];
+        foreach ($baris as $b) {
+            $th = (int) $b->tahun_pensiun;
+            $tahun[$th] = $th;
+            $kunci = $b->kel_jabatan_siasn_id ?: '-';
+            $j = &$jabatan[$kunci];
+            $j ??= ['nama' => $kel[$b->kel_jabatan_siasn_id] ?? 'Belum terpetakan di Dashboard', 'sel' => [], 'total' => 0, 'minimal' => false];
+            $sel = &$j['sel'][$th];
+            $sel ??= ['jumlah' => 0, 'minimal' => false];
+            if ($b->jumlah === null) {
+                $sel['minimal'] = $j['minimal'] = true;
+            } else {
+                $sel['jumlah'] += (int) $b->jumlah;
+                $j['total'] += (int) $b->jumlah;
+            }
+            unset($j, $sel);
+        }
+        uasort($jabatan, fn ($a, $b) => [$b['total'], $a['nama']] <=> [$a['total'], $b['nama']]);
+        ksort($tahun);
+
+        return ['ber_id' => true, 'disalin' => $disalin, 'jabatan' => array_values($jabatan), 'tahun' => array_values($tahun)];
+    }
+
     /** Waktu salinan terakhir per jenis (null bila belum pernah). */
     public function disalinPada(): array
     {
@@ -168,6 +210,7 @@ class RekapDashboardService
         return match ($kolom) {
             'terpetakan' => (bool) ($v ?? true),
             'disamarkan' => (bool) ($v ?? false),
+            'tahun_pensiun' => is_numeric($v) ? (int) $v : null,
             'jumlah' => is_numeric($v) ? max(0, (int) $v) : null,
             'tingkat_lulus' => is_numeric($v) ? (float) $v : null,
             'terakhir_dibina' => is_string($v) && preg_match('/^\d{4}-\d{2}-\d{2}/', $v) ? substr($v, 0, 10) : null,

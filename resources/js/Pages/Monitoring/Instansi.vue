@@ -82,6 +82,25 @@
         </div>
     </div>
 
+    <div v-if="pensiunDashboard && pensiunDashboard.ber_id && pensiunDashboard.jabatan.length" class="card mb-3">
+        <div class="card-header">Proyeksi pensiun JF dari Dashboard (agregat)</div>
+        <div class="card-body py-2 small">
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered mb-1">
+                    <thead><tr><th>Jabatan fungsional</th><th v-for="t in pensiunDashboard.tahun" :key="t" class="text-end">{{ t }}</th><th class="text-end">Jumlah</th></tr></thead>
+                    <tbody>
+                        <tr v-for="j in pensiunDashboard.jabatan" :key="j.nama">
+                            <td>{{ j.nama }}</td>
+                            <td v-for="t in pensiunDashboard.tahun" :key="t" class="text-end">{{ sel(j.sel[t]) }}</td>
+                            <td class="text-end fw-semibold">{{ sel({ jumlah: j.total, minimal: j.minimal }) }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="text-muted">Jumlah JF yang pensiun per tahun menurut Dashboard. "&lt;5" berarti disamarkan (kurang dari 5 orang), bukan nol; "&ge;" berarti minimal. Disalin {{ waktu(pensiunDashboard.disalin) }}.</div>
+        </div>
+    </div>
+
     <div v-if="rekapDashboard" class="card mb-3">
         <div class="card-header">Uji kompetensi dan pembinaan (dari Dashboard)</div>
         <div class="card-body py-2 small">
@@ -213,7 +232,7 @@ import MonitoringFilter from '../../Components/MonitoringFilter.vue';
 import { infoRiwayat } from '../../ai';
 import { num, pct, tanggal, waktu, barClass, COLORS } from '../../utils';
 
-const props = defineProps({ instansi: Object, filters: Object, jenisOptions: Array, summary: Object, units: Array, perJenis: Array, updatedAt: String, analisisAi: Object, kesiapan: Object, bolehAtur: Boolean, rekapDashboard: Object, bezettingDashboard: Object, batchTerakhir: Object, menunggu: { type: Array, default: () => [] } });
+const props = defineProps({ instansi: Object, filters: Object, jenisOptions: Array, summary: Object, units: Array, perJenis: Array, updatedAt: String, analisisAi: Object, kesiapan: Object, bolehAtur: Boolean, rekapDashboard: Object, bezettingDashboard: Object, pensiunDashboard: Object, batchTerakhir: Object, menunggu: { type: Array, default: () => [] } });
 
 // sel agregat Dashboard: disamarkan tampil "<5", sebagian disamarkan tampil "≥N"
 const sel = (c) => (!c ? '-' : c.minimal ? (c.jumlah > 0 ? `≥${num(c.jumlah)}` : '<5') : num(c.jumlah));

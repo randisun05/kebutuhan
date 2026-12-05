@@ -33,6 +33,8 @@ Kartu **Uji kompetensi dan pembinaan (dari Dashboard)** pada halaman per instans
 
 Kartu **Bezetting JF dari Dashboard (agregat)** menampilkan jumlah JF instansi itu per jabatan dan jenjang, disalin dari Dashboard setiap malam. Dashboard menyamarkan angka yang kurang dari 5 orang: sel itu tampil **<5** (bukan nol) dan total yang memuatnya tampil **≥N** (minimal). Hanya angka agregat; daftar pegawai dan perhitungan pensiun per orang tidak tersedia dari sumber ini.
 
+Kartu **Proyeksi pensiun JF dari Dashboard (agregat)** menampilkan jumlah JF instansi yang pensiun per tahun menurut Dashboard, dengan aturan penyamaran yang sama (**<5**, **≥N**).
+
 ![Monitoring per instansi](/img/panduan/monitoring.png)
 
 ## Kebutuhan sementara

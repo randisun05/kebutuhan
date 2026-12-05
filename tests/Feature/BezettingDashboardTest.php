@@ -49,4 +49,18 @@ class BezettingDashboardTest extends TestCase
         DB::table('bezetting_dashboard')->insert(['instansi_siasn_id' => 'X', 'jumlah' => 3, 'disalin_pada' => now()]);
         $this->actingAs($admin)->get("/monitoring/instansi/{$instansi->id}")->assertInertia(fn ($p) => $p->where('bezettingDashboard.ber_id', false));
     }
+
+    public function test_pensiun_agregat_disamarkan_bukan_nol(): void
+    {
+        ApiConnection::create(['key' => 'pusbin', 'base_url' => 'https://dsb.test', 'token' => 'pusbin_rahasia', 'timeout' => 5, 'is_active' => true]);
+        $r = fn (int $id, int $tahun, ?int $jumlah) => ['id' => $id, 'instansi_siasn_id' => 'INS-1', 'kel_jabatan_siasn_id' => 'KEL-1', 'jenjang_kode' => 'MU', 'tahun_pensiun' => $tahun, 'jumlah' => $jumlah, 'disamarkan' => $jumlah === null];
+        Http::fake(['dsb.test/*' => Http::response(['data' => [$r(1, 2027, 6), $r(2, 2028, null)], 'meta' => ['has_more' => false]])]);
+        $instansi = Instansi::create(['kode' => 'K', 'nama' => 'Instansi', 'jenis' => 'pusat', 'siasn_instansi_id' => 'INS-1']);
+
+        $this->artisan('integrasi:tarik-rekap', ['jenis' => ['pensiun']])->assertSuccessful();
+
+        $this->actingAs($this->user(Role::Admin))->get("/monitoring/instansi/{$instansi->id}")->assertInertia(fn ($p) => $p
+            ->where('pensiunDashboard.jabatan.0.total', 6)->where('pensiunDashboard.jabatan.0.minimal', true)
+            ->where('pensiunDashboard.jabatan.0.sel.2028.jumlah', 0)->where('pensiunDashboard.jabatan.0.sel.2028.minimal', true));
+    }
 }
