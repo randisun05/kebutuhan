@@ -10,6 +10,7 @@ use App\Models\IntegrasiOutbox;
 use App\Models\Pengaturan;
 use App\Models\ReferensiJenis;
 use App\Models\ReferensiPetaLokal;
+use App\Services\Dashboard\StatusIntegrasiService;
 use App\Services\Pusbin\Outbox;
 use App\Services\Pusbin\PusbinClient;
 use App\Services\Pusbin\Referensi;
@@ -32,6 +33,13 @@ use Inertia\Inertia;
  */
 class IntegrasiController extends Controller
 {
+    /** Status Integrasi: lampu dan daftar "Perlu tindakan" berbahasa biasa. Rincian teknis di lanjutan(). */
+    public function status(StatusIntegrasiService $status)
+    {
+        return Inertia::render('Integrasi/Status', $status->ringkas());
+    }
+
+    /** Lanjutan (admin teknis): koneksi, dataset, outbox, referensi, log. */
     public function index(Request $request)
     {
         $koneksi = ApiConnection::kunci('pusbin');

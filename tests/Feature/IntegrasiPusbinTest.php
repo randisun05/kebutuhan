@@ -301,7 +301,7 @@ class IntegrasiPusbinTest extends TestCase
         $this->getJson('/integrasi')->assertUnauthorized();
         $this->actingAs($biasa)->get('/integrasi', $inertia)->assertForbidden();
 
-        $res = $this->actingAs($admin)->get('/integrasi', $inertia)->assertOk();
+        $res = $this->actingAs($admin)->get('/integrasi/lanjutan', $inertia)->assertOk();
         $this->assertSame('Integrasi/Index', $res->json('component'));
         $this->assertTrue($res->json('props.koneksi.token_terisi'));
         $this->assertStringNotContainsString('pusbin_rahasia', $res->getContent());

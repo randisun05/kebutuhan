@@ -3,7 +3,8 @@
     <!-- Paket Integrasi DSB v2. Layout dipasang otomatis oleh resources/js/app.js. Bagian bertanda "KEB" adalah tambahan SIMONKEB. -->
     <div class="container-fluid mb-5 mt-4">
         <div class="mb-3">
-            <h1 class="h5 mb-1">Integrasi Dashboard (DSB)</h1>
+            <h1 class="h5 mb-1">Integrasi Dashboard (DSB) — Lanjutan</h1>
+            <Link href="/integrasi" class="small">&larr; Kembali ke Status Integrasi</Link>
             <p class="text-muted small mb-0">Data aplikasi ini dikirim ke Dashboard PUSBIN, dan referensi baku disalin dari sana. Semua pengaturan ada di sini, bukan di .env.</p>
         </div>
         <!-- pesan sukses/galat ditampilkan oleh layout aplikasi (FlashMessages) -->
@@ -75,7 +76,7 @@
 
         <!-- OUTBOX -->
         <div v-if="tab === 'outbox'" class="card border-0 shadow"><div class="card-body table-responsive">
-            <div class="mb-2"><select class="form-select form-select-sm w-auto d-inline" :value="filterStatus || ''" @change="router.get('/integrasi', { status: $event.target.value || undefined }, { preserveState: true, preserveScroll: true })">
+            <div class="mb-2"><select class="form-select form-select-sm w-auto d-inline" :value="filterStatus || ''" @change="router.get('/integrasi/lanjutan', { status: $event.target.value || undefined }, { preserveState: true, preserveScroll: true })">
                 <option value="">Semua status</option><option v-for="s in Object.keys(warna)" :key="s" :value="s">{{ s }}</option></select></div>
             <table class="table table-sm table-bordered align-middle small mb-0">
                 <thead class="table-dark"><tr><th>#</th><th>Dataset</th><th>Kunci</th><th class="text-end">Item</th><th>Status</th><th class="text-end">Diterima/ditolak</th><th>Percobaan</th><th>Galat</th><th></th></tr></thead>
@@ -138,12 +139,12 @@
 </template>
 
 <script>
-import { Head, router, useForm, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import SalinanBezetting from '../../Components/SalinanBezetting.vue';
 
 export default {
-    components: { Head, SalinanBezetting },
+    components: { Head, Link, SalinanBezetting },
     props: { koneksi: Object, datasets: Array, outbox: Array, referensi: Array, petaMenunggu: Array, log: Array, retensiHari: Number, filterStatus: String,
         jamTarik: String, tautan: { type: Object, default: () => ({}) }, sinkronJfLama: { type: Boolean, default: true }, salinanBezetting: { type: Array, default: () => [] } },
     setup(props) {

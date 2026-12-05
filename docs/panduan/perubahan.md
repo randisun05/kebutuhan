@@ -9,6 +9,10 @@ menu: []
 
 Halaman ini mencatat perubahan aplikasi. Membuka halaman ini menandai pembaruan sebagai sudah dibaca.
 
+## v1.15.0 — 2026-12-05
+
+- Menu **Integrasi** membuka **Status Integrasi** (lampu dan daftar "Perlu tindakan" berbahasa biasa). Pengaturan teknis (koneksi, dataset, outbox, referensi, log) pindah ke tombol **Lanjutan**.
+
 ## v1.14.0 — 2026-12-04
 
 - Administrator server dapat mengisi **ID Instansi SIASN** yang masih kosong dari referensi Dashboard dengan perintah `php artisan referensi:isi-id-instansi` (hanya yang namanya cocok pasti).

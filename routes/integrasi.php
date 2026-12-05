@@ -9,7 +9,9 @@ use Illuminate\Support\Facades\Route;
 | Tambahkan middleware audit aplikasi Anda bila ada.
 */
 Route::middleware(['web', 'auth', 'can:kelola-integrasi'])->prefix('integrasi')->name('integrasi.')->group(function () {
-    Route::get('/', [IntegrasiController::class, 'index'])->name('index');
+    // KEB: '/' = Status Integrasi (bahasa biasa); halaman teknis paket dipindah ke /integrasi/lanjutan
+    Route::get('/', [IntegrasiController::class, 'status'])->name('index');
+    Route::get('lanjutan', [IntegrasiController::class, 'index'])->name('lanjutan');
     Route::put('koneksi', [IntegrasiController::class, 'simpanKoneksi'])->name('koneksi');
     Route::post('koneksi/uji', [IntegrasiController::class, 'uji'])->name('uji');
     Route::post('dataset', [IntegrasiController::class, 'tambahDataset'])->name('dataset.store');

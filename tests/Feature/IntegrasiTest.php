@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\Role;
 use App\Models\ApiConnection;
 use App\Models\ApiRequestLog;
+use App\Models\IntegrasiOutbox;
 use App\Models\Pengaturan;
 use App\Models\User;
 use App\Support\JadwalIntegrasi;
@@ -29,9 +30,28 @@ class IntegrasiTest extends TestCase
         return $this->admin ??= $this->user(Role::Admin);
     }
 
+    public function test_status_integrasi_menampilkan_lampu_dan_tindakan_berbahasa_biasa(): void
+    {
+        $this->instansi(); // tanpa ID SIASN
+        $admin = $this->admin();
+
+        // belum tersambung = merah
+        $this->actingAs($admin)->get('/integrasi')->assertOk()->assertInertia(fn ($p) => $p->component('Integrasi/Status')->where('lampu', 'merah')
+            ->where('tindakan.0.teks', fn ($t) => str_contains($t, 'Belum tersambung')));
+
+        ApiConnection::create(['key' => 'pusbin', 'base_url' => 'https://dash.test', 'token' => 'pusbin_rahasia', 'timeout' => 5, 'is_active' => true]);
+        IntegrasiOutbox::create(['dataset' => 'x', 'idempotency_key' => 'k:0', 'payload' => [], 'jumlah_item' => 1, 'status' => 'ditolak']);
+        $res = $this->actingAs($admin)->get('/integrasi')->assertOk();
+        $teks = collect($res->viewData('page')['props']['tindakan'])->pluck('teks')->implode(' | ');
+        $this->assertStringContainsString('1 kiriman ditolak', $teks);
+        $this->assertStringContainsString('1 instansi belum punya ID SIASN', $teks);
+        $this->assertStringNotContainsString('pusbin_rahasia', $res->getContent());
+        $this->assertSame('merah', $res->viewData('page')['props']['lampu']);
+    }
+
     public function test_hanya_administrator_yang_dapat_membuka_menu_integrasi(): void
     {
-        $this->actingAs($this->admin())->get('/integrasi')->assertOk()->assertInertia(fn ($p) => $p->component('Integrasi/Index')->has('tautan')->has('jamTarik'));
+        $this->actingAs($this->admin())->get('/integrasi/lanjutan')->assertOk()->assertInertia(fn ($p) => $p->component('Integrasi/Index')->has('tautan')->has('jamTarik'));
         foreach ([Role::OperatorInstansi, Role::Pimpinan, Role::VerifikatorBkn] as $peran) {
             $u = $this->user($peran, $peran === Role::OperatorInstansi ? $this->instansi() : null);
             $this->actingAs($u)->get('/integrasi')->assertForbidden();
@@ -88,7 +108,7 @@ class IntegrasiTest extends TestCase
         $this->actingAs($this->admin())->put('/integrasi/jadwal', ['jam' => '25:00'])->assertSessionHasErrors('jam');
         $this->actingAs($this->admin())->put('/integrasi/jadwal', ['jam' => '05:45'])->assertSessionHasNoErrors();
         $this->assertSame('45 5 * * *', JadwalIntegrasi::cron('integrasi.tarik_bezetting_cron', '30 2 * * *'));
-        $this->actingAs($this->admin())->get('/integrasi')->assertInertia(fn ($p) => $p->where('jamTarik', '05:45'));
+        $this->actingAs($this->admin())->get('/integrasi/lanjutan')->assertInertia(fn ($p) => $p->where('jamTarik', '05:45'));
 
         // isi rusak jatuh ke bawaan
         Pengaturan::simpan('integrasi.tarik_bezetting_cron', 'bukan cron');
@@ -98,7 +118,7 @@ class IntegrasiTest extends TestCase
     public function test_saklar_sinkron_jf_lama_menghentikan_jf_sync_dan_impor_ujikom(): void
     {
         $this->assertTrue(SinkronJfLama::aktif(), 'bawaan aktif: perilaku lama tidak berubah');
-        $this->actingAs($this->admin())->get('/integrasi')->assertInertia(fn ($p) => $p->where('sinkronJfLama', true));
+        $this->actingAs($this->admin())->get('/integrasi/lanjutan')->assertInertia(fn ($p) => $p->where('sinkronJfLama', true));
 
         $this->actingAs($this->admin())->put('/integrasi/sinkron-jf-lama', ['aktif' => false])->assertSessionHasNoErrors();
         $this->assertFalse(SinkronJfLama::aktif());

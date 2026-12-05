@@ -9,6 +9,12 @@ menu: [/integrasi]
 
 SIMONKEB adalah bagian dari ekosistem aplikasi Dit. JF MASN. Pertukaran data antar-aplikasi berjalan lewat satu pusat, yaitu **Dashboard (PUSBIN)**: SIMONKEB menarik bezetting JF dan referensi baku dari Dashboard, dan mengirim datanya ke sana. Menu **Integrasi** hanya untuk administrator dan memiliki lima tab.
 
+## Status Integrasi (halaman awal)
+
+Menu **Integrasi** kini membuka **Status Integrasi**: satu **lampu** (hijau = baik, kuning = perlu diperhatikan, merah = ada masalah) dan daftar **Perlu tindakan** dalam bahasa biasa, misalnya "3 kiriman ditolak Dashboard", "2 instansi belum punya ID SIASN", atau "Belum tersambung ke Dashboard". Di bawahnya ada ringkasan sambungan, kiriman, referensi, dan rekap. Halaman ini hanya membaca data SIMONKEB dan tidak memanggil Dashboard.
+
+Semua pengaturan teknis di bawah ini ada pada tombol **Lanjutan** (alamat `/integrasi/lanjutan`), untuk administrator teknis.
+
 ## Koneksi
 
 1. Minta token ke administrator Dashboard. Token dibuat di menu **Manajemen API** Dashboard (satu token untuk SIMONKEB per lingkungan) dan hanya tampil sekali.
