@@ -1,7 +1,7 @@
 <template>
     <Head title="Data Pegawai" />
     <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
-        <div><div class="page-title">Data Pegawai Existing (Bezetting)</div><div class="page-subtitle">Setiap perubahan (tambah, mutasi, nonaktif) langsung tercermin di monitoring.</div></div>
+        <div><div class="page-title">Data Pegawai Existing (Bezetting)</div><Link href="/pegawai-jf" class="small"><i class="fa fa-external-link me-1"></i>Daftar pegawai JF MASN dari Dashboard</Link><div class="page-subtitle">Setiap perubahan (tambah, mutasi, nonaktif) langsung tercermin di monitoring.</div></div>
         <div class="d-flex gap-2">
             <Link href="/pegawai/import" class="btn btn-outline-success"><i class="fa fa-file-excel-o me-1"></i> Impor Excel</Link>
             <Link :href="'/pegawai/create' + (f.instansi_id ? '?instansi_id=' + f.instansi_id : '')" class="btn btn-primary"><i class="fa fa-plus-circle me-1"></i> Tambah</Link>

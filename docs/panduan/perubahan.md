@@ -11,6 +11,7 @@ Halaman ini mencatat perubahan aplikasi. Membuka halaman ini menandai pembaruan 
 
 ## v1.16.0 — 2026-12-06
 
+- Halaman **Daftar pegawai JF MASN** per instansi, diambil langsung dari Dashboard (tanpa salinan di SIMONKEB) dan tercatat di Log Audit.
 - Halaman **Monitoring** per instansi menampilkan **bezetting JF agregat dari Dashboard**; angka yang disamarkan tampil "<5" dan total ditandai minimal.
 - Instansi yang **dinonaktifkan** tidak lagi ikut angka Dashboard, Monitoring, Laporan, Histori, dan daftar data. Datanya tidak dihapus (arsip).
 - Administrator server dapat memuat **daftar instansi dari referensi Dashboard** dengan `php artisan referensi:impor-instansi` (ID Instansi SIASN terisi otomatis) dan menonaktifkan instansi contoh dengan opsi `--arsip=KODE`. Data instansi contoh tidak dihapus.

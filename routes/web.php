@@ -6,6 +6,7 @@ use App\Http\Controllers\AliasInstansiController;
 use App\Http\Controllers\AnalitikController;
 use App\Http\Controllers\AnjabAbkController;
 use App\Http\Controllers\AuditController;
+use App\Http\Controllers\DaftarPegawaiJfController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FormasiController;
 use App\Http\Controllers\HealthController;
@@ -129,6 +130,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/pegawai/import', [PegawaiController::class, 'importForm'])->name('pegawai.import.form');
         Route::post('/pegawai/import', [PegawaiController::class, 'import'])->name('pegawai.import');
         Route::get('/pegawai/template', [PegawaiController::class, 'template'])->name('pegawai.template');
+        Route::get('/pegawai-jf', DaftarPegawaiJfController::class)->middleware('throttle:30,1')->name('pegawai-jf');
         Route::post('/pegawai/ringkas-nip', [PegawaiController::class, 'ringkasNip'])->name('pegawai.ringkas-nip');
         Route::resource('pegawai', PegawaiController::class)->except('show');
 

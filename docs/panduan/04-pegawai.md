@@ -33,6 +33,10 @@ Di formulir tambah/ubah, ketik NIP 18 digit (atau tekan **Cari**). **Nama, jabat
 - Operator instansi hanya melihat data NIP yang menurut Dashboard berada di instansinya.
 - Pencarian dibatasi 10 kali per menit dan 100 kali per hari per pengguna. Bila Dashboard terganggu atau izin belum diberikan, isian manual tetap bisa dipakai.
 
+## Daftar pegawai JF MASN dari Dashboard
+
+Di halaman **Data Pegawai**, tautan **Daftar pegawai JF MASN dari Dashboard** membuka daftar pegawai JF satu instansi (NIP, nama, jabatan, jenjang, status) yang **diambil langsung dari Dashboard saat halaman dibuka**. Daftar ini tidak disimpan di SIMONKEB. Filter jabatan dan jenjang tersedia, dan daftar tampil per halaman kecil. Operator instansi hanya melihat instansinya sendiri; setiap pembukaan halaman tercatat di Log Audit (siapa dan instansi, tanpa isi daftar).
+
 ## Impor dari Excel
 
 Menu **Impor Excel** → pilih instansi → unggah berkas dengan kolom `nip, nama, kode_unit, kode_jabatan, status_kepegawaian, golongan, pendidikan, tanggal_lahir, tmt_jabatan`. NIP yang sudah ada diperbarui (mutasi tercatat di riwayat), NIP baru ditambahkan. Baris yang gagal ditampilkan beserta alasannya.
