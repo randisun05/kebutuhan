@@ -13,15 +13,15 @@ Tujuan: agar setiap fungsi punya satu rumah yang jelas dan tidak ada *shadow cod
 | `app/Services/Pusbin` | Klien dasar DSB, outbox, referensi baku | Paket Integrasi DSB v2 (sama di semua proyek Laravel). |
 | `app/Services/Siasn` | Klien SIASN dan sinkron pegawai umum | |
 | `app/Services/Ai` | `AsistenAi`, `GeminiClient` | Pintu tunggal AI. |
-| `app/Services/JfPembina`, `app/Console/Commands/Jf*` | Jalur JF lama | Akan dihentikan (KEB-05); jangan dikembangkan. |
+| `app/Console/Commands/Jf*` | `jf:impor-ref` (referensi instansi BKN) dan `jf:tarik-dashboard` | Jalur JF lama (`jf:sync`, `jf:impor-ujikom`, `app/Services/JfPembina`) sudah dihapus (KEB-05 final). |
 | `app/Services/Referensi` | `TautanReferensiService` | Pencocokan referensi lokal ke kode baku. |
-| `app/Models` | 43 model Eloquent | |
-| `app/Console/Commands` | 16 perintah artisan | Dijadwalkan di `routes/console.php`. |
+| `app/Models` | 40 model Eloquent | |
+| `app/Console/Commands` | 14 perintah artisan | Dijadwalkan di `routes/console.php`. |
 | `app/Jobs` | `KirimKePusbin`, `SinkronSiasn`, `SyncJfInstansiJob`, `SyncJfDetailChunkJob` | |
 | `app/Integrasi/Sumber` | `KebutuhanJf`, `RekomendasiJf` (kelas `SumberDataset`) | Penyusun payload kirim ke Dashboard. |
-| `app/Support` | `JadwalIntegrasi`, `Referensi`, `SalinanBezetting`, `SinkronJfLama` | Pembantu tanpa keadaan. |
+| `app/Support` | `JadwalIntegrasi`, `Referensi`, `SalinanBezetting` | Pembantu tanpa keadaan. |
 | `app/Imports`, `app/Exports` | Excel (maatwebsite) | |
-| `database/migrations` | 34 migrasi | Aturan migrasi di `.clauderules`. |
+| `database/migrations` | 35 migrasi | Aturan migrasi di `.clauderules`. |
 | `database/seeders` | `DatabaseSeeder` (demo, bukan produksi), `BknStarterSeeder` (aman produksi) | |
 | `resources/js/Pages` | 30 grup halaman Vue | Satu folder per menu. |
 | `resources/js/Components` | Komponen bersama (`PilihReferensi`, `SalinanBezetting`, dll.) | |
@@ -63,5 +63,5 @@ Tujuan: agar setiap fungsi punya satu rumah yang jelas dan tidak ada *shadow cod
 3. Rumus kebutuhan/existing hanya di `MonitoringService`. Halaman lain memanggilnya, tidak menghitung ulang. Perbandingan tingkat instansi dengan Dashboard (`BandingInstansiService`) tidak boleh dicampur ke hitungan per unit.
 4. Penyaringan instansi nonaktif lewat `Controller::scoped()` atau `i.is_active`; jangan menulis `where is_active` ad hoc di tempat baru tanpa alasan.
 5. Daftar jenis AI, aturan peringatan, dan peran adalah konstanta (`AsistenAi::JENIS`, `PeringatanService::ATURAN`, `Role`); panduan membaca konstanta itu lewat penanda dinamis, jangan menyalin manual.
-6. Kode mati: perintah/job/model JF lama (lihat §1) ditandai untuk dihapus oleh KEB-05, bukan diperbarui.
+6. Kode jalur JF lama sudah dihapus (KEB-05 final); jangan dihidupkan kembali.
 7. Setiap berkas baru wajib muncul di tabel §2 bila membuat modul baru; perbarui dokumen ini pada commit yang sama.

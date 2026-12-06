@@ -97,7 +97,7 @@ def baca_tembus():
     kotak(ax, 55, 18, 20, 8, "activity('akses-data')\nsiapa + instansi\n(tanpa NIP/nama/filter)", "hijau", fs=8)
     kotak(ax, 80, 18, 16, 8, "api_request_logs\npath tetap saja", "hijau", fs=8)
     panah(ax, (62, 36), (36, 26)); panah(ax, (55, 36), (62, 26), "audit", warna="#188038"); panah(ax, (72, 36), (86, 26), "log", warna="#188038")
-    ax.text(50, 7, "TIDAK ada tulis ke tabel pegawai/jf_asn, cache, atau berkas. Setiap buka halaman tercatat; isi tidak.", ha="center", fontsize=9, fontweight="bold", color="#c5221f")
+    ax.text(50, 7, "TIDAK ada tulis ke tabel pegawai, cache, atau berkas. Setiap buka halaman tercatat; isi tidak.", ha="center", fontsize=9, fontweight="bold", color="#c5221f")
     simpan(fig, "baca-tembus", "Gambar: Jalur baca-tembus daftar pegawai JF (tanpa salinan)")
 
 

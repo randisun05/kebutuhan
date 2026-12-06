@@ -37,7 +37,7 @@ Setiap fitur punya ID `F-xx`. Kolom **Input/Output** menyebut data masuk dan has
 
 ## 3. Fitur yang belum ada atau ditunda
 
-- **KEB-05** (hentikan jalur JF lama dan koneksi `ujikom`): belum, menunggu keputusan pengguna (`INTEGRASI.md` bagian B).
+- **KEB-05** (hentikan jalur JF lama dan koneksi `ujikom`): kode dihapus (7 Des 2026, keputusan pengguna); migrasi penghapusan tabel `jf_asn` menunggu aba-aba induk setelah layar `/pegawai-jf` terbukti bekerja dengan Dashboard sungguhan.
 - Peringatan/ABK/Usulan memakai existing per unit dari data lokal; angka tingkat instansi dari Dashboard hanya di F-21.
 - Pensiun per orang: tidak tersedia dari sumber Dashboard; kartu menyebutnya demikian.
 

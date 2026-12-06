@@ -95,7 +95,7 @@ Rute web lain (Inertia, sesi cookie + CSRF) bukan API publik. Rute `/integrasi/*
 
 ### C.2 API pembina BKN (jalur lama)
 
-**[FAKTA]** `app/Services/JfPembina/JfPembinaClient` memakai `JFPEMBINA_*` untuk menyinkronkan data JF; akan dihentikan (KEB-05). Kontrak: **[PERLU DILENGKAPI TIM]**.
+**[FAKTA]** Klien API pembina BKN (`JfPembinaClient`, `JFPEMBINA_*`) sudah dihapus (KEB-05 final); tidak ada lagi panggilan keluar ke API itu.
 
 ### C.3 Google Gemini
 

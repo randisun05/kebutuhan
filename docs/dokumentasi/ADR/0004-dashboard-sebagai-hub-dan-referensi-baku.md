@@ -26,4 +26,4 @@ Opsi 2 (`INTEGRASI.md` A3):
 
 - Satu titik kontrol keamanan, audit, dan batas laju di DSB.
 - KEB bergantung pada ketersediaan DSB untuk fitur integrasi; fitur inti (monitoring dari data lokal) tetap jalan tanpa DSB.
-- Jalur JF lama (API pembina, `ujikom`) melanggar prinsip ini dan akan dihentikan (KEB-05, belum dikerjakan).
+- Jalur JF lama (API pembina, `ujikom`) melanggar prinsip ini dan sudah dihapus dari kode (KEB-05 final; migrasi tabel menunggu aba-aba induk).

@@ -6,7 +6,11 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/) dan ve
 
 ## [Belum dirilis]
 
+### Removed
+- **KEB-05 final** (7 Des 2026): jalur JF lama dihapus: `jf:sync`, `jf:impor-ujikom`, `JfAsnSyncService`, `JfPembinaClient`, job sinkron, model `JfAsn*`, saklar "Sinkron JF lama" di Integrasi, konfigurasi `jfpembina`, koneksi basis data `ujikom`, dan variabel `.env` terkait. Migrasi `2026_12_07_000000_hapus_jf_asn_data_pribadi` menghapus tabel `jf_asn`, `jf_asn_sync_runs`, `jf_asn_sync_items` dan kolom hitungan sinkron `ref_instansi_bkn` (**belum dijalankan**; menunggu aba-aba induk).
+
 ### Added
+- Tes `TanpaDataPribadiJfTest`: tidak ada tabel/kolom NIP atau nama ASN di luar daftar dikenal.
 - Perbandingan kebutuhan instansi vs bezetting Dashboard tingkat instansi: kartu di Monitoring instansi dan Dashboard KEB, aturan Peringatan dini `jf_kurang_dashboard` (commit `49a156e`, tercakup di v1.16.0).
 
 ## [Dokumentasi 0.1.0] - 2026-12-06
@@ -140,5 +144,5 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/) dan ve
 
 ## Kategori yang belum dipakai
 
-- **Deprecated**: jalur JF lama (`JfPembinaClient`, `jf:sync`, `jf:impor-ujikom`, koneksi `ujikom`, tabel `jf_asn`) berstatus *akan dihentikan* (KEB-05, belum dijadwalkan).
+- **Deprecated**: jalur JF lama (`JfPembinaClient`, `jf:sync`, `jf:impor-ujikom`, koneksi `ujikom`, tabel `jf_asn`) berstatus *akan dihentikan*; dihapus pada KEB-05 final (lihat [Belum dirilis]).
 - **Removed**: belum ada penghapusan fitur yang tercatat selama 1.0.0 s.d. 1.16.0.

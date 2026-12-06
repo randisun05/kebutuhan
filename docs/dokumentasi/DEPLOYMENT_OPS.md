@@ -49,7 +49,6 @@ Sumber: `.env.example` dan `config/*.php`. Nilai nyata disimpan di `.env` di lua
 | Akses | `LOGIN_MANUAL`, `WAJIB_2FA_PERAN` | Login email-sandi dan peran yang wajib 2FA. |
 | SIASN | `SIASN_ENABLED`, `SIASN_MODE`, `SIASN_BASE_URL`, `SIASN_APIM_URL`, `SIASN_APIM_USERNAME`, `SIASN_APIM_PASSWORD`, `SIASN_SSO_URL`, `SIASN_SSO_CLIENT_ID`, `SIASN_SSO_USERNAME`, `SIASN_SSO_PASSWORD`, `SIASN_SSO_ACCESS_TOKEN`, `SIASN_SYNC_TERJADWAL`, `SIASN_REQUEST_TIMEOUT`, `SIASN_VERIFY_SSL`, `SIASN_ENDPOINT_*` | Kredensial dan mode API SIASN; sinkron terjadwal. |
 | SSO SIASN (OIDC) | `SIASN_SSO_LOGIN`, `SIASN_OIDC_URL`, `SIASN_OIDC_CLIENT_ID`, `SIASN_OIDC_CLIENT_SECRET`, `SIASN_OIDC_REDIRECT`, `SIASN_OIDC_SCOPES`, `SIASN_OIDC_NIP_CLAIM`, `SIASN_OIDC_SKIP_2FA` | Login SSO. |
-| JF lama (akan dihentikan) | `JFPEMBINA_ENABLED`, `JFPEMBINA_BASE_URL`, `JFPEMBINA_CLIENT_ID`, `JFPEMBINA_CLIENT_SECRET`, `JFPEMBINA_AUTH_TOKEN`, `JFPEMBINA_CONCURRENCY`, `JFPEMBINA_SYNC_TERJADWAL`, `UJIKOM_DB_HOST`, `UJIKOM_DB_PORT`, `UJIKOM_DB_DATABASE`, `UJIKOM_DB_USERNAME`, `UJIKOM_DB_PASSWORD`, `STARTER_IMPOR_UJIKOM` | Jalur JF lama (API pembina, koneksi basis data ujikom). Bawaan nonaktif; sasaran penghentian KEB-05. |
 | AI | `GEMINI_ENABLED`, `GEMINI_API_KEY_1`..`GEMINI_API_KEY_5` (atau `GEMINI_API_KEYS`), `GEMINI_MODEL`, `GEMINI_BASE_URL`, `GEMINI_TIMEOUT`, `GEMINI_JEDA_RATE_LIMIT`, `GEMINI_JEDA_KEY_DITOLAK` | Asisten AI. |
 | Ambang peringatan | `PERINGATAN_STAGNAN_BULAN`, `PERINGATAN_DATA_USANG_BULAN`, `PERINGATAN_GEMUK_PERSEN`, `PERINGATAN_KEKURANGAN_KRITIS_PERSEN`, `PERINGATAN_USULAN_TERTAHAN_HARI`, `PERINGATAN_USULAN_DIKEMBALIKAN_HARI`, `PERINGATAN_FORMASI_BULAN`, `PERINGATAN_PETA_SIASN_PEGAWAI`, `PERINGATAN_KUALITAS_DATA_PERSEN`, `PERINGATAN_ABK_UMUR_TAHUN`, `PERINGATAN_PENSIUN_BULAN` | Ambang aturan Peringatan dini. |
 | Modul rekomendasi/perbandingan | `PERBANDINGAN_AMBANG_BEDA`, `WAWASAN_AMBANG_SASARAN`, `WAWASAN_AMBANG_TERSUMBAT`, `WAWASAN_AMBANG_PEMOTONGAN` | Ambang tampilan perbandingan dan wawasan. |
@@ -65,7 +64,6 @@ Sumber: `.env.example` dan `config/*.php`. Nilai nyata disimpan di `.env` di lua
 | Tiap menit | detak scheduler (cache `scheduler:detak`) | - | Dibaca `/health`. |
 | Tiap menit | `integrasi:kirim` | - | Kirim outbox yang jatuh tempo ke Dashboard. |
 | 01.00 | `siasn:sync pegawai` | `SIASN_ENABLED` dan `SIASN_SYNC_TERJADWAL` | Sinkron pegawai umum dari SIASN. |
-| 01.30 (Minggu) | `jf:sync` | `JFPEMBINA_ENABLED`, `JFPEMBINA_SYNC_TERJADWAL`, saklar "Sinkron JF lama" | Jalur JF lama (akan dihentikan). |
 | 02.00 | `integrasi:sinkron-referensi --usulkan=KEB` | - | Salin referensi baku dan usulkan alias. |
 | 02.30 (dapat diubah di menu Integrasi) | `jf:tarik-dashboard` | koneksi Dashboard aktif dan sumber ber-adapter dashboard aktif | Bezetting fakta berversi. |
 | 03.15 | `integrasi:pangkas-log` | - | Pangkas log panggilan lama. |

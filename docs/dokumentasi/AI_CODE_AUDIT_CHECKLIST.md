@@ -55,7 +55,7 @@ Dipakai pengembang dan pengulas untuk setiap perubahan, terutama yang dibantu AI
 
 - [ ] Tidak ada metode, rute, prop Inertia, atau komponen Vue yang tidak dipakai (cari referensi sebelum menghapus/menambah).
 - [ ] Tidak ada blok kode yang disalin-tempel; gunakan layanan/komponen yang ada (mis. `PilihReferensi.vue`, `SalinanBezetting.vue`).
-- [ ] Jalur JF lama tidak diperluas; hanya dihapus lewat KEB-05.
+- [ ] Tidak ada tabel/kolom NIP atau nama ASN baru; jalur JF lama (`jf_asn`, `jf:sync`, koneksi `ujikom`) tidak dihidupkan kembali (`TanpaDataPribadiJfTest` harus lulus).
 - [ ] Tidak ada komentar `TODO`/kode yang dikomentari tanpa tiket; tidak ada berkas cadangan di repo (`*.bak-*` tidak di-commit).
 - [ ] `public/build` dibangun ulang (`npm run build`) bila `resources/js` berubah dan tidak diedit manual.
 

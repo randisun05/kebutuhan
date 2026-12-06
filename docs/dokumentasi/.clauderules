@@ -7,8 +7,8 @@
    atribut kepegawaian per orang yang berasal dari API Dashboard di database, log, cache persisten, file, atau
    hasil uji. Yang boleh disalin hanya angka agregat (bezetting_dashboard, pensiun_dashboard, rekap_*).
    Tampilan per orang hanya BACA-TEMBUS (rute /pegawai-jf) dan hanya di memori satu permintaan.
-   - Jalur lama jf_asn (JfPembina, impor ujikom) adalah penyimpangan yang diketahui; jangan tambah pemakai baru,
-     jangan perluas. Penghentiannya = KEB-05 dan butuh keputusan pengguna.
+   - Jalur lama jf_asn (JfPembina, impor ujikom) sudah dihapus (KEB-05 final); jangan dihidupkan kembali dan jangan
+     membuat tabel/kolom NIP atau nama ASN baru (dijaga TanpaDataPribadiJfTest).
    - pegawais (input operator/impor Excel/SIASN umum) di luar aturan ini, tetapi data dari Dashboard tidak boleh masuk ke sana
      kecuali pengisian otomatis satu NIP oleh operator (RingkasNipService) dengan kolom terkunci.
 2. Sel yang disamarkan Dashboard (null, kurang dari 5) TIDAK PERNAH dijumlah sebagai 0. Simpan NULL, tampilkan "<5",
