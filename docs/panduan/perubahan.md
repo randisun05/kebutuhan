@@ -11,6 +11,7 @@ Halaman ini mencatat perubahan aplikasi. Membuka halaman ini menandai pembaruan 
 
 ## v1.16.0 — 2026-12-06
 
+- Monitoring dapat memakai **agregat Dashboard per unit** sebagai existing (`php artisan eksisting:sumber dashboard`); unit yang belum dipadankan tampil *belum ada data existing*, bukan 0.
 - Menu **Padanan Unit SIASN**: memasangkan unit kerja menurut Dashboard (agregat JF per unit, disalin malam hari) dengan unit kerja KEB; usulan dari kemiripan nama hanya saran dan perubahan tercatat di Log Audit.
 - Menu **Eksisting JF (dari Dashboard)** di sidebar menggantikan *Data Pegawai (Existing)* sebagai pintu utama eksisting JF; halaman pegawai lama tetap terbuka (*Pegawai lokal (lama)*) selama peralihan.
 - **Jalur JF lama dihapus**: sinkron API pembina BKN, salinan database ujikom, dan tabel pegawai JF lama (berisi NIP dan nama) tidak ada lagi, beserta saklarnya di menu Integrasi. Data JF kini hanya dari Dashboard (agregat, dan daftar yang dibaca tanpa disalin).

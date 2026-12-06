@@ -17,6 +17,7 @@
         </div>
     </MonitoringFilter>
 
+    <div v-if="summary.belum_ada_data_posisi" class="alert alert-warning small py-2">{{ summary.belum_ada_data_posisi }} posisi <b>belum ada data existing</b>: unitnya belum dipadankan ke unit Dashboard (menu Padanan Unit SIASN). Posisi itu tidak dihitung sebagai kosong dan tidak masuk angka kurang/lebih.</div>
     <div v-if="summary.posisi_sementara || summary.tanpa_abk" class="alert alert-light border small py-2">
         <i class="fa fa-info-circle me-1"></i>
         <span v-if="summary.posisi_sementara">{{ summary.posisi_sementara }} posisi memakai <b>kebutuhan sementara</b> karena belum memiliki ABK final. </span>

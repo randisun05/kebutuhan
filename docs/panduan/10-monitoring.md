@@ -39,6 +39,10 @@ Kartu **Proyeksi pensiun JF dari Dashboard (agregat)** menampilkan jumlah JF ins
 
 ![Monitoring per instansi](/img/panduan/monitoring.png)
 
+## Sumber angka existing
+
+Selama peralihan, existing per unit dapat berasal dari dua sumber: **lokal** (pegawai yang tercatat di SIMONKEB, bawaan) atau **Dashboard** (agregat JF per unit kerja, tanpa data per orang; dipilih administrator server dengan `php artisan eksisting:sumber dashboard`). Pada sumber Dashboard, unit kerja yang belum dipadankan di menu *Padanan Unit SIASN* tampil **belum ada data existing**, bukan nol: posisinya tidak dihitung kosong dan tidak masuk angka kurang/lebih. Pensiun per orang tidak tersedia dari sumber ini.
+
 ## Kebutuhan sementara
 
 Agar perhitungan tidak menunggu ABK selesai, administrator dan operator instansi dapat mengisi **kebutuhan sementara** di halaman rincian unit (klik nama unit):

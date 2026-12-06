@@ -14,6 +14,7 @@
                     <option value="lebih">Lebih / Gemuk</option>
                     <option value="sesuai">Sesuai</option>
                     <option value="tanpa_abk">Belum ada ABK</option>
+                    <option value="belum_ada_data">Belum ada data existing</option>
                 </select>
                 <input v-model="form.q" class="form-control form-control-sm w-auto" placeholder="Cari nama jabatan…">
                 <slot />

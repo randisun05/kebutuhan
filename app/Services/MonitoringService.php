@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\UsulanStatus;
+use App\Models\Pengaturan;
 use App\Models\UnitKerja;
 use App\Support\Referensi;
 use Illuminate\Database\Query\Builder;
@@ -49,10 +50,12 @@ class MonitoringService
                 ->when($tahunAbk, fn ($w) => $w->where('b.tahun', '<=', (int) $tahunAbk)))
             ->selectRaw('ks.instansi_id as instansi_id, ks.unit_kerja_id as unit_kerja_id, ks.jabatan_id as jabatan_id, ks.jumlah as k, 0 as e, 0 as p, 0 as f, 0 as a, 1 as sm');
 
-        $pegawai = DB::table('pegawais')
-            ->where('is_active', true)
-            ->groupBy('instansi_id', 'unit_kerja_id', 'jabatan_id')
-            ->selectRaw('instansi_id, unit_kerja_id, jabatan_id, 0 as k, COUNT(*) as e, SUM(CASE WHEN tmt_pensiun IS NOT NULL AND tmt_pensiun <= ? THEN 1 ELSE 0 END) as p, 0 as f, 0 as a, 0 as sm', [$horizon]);
+        $pegawai = $this->eksistingDariDashboard()
+            ? $this->eksistingAgregatDashboard()
+            : DB::table('pegawais')
+                ->where('is_active', true)
+                ->groupBy('instansi_id', 'unit_kerja_id', 'jabatan_id')
+                ->selectRaw('instansi_id, unit_kerja_id, jabatan_id, 0 as k, COUNT(*) as e, SUM(CASE WHEN tmt_pensiun IS NOT NULL AND tmt_pensiun <= ? THEN 1 ELSE 0 END) as p, 0 as f, 0 as a, 0 as sm', [$horizon]);
 
         $formasi = DB::table('usulan_details as d')
             ->join('usulans as u', 'u.id', '=', 'd.usulan_id')
@@ -74,7 +77,7 @@ class MonitoringService
             ->groupBy('x.instansi_id', 'x.unit_kerja_id', 'x.jabatan_id', 'j.jenis', 'j.nama')
             ->selectRaw('x.instansi_id, x.unit_kerja_id, x.jabatan_id, j.jenis, j.nama as jabatan_nama,
                 SUM(x.k) as kebutuhan, SUM(x.e) as existing, SUM(x.p) as pensiun, SUM(x.f) as formasi,
-                CASE WHEN SUM(x.a) > 0 THEN \'abk\' WHEN SUM(x.sm) > 0 THEN \'sementara\' ELSE NULL END as sumber');
+                CASE WHEN SUM(x.a) > 0 THEN \'abk\' WHEN SUM(x.sm) > 0 THEN \'sementara\' ELSE NULL END as sumber, '.$this->eksistingAdaSql());
 
         if (! empty($filters['jenis'])) {
             $positions->where('j.jenis', $filters['jenis']);
@@ -88,12 +91,14 @@ class MonitoringService
 
         $query = DB::query()->fromSub($positions, 'p');
 
+        // posisi yang eksistingnya belum diketahui (unit belum dipadankan ke agregat Dashboard) tidak masuk status hitungan
         match ($filters['status'] ?? null) {
-            'kurang' => $query->whereColumn('p.existing', '<', 'p.kebutuhan'),
-            'lebih' => $query->whereColumn('p.existing', '>', 'p.kebutuhan'),
-            'sesuai' => $query->whereColumn('p.existing', '=', 'p.kebutuhan'),
-            'kosong' => $query->where('p.existing', 0)->where('p.kebutuhan', '>', 0),
-            'tanpa_abk' => $query->where('p.kebutuhan', 0)->where('p.existing', '>', 0),
+            'kurang' => $query->where('p.eks_ada', 1)->whereColumn('p.existing', '<', 'p.kebutuhan'),
+            'lebih' => $query->where('p.eks_ada', 1)->whereColumn('p.existing', '>', 'p.kebutuhan'),
+            'sesuai' => $query->where('p.eks_ada', 1)->whereColumn('p.existing', '=', 'p.kebutuhan'),
+            'kosong' => $query->where('p.eks_ada', 1)->where('p.existing', 0)->where('p.kebutuhan', '>', 0),
+            'tanpa_abk' => $query->where('p.eks_ada', 1)->where('p.kebutuhan', 0)->where('p.existing', '>', 0),
+            'belum_ada_data' => $query->where('p.eks_ada', 0),
             default => null,
         };
 
@@ -117,19 +122,53 @@ class MonitoringService
     /** Ekspresi agregat yang dipakai di semua tingkat rekap. */
     private function aggregateSelect(): string
     {
+        // eks_ada = 0: eksisting belum diketahui (unit belum dipadankan); posisi itu tidak masuk angka kebutuhan/eksisting/kurang/lebih,
+        // hanya dihitung di belum_ada_data. Pada sumber lokal eks_ada selalu 1 sehingga angka tidak berubah.
         return 'COUNT(*) as jumlah_jabatan,
-            COALESCE(SUM(p.kebutuhan), 0) as kebutuhan,
-            COALESCE(SUM(p.existing), 0) as existing,
-            COALESCE(SUM(CASE WHEN p.kebutuhan > p.existing THEN p.kebutuhan - p.existing ELSE 0 END), 0) as kurang,
-            COALESCE(SUM(CASE WHEN p.existing > p.kebutuhan THEN p.existing - p.kebutuhan ELSE 0 END), 0) as lebih,
-            COALESCE(SUM(CASE WHEN p.kebutuhan > p.existing THEN 1 ELSE 0 END), 0) as jabatan_kurang,
-            COALESCE(SUM(CASE WHEN p.existing > p.kebutuhan THEN 1 ELSE 0 END), 0) as jabatan_lebih,
-            COALESCE(SUM(CASE WHEN p.existing = p.kebutuhan THEN 1 ELSE 0 END), 0) as jabatan_sesuai,
-            COALESCE(SUM(CASE WHEN p.existing = 0 AND p.kebutuhan > 0 THEN 1 ELSE 0 END), 0) as jabatan_kosong,
-            COALESCE(SUM(CASE WHEN p.kebutuhan = 0 AND p.existing > 0 THEN 1 ELSE 0 END), 0) as tanpa_abk,
+            COALESCE(SUM(p.kebutuhan * p.eks_ada), 0) as kebutuhan,
+            COALESCE(SUM(p.existing * p.eks_ada), 0) as existing,
+            COALESCE(SUM(CASE WHEN p.eks_ada = 1 AND p.kebutuhan > p.existing THEN p.kebutuhan - p.existing ELSE 0 END), 0) as kurang,
+            COALESCE(SUM(CASE WHEN p.eks_ada = 1 AND p.existing > p.kebutuhan THEN p.existing - p.kebutuhan ELSE 0 END), 0) as lebih,
+            COALESCE(SUM(CASE WHEN p.eks_ada = 1 AND p.kebutuhan > p.existing THEN 1 ELSE 0 END), 0) as jabatan_kurang,
+            COALESCE(SUM(CASE WHEN p.eks_ada = 1 AND p.existing > p.kebutuhan THEN 1 ELSE 0 END), 0) as jabatan_lebih,
+            COALESCE(SUM(CASE WHEN p.eks_ada = 1 AND p.existing = p.kebutuhan THEN 1 ELSE 0 END), 0) as jabatan_sesuai,
+            COALESCE(SUM(CASE WHEN p.eks_ada = 1 AND p.existing = 0 AND p.kebutuhan > 0 THEN 1 ELSE 0 END), 0) as jabatan_kosong,
+            COALESCE(SUM(CASE WHEN p.eks_ada = 1 AND p.kebutuhan = 0 AND p.existing > 0 THEN 1 ELSE 0 END), 0) as tanpa_abk,
             COALESCE(SUM(p.pensiun), 0) as pensiun,
             COALESCE(SUM(p.formasi), 0) as formasi,
-            COALESCE(SUM(CASE WHEN p.sumber = \'sementara\' THEN 1 ELSE 0 END), 0) as posisi_sementara';
+            COALESCE(SUM(CASE WHEN p.sumber = \'sementara\' THEN 1 ELSE 0 END), 0) as posisi_sementara,
+            COALESCE(SUM(CASE WHEN p.eks_ada = 0 THEN 1 ELSE 0 END), 0) as belum_ada_data_posisi';
+    }
+
+    /** Sumber angka existing per unit: 'lokal' (tabel pegawais, bawaan selama peralihan) atau 'dashboard' (agregat per unit + padanan unit). */
+    public function eksistingDariDashboard(): bool
+    {
+        return Pengaturan::nilai('eksisting.sumber', 'lokal') === 'dashboard';
+    }
+
+    /** Ekspresi SQL kolom eks_ada: pada sumber Dashboard, 1 hanya bila unit KEB sudah dipadankan ke unit SIASN. */
+    private function eksistingAdaSql(): string
+    {
+        return $this->eksistingDariDashboard()
+            ? '(CASE WHEN EXISTS (SELECT 1 FROM padanan_unit_siasn pd WHERE pd.unit_kerja_id = x.unit_kerja_id) THEN 1 ELSE 0 END) as eks_ada'
+            : '1 as eks_ada';
+    }
+
+    /**
+     * Existing per posisi dari agregat bezetting per unit Dashboard (tanpa pegawais). Unit KEB dicari lewat padanan_unit_siasn
+     * (instansi_siasn_id + unor_id), jabatan lewat jabatans.siasn_jabatan_id. Pensiun per orang tidak tersedia (0).
+     */
+    private function eksistingAgregatDashboard(): Builder
+    {
+        $agg = DB::table('bezetting_unit_dashboard as b')
+            ->join('padanan_unit_siasn as pd', fn ($j) => $j->whereRaw('LOWER(pd.instansi_siasn_id) = LOWER(b.instansi_siasn_id)')->on('pd.unor_id', '=', 'b.unor_id'))
+            ->join('unit_kerjas as uk', 'uk.id', '=', 'pd.unit_kerja_id')
+            ->join('jabatans as jb', 'jb.siasn_jabatan_id', '=', 'b.jabatan_siasn_id')
+            ->groupBy('uk.instansi_id', 'pd.unit_kerja_id', 'jb.id')
+            ->selectRaw('uk.instansi_id as instansi_id, pd.unit_kerja_id as unit_kerja_id, jb.id as jabatan_id, SUM(b.jumlah) as n');
+
+        return DB::query()->fromSub($agg, 'dq')
+            ->selectRaw('dq.instansi_id, dq.unit_kerja_id, dq.jabatan_id, 0 as k, dq.n as e, 0 as p, 0 as f, 0 as a, 0 as sm');
     }
 
     public function summary(array $filters = []): array
@@ -206,7 +245,7 @@ class MonitoringService
 
         $tree = UnitKerja::flatTree($instansiId);
         $metricKeys = ['jumlah_jabatan', 'kebutuhan', 'existing', 'kurang', 'lebih', 'jabatan_kurang', 'jabatan_lebih',
-            'jabatan_sesuai', 'jabatan_kosong', 'tanpa_abk', 'pensiun', 'formasi', 'posisi_sementara'];
+            'jabatan_sesuai', 'jabatan_kosong', 'tanpa_abk', 'pensiun', 'formasi', 'posisi_sementara', 'belum_ada_data_posisi'];
 
         $own = $tree->mapWithKeys(fn ($u) => [$u['id'] => $this->decorate($rows->has($u['id']) ? (array) $rows->get($u['id']) : [])]);
 
@@ -256,6 +295,7 @@ class MonitoringService
             'selisih' => $selisih,
             'jenis_label' => Referensi::JENIS_JABATAN[$row['jenis']] ?? $row['jenis'],
             'status' => match (true) {
+                ($row['eks_ada'] ?? 1) == 0 => 'belum_ada_data',
                 $kebutuhan === 0 && $existing > 0 => 'tanpa_abk',
                 $existing === 0 && $kebutuhan > 0 => 'kosong',
                 $selisih < 0 => 'kurang',
@@ -270,7 +310,7 @@ class MonitoringService
     private function decorate(array $agg): array
     {
         $keys = ['jumlah_jabatan', 'kebutuhan', 'existing', 'kurang', 'lebih', 'jabatan_kurang', 'jabatan_lebih',
-            'jabatan_sesuai', 'jabatan_kosong', 'tanpa_abk', 'pensiun', 'formasi', 'posisi_sementara'];
+            'jabatan_sesuai', 'jabatan_kosong', 'tanpa_abk', 'pensiun', 'formasi', 'posisi_sementara', 'belum_ada_data_posisi'];
 
         $data = [];
         foreach ($keys as $key) {
