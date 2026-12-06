@@ -23,6 +23,19 @@
         </div>
     </div>
 
+    <div v-if="bandingJf" class="card mb-3">
+        <div class="card-header"><i class="fa fa-balance-scale me-1"></i> Kebutuhan instansi vs bezetting Dashboard</div>
+        <div class="card-body py-2 small">
+            <div v-if="!bandingJf.instansi" class="text-muted">Belum ada instansi yang kebutuhannya (rekomendasi) dapat dibandingkan dengan Dashboard.</div>
+            <template v-else>
+                <span class="badge bg-danger me-1">{{ bandingJf.kurang }} instansi kurang</span>
+                <span class="badge bg-warning text-dark me-1">{{ bandingJf.belum_pasti }} belum pasti</span>
+                <span class="badge bg-secondary">{{ bandingJf.belum_ada_data }} belum ada data Dashboard</span>
+                <span class="text-muted ms-1">dari {{ bandingJf.instansi }} instansi. Tingkat instansi; sel disamarkan (&lt;5) tidak dihitung sebagai nol.</span>
+            </template>
+        </div>
+    </div>
+
     <div v-if="ekosistem" class="card mb-3">
         <div class="card-header"><i class="fa fa-link me-1"></i> Dari ekosistem (Dashboard PUSBIN)<span v-if="ekosistem.lingkup === 'instansi'"> · {{ ekosistem.nama }}</span></div>
         <div class="card-body py-2 small">
@@ -164,7 +177,7 @@ import { num, pct, tanggal, waktu, barClass, COLORS } from '../../utils';
 
 const props = defineProps({
     filters: Object, instansiOptions: Array, jenisOptions: Array, summary: Object,
-    perInstansi: Array, perJenis: Array, usulan: Array, penetapanTerbaru: Array, peringatanTerbaru: Array, updatedAt: String, ekosistem: Object,
+    perInstansi: Array, perJenis: Array, usulan: Array, penetapanTerbaru: Array, peringatanTerbaru: Array, updatedAt: String, ekosistem: Object, bandingJf: Object,
 });
 
 const LIVE = ['summary', 'perInstansi', 'perJenis', 'usulan', 'penetapanTerbaru', 'peringatanTerbaru', 'updatedAt', 'inbox', 'peringatan'];

@@ -11,6 +11,7 @@ Halaman ini mencatat perubahan aplikasi. Membuka halaman ini menandai pembaruan 
 
 ## v1.16.0 — 2026-12-06
 
+- **Kebutuhan vs bezetting Dashboard tingkat instansi** di Monitoring instansi, Dashboard KEB, dan aturan Peringatan dini baru *Bezetting JF Dashboard di bawah kebutuhan instansi*. Sel disamarkan tidak dihitung nol; instansi tanpa data tampil "belum ada data".
 - Halaman **Monitoring** per instansi menampilkan **proyeksi pensiun JF agregat** dari Dashboard.
 - Halaman **Daftar pegawai JF MASN** per instansi, diambil langsung dari Dashboard (tanpa salinan di SIMONKEB) dan tercatat di Log Audit.
 - Halaman **Monitoring** per instansi menampilkan **bezetting JF agregat dari Dashboard**; angka yang disamarkan tampil "<5" dan total ditandai minimal.

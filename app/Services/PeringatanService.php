@@ -8,6 +8,7 @@ use App\Models\Peringatan;
 use App\Models\User;
 use App\Models\Usulan;
 use App\Notifications\RingkasanPeringatan;
+use App\Services\Dashboard\BandingInstansiService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -32,6 +33,7 @@ class PeringatanService
         'siasn_gagal' => 'Sinkronisasi SIASN gagal',
         'peta_siasn' => 'Jabatan/unor SIASN belum dipetakan',
         'kualitas_data' => 'Kualitas data existing rendah',
+        'jf_kurang_dashboard' => 'Bezetting JF Dashboard di bawah kebutuhan instansi',
     ];
 
     public function __construct(private MonitoringService $monitoring, private HistoriService $histori) {}
@@ -53,7 +55,8 @@ class PeringatanService
             ->merge($this->formasiBelumTerisi($cfg))
             ->merge($this->siasnGagal())
             ->merge($this->petaSiasnBelum($cfg))
-            ->merge($this->kualitasDataRendah($cfg));
+            ->merge($this->kualitasDataRendah($cfg))
+            ->merge($this->jfKurangDashboard());
 
         $now = now();
         $baru = collect();
@@ -309,6 +312,20 @@ class PeringatanService
                 'data' => ['sisa' => (int) $r->sisa],
                 'url' => '/formasi?status=belum',
             ])->values();
+    }
+
+    /** Tingkat instansi: kebutuhan (rekomendasi) melampaui bezetting Dashboard yang PASTI (sel disamarkan tidak dihitung sebagai kekurangan). */
+    private function jfKurangDashboard(): Collection
+    {
+        return app(BandingInstansiService::class)->semua()->filter(fn ($r) => $r['ringkas']['kurang'] > 0)->map(fn ($r) => [
+            'kode' => 'jf_kurang_dashboard', 'tingkat' => 'sedang',
+            'instansi_id' => $r['instansi']->id, 'unit_kerja_id' => null, 'jabatan_id' => null,
+            'kunci' => "jf_kurang_dashboard:{$r['instansi']->id}",
+            'judul' => "{$r['ringkas']['kurang']} jabatan/jenjang JF {$r['instansi']->nama} di bawah kebutuhan",
+            'pesan' => "Menurut bezetting agregat Dashboard, kekurangan pasti minimal {$r['ringkas']['kekurangan']} orang pada {$r['ringkas']['kurang']} jabatan/jenjang (tingkat instansi). Sel disamarkan tidak dihitung.",
+            'data' => ['kurang' => $r['ringkas']['kurang'], 'kekurangan' => $r['ringkas']['kekurangan'], 'belum_pasti' => $r['ringkas']['belum_pasti']],
+            'url' => "/monitoring/instansi/{$r['instansi']->id}",
+        ])->values();
     }
 
     private function siasnGagal(): Collection

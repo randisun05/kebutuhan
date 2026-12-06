@@ -7,6 +7,7 @@ use App\Models\Instansi;
 use App\Models\Penetapan;
 use App\Models\Peringatan;
 use App\Models\Usulan;
+use App\Services\Dashboard\BandingInstansiService;
 use App\Services\Dashboard\RekapDashboardService;
 use App\Services\MonitoringService;
 use App\Support\Referensi;
@@ -50,6 +51,7 @@ class DashboardController extends Controller
                 ->limit(5)->get(['id', 'kode', 'tingkat', 'judul', 'pesan', 'url']),
             // kartu "dari ekosistem": agregat seluruh instansi, atau satu instansi bila dashboard difilter / pengguna operator instansi
             'ekosistem' => fn () => $this->ekosistem($filters['instansi_id'] ?? null),
+            'bandingJf' => fn () => app(BandingInstansiService::class)->ringkasan(isset($filters['instansi_id']) ? (int) $filters['instansi_id'] : null),
             'updatedAt' => fn () => now()->toIso8601String(),
         ]);
     }

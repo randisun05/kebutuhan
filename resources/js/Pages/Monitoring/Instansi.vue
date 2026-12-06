@@ -60,6 +60,38 @@
         </div>
     </div>
 
+    <div v-if="bandingJf" class="card mb-3">
+        <div class="card-header">Kebutuhan instansi vs bezetting Dashboard (tingkat instansi)</div>
+        <div class="card-body py-2 small">
+            <div v-if="bandingJf.status === 'tanpa_id'" class="text-muted">Instansi ini belum memiliki ID Instansi SIASN, sehingga tidak dapat dibandingkan dengan Dashboard.</div>
+            <div v-else-if="bandingJf.status === 'belum_ada_data'" class="text-muted">Belum ada data bezetting dari Dashboard untuk instansi ini.</div>
+            <div v-else-if="!bandingJf.baris.length" class="text-muted">Belum ada kebutuhan (rekomendasi) maupun bezetting JF untuk dibandingkan.</div>
+            <template v-else>
+                <div class="mb-2">
+                    <span class="badge bg-danger me-1">{{ bandingJf.ringkas.kurang }} kurang</span>
+                    <span class="badge bg-warning text-dark me-1">{{ bandingJf.ringkas.belum_pasti }} belum pasti</span>
+                    <span class="badge bg-success me-1">{{ bandingJf.ringkas.cukup + bandingJf.ringkas.lebih }} cukup/lebih</span>
+                    <span class="badge bg-secondary">{{ bandingJf.ringkas.tanpa_kebutuhan }} tanpa kebutuhan</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered mb-1">
+                        <thead><tr><th>Jabatan</th><th>Jenjang</th><th class="text-end">Kebutuhan</th><th class="text-end">Bezetting Dashboard</th><th class="text-end">Selisih</th><th>Status</th></tr></thead>
+                        <tbody>
+                            <tr v-for="(r, i) in bandingJf.baris" :key="i">
+                                <td>{{ r.jabatan }}</td><td>{{ r.jenjang }}</td>
+                                <td class="text-end">{{ r.kebutuhan === null ? '-' : num(r.kebutuhan) }}<div v-if="r.sumber" class="text-muted" style="font-size: .7rem">{{ r.sumber }}</div></td>
+                                <td class="text-end">{{ sel({ jumlah: r.bezetting, minimal: r.minimal }) }}</td>
+                                <td class="text-end">{{ r.selisih === null ? '-' : (r.selisih > 0 ? '+' : '') + num(r.selisih) }}</td>
+                                <td><span class="badge" :class="{ kurang: 'bg-danger', belum_pasti: 'bg-warning text-dark', cukup: 'bg-success', lebih: 'bg-info text-dark', tanpa_kebutuhan: 'bg-secondary' }[r.status]">{{ { kurang: 'kurang', belum_pasti: 'belum pasti', cukup: 'cukup', lebih: 'lebih', tanpa_kebutuhan: 'tanpa kebutuhan' }[r.status] }}</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </template>
+            <div class="text-muted">Perbandingan per instansi, bukan per unit kerja, dan terpisah dari hitungan per unit di bawah. "&lt;5" berarti disamarkan Dashboard (bukan nol); "&ge;" berarti minimal, sehingga status "belum pasti" muncul bila kebutuhan melebihi angka yang diketahui.</div>
+        </div>
+    </div>
+
     <div v-if="bezettingDashboard" class="card mb-3">
         <div class="card-header">Bezetting JF dari Dashboard (agregat)</div>
         <div class="card-body py-2 small">
@@ -232,7 +264,7 @@ import MonitoringFilter from '../../Components/MonitoringFilter.vue';
 import { infoRiwayat } from '../../ai';
 import { num, pct, tanggal, waktu, barClass, COLORS } from '../../utils';
 
-const props = defineProps({ instansi: Object, filters: Object, jenisOptions: Array, summary: Object, units: Array, perJenis: Array, updatedAt: String, analisisAi: Object, kesiapan: Object, bolehAtur: Boolean, rekapDashboard: Object, bezettingDashboard: Object, pensiunDashboard: Object, batchTerakhir: Object, menunggu: { type: Array, default: () => [] } });
+const props = defineProps({ instansi: Object, filters: Object, jenisOptions: Array, summary: Object, units: Array, perJenis: Array, updatedAt: String, analisisAi: Object, kesiapan: Object, bolehAtur: Boolean, rekapDashboard: Object, bezettingDashboard: Object, bandingJf: Object, pensiunDashboard: Object, batchTerakhir: Object, menunggu: { type: Array, default: () => [] } });
 
 // sel agregat Dashboard: disamarkan tampil "<5", sebagian disamarkan tampil "≥N"
 const sel = (c) => (!c ? '-' : c.minimal ? (c.jumlah > 0 ? `≥${num(c.jumlah)}` : '<5') : num(c.jumlah));
