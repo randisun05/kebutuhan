@@ -43,6 +43,8 @@ Schedule::command('integrasi:tarik-rekap')->dailyAt('03:45')->withoutOverlapping
 Schedule::command('integrasi:tarik-rekap bezetting')->dailyAt('03:50')->withoutOverlapping()->when(fn () => ApiConnections::aktif('pusbin'));
 
 Schedule::command('integrasi:tarik-rekap pensiun')->dailyAt('03:55')->withoutOverlapping()->when(fn () => ApiConnections::aktif('pusbin'));
+// Agregat bezetting JF per unit kerja SIASN (scope jf-agregat-unit); gagal sebagian mempertahankan salinan lama per instansi.
+Schedule::command('integrasi:tarik-unit')->dailyAt('04:05')->withoutOverlapping()->when(fn () => ApiConnections::aktif('pusbin'));
 
 // KEB-04: rekonsiliasi harian kiriman rekomendasi-jf dan kebutuhan-jf dengan catatan Dashboard
 Schedule::command('integrasi:rekonsiliasi')->dailyAt('05:00')->withoutOverlapping();
