@@ -8,3 +8,4 @@
   3. Kunci unit = `instansi_siasn_id + unor_id`, bukan nama (nama tidak unik per unor_id). Padanan ke `unit_kerjas` disimpan di `padanan_unit_siasn`, dibuat manual oleh admin/operator; kemiripan nama hanya usulan. Unit tanpa padanan tampil "belum dipadankan", bukan 0.
   4. Aturan data kosong: eksisting tanpa data Dashboard/padanan = "belum ada data", bukan 0.
 - **Konsekuensi:** eksisting per unit hanya mencakup JF (Dashboard tidak menyalurkan non-JF). Fitur per orang di KEB (redistribusi pegawai, tautan pegawai-formasi, proyeksi pensiun per orang, kualitas data pegawai) tidak punya pengganti agregat dan dilaporkan terpisah ke induk.
+- **Pembaruan 7 Des 2026:** sumber `lokal` dan saklar `eksisting:sumber` dihapus bersama tabel `pegawais` (ADR-0006); agregat Dashboard satu-satunya sumber.

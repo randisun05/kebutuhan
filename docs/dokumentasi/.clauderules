@@ -9,10 +9,10 @@
    Tampilan per orang hanya BACA-TEMBUS (rute /pegawai-jf) dan hanya di memori satu permintaan.
    - Jalur lama jf_asn (JfPembina, impor ujikom) sudah dihapus (KEB-05 final); jangan dihidupkan kembali dan jangan
      membuat tabel/kolom NIP atau nama ASN baru (dijaga TanpaDataPribadiJfTest).
-   - KEB TIDAK menyimpan pegawai (JF maupun non-JF, keputusan pengguna 7 Des 2026): tabel pegawais sedang dipensiunkan; jangan menambah
-     pemakai/penulis baru. Existing per unit = agregat Dashboard + padanan_unit_siasn (kunci instansi_siasn_id + unor_id, bukan nama; ADR-0005).
-   - pegawais (input operator/impor Excel/SIASN umum) di luar aturan ini, tetapi data dari Dashboard tidak boleh masuk ke sana
-     kecuali pengisian otomatis satu NIP oleh operator (RingkasNipService) dengan kolom terkunci.
+   - KEB TIDAK menyimpan pegawai (JF maupun non-JF, keputusan pengguna 7 Des 2026; ADR-0006): tabel pegawais dan sinkron SIASN per orang sudah dihapus; jangan dibuat lagi.
+     Existing per unit = agregat Dashboard + padanan_unit_siasn (kunci instansi_siasn_id + unor_id, bukan nama; ADR-0005).
+   - Fitur per orang (kualitas data, histori, proyeksi pensiun per orang, peringatan data_usang/pensiun_mendatang) dihapus; pensiun hanya dari pensiun_dashboard.
+     Bila perlu sinkron struktur unit dari SIASN, ambil lewat Dashboard, bukan langsung SIASN.
 2. Sel yang disamarkan Dashboard (null, kurang dari 5) TIDAK PERNAH dijumlah sebagai 0. Simpan NULL, tampilkan "<5",
    tandai total "minimal".
 3. Dashboard adalah hub. Jangan memanggil proyek lain (UJK, POR, KBB) langsung. Perubahan kontrak lintas aplikasi lewat induk;

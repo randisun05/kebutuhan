@@ -32,3 +32,4 @@ Opsi 2 (keputusan pengguna 6 Des 2026, "tidak perlu menyalin"):
 - Pengujian memakai `Http::fake` dengan data palsu; tes memeriksa NIP tidak muncul di log dan tabel pegawai tidak bertambah (`DaftarPegawaiJfTest`).
 
 - **Pembaruan 7 Des 2026:** pegawai non-JF "bukan bagian kita"; KEB tidak menyimpan pegawai sama sekali. Tabel `pegawais` dipensiunkan bertahap setelah dependennya pindah ke agregat Dashboard (ADR-0005); `users.nip` (akun login) tetap.
+- **Pembaruan 7 Des 2026 (final):** tabel `pegawais` dan sinkron SIASN per orang sudah dihapus (ADR-0006).

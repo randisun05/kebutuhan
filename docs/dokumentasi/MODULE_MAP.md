@@ -11,13 +11,12 @@ Tujuan: agar setiap fungsi punya satu rumah yang jelas dan tidak ada *shadow cod
 | `app/Services` | Logika bisnis | Rumah utama aturan bisnis. |
 | `app/Services/Dashboard` | Semua yang berbicara dengan Dashboard untuk data JF | Satu-satunya tempat data Dashboard diolah. |
 | `app/Services/Pusbin` | Klien dasar DSB, outbox, referensi baku | Paket Integrasi DSB v2 (sama di semua proyek Laravel). |
-| `app/Services/Siasn` | Klien SIASN dan sinkron pegawai umum | |
 | `app/Services/Ai` | `AsistenAi`, `GeminiClient` | Pintu tunggal AI. |
 | `app/Console/Commands/Jf*` | `jf:impor-ref` (referensi instansi BKN) dan `jf:tarik-dashboard` | Jalur JF lama (`jf:sync`, `jf:impor-ujikom`, `app/Services/JfPembina`) sudah dihapus (KEB-05 final). |
 | `app/Services/Referensi` | `TautanReferensiService` | Pencocokan referensi lokal ke kode baku. |
 | `app/Models` | 41 model Eloquent | |
 | `app/Console/Commands` | 14 perintah artisan | Dijadwalkan di `routes/console.php`. |
-| `app/Jobs` | `KirimKePusbin`, `SinkronSiasn`, `SyncJfInstansiJob`, `SyncJfDetailChunkJob` | |
+| `app/Jobs` | `KirimKePusbin`, `SyncJfInstansiJob`, `SyncJfDetailChunkJob` | |
 | `app/Integrasi/Sumber` | `KebutuhanJf`, `RekomendasiJf` (kelas `SumberDataset`) | Penyusun payload kirim ke Dashboard. |
 | `app/Support` | `JadwalIntegrasi`, `Referensi`, `SalinanBezetting` | Pembantu tanpa keadaan. |
 | `app/Imports`, `app/Exports` | Excel (maatwebsite) | |
@@ -34,13 +33,13 @@ Tujuan: agar setiap fungsi punya satu rumah yang jelas dan tidak ada *shadow cod
 
 | Modul | Berkas utama | Bergantung pada | Dipakai oleh |
 | --- | --- | --- | --- |
-| Monitoring kebutuhan vs existing | `MonitoringService`, `MonitoringController` | `Instansi`, `UnitKerja`, `Pegawai`, `KebutuhanSementara`, `AnjabAbk` | Dashboard, Peringatan, Laporan, AI |
+| Monitoring kebutuhan vs existing | `MonitoringService`, `MonitoringController` | `Instansi`, `UnitKerja`, `KebutuhanSementara`, `AnjabAbk` | Dashboard, Peringatan, Laporan, AI |
 | Kebutuhan sementara | `KebutuhanSementaraService` | model terkait | Monitoring, Usulan, Proyeksi |
 | ABK/Anjab | `AnjabAbkController`, `AsistenAi::draftAnjab` | `AnjabAbk` | Monitoring |
 | Usulan dan penetapan | `UsulanWorkflow`, `SaranUsulanService`, `UsulanController`, `PenetapanController` | `Usulan`, `UsulanDetail` | Peringatan, Formasi |
 | Proyeksi dan redistribusi | `ProyeksiService`, `RedistribusiService` | Monitoring | Perencanaan |
 | Peringatan dini | `PeringatanService` (aturan dalam `ATURAN`) | `MonitoringService`, `BandingInstansiService` | Dashboard, notifikasi |
-| Histori/snapshot | `SnapshotService`, `HistoriService` | Monitoring | Laporan |
+| Snapshot/tren | `SnapshotService` | Monitoring | Laporan |
 | Laporan | `LaporanService` | | Ekspor |
 | Rekomendasi JF MASN | `RekomendasiJfImportService`, `KebutuhanFaktaService`, `WawasanRekomendasiJfService` | `jf_jabatan_pokok`, `sumber_data`, `kebutuhan_fakta` | Perbandingan |
 | Perbandingan JF | `PerbandinganJfService` | `KebutuhanFakta`, `RekapDashboardService` | |
@@ -48,18 +47,17 @@ Tujuan: agar setiap fungsi punya satu rumah yang jelas dan tidak ada *shadow cod
 | Integrasi Dashboard: salinan agregat | `RekapDashboardService` (+ `IntegrasiTarikRekap`) | `ApiConnections` | Monitoring, Dashboard KEB |
 | Perbandingan tingkat instansi | `BandingInstansiService` | `bezetting_dashboard`, `kebutuhan_fakta`, `sumber_data` | Monitoring, Dashboard KEB, Peringatan |
 | Baca-tembus daftar pegawai | `DaftarJfService`, `DaftarPegawaiJfController` | `ApiConnections` | rute `/pegawai-jf` |
-| Ringkasan NIP | `RingkasNipService` | `ApiConnections` | `PegawaiController` |
 | Status integrasi | `StatusIntegrasiService` | tabel koneksi, outbox, `pengaturan` | `IntegrasiController` |
 | Referensi baku | `Pusbin/Referensi`, `SinkronReferensi`, `TautanReferensiService` | | Form Instansi/Jabatan |
 | Kirim ke Dashboard | `Outbox`, `PusbinClient`, `KirimKePusbin` | `SumberDataset` | `integrasi:kirim` |
-| SIASN | `SiasnClient`, `SiasnSyncService`, `SsoSiasnController` | | Pegawai, login |
+| SIASN | `SiasnSsoClient`, `SsoSiasnController` | | login |
 | AI | `AsistenAi`, `GeminiClient` | `AiRiwayat`, `MonitoringService` | `AiController` |
 | Panduan | `PanduanService`, `PanduanController` | `docs/panduan` | `PanduanTest` |
 
 ## 3. Aturan anti-*shadow code*
 
 1. Satu tanggung jawab, satu modul. Contoh: semua olahan data Dashboard ada di `app/Services/Dashboard`; controller tidak memanggil `Http::` sendiri.
-2. Panggilan HTTP keluar hanya lewat `ApiConnections::http()` (Dashboard) atau klien yang sudah ada (`SiasnClient`, `GeminiClient`). Jangan membuat klien HTTP baru di controller atau komponen Vue.
+2. Panggilan HTTP keluar hanya lewat `ApiConnections::http()` (Dashboard) atau klien yang sudah ada (`GeminiClient`). Jangan membuat klien HTTP baru di controller atau komponen Vue.
 3. Rumus kebutuhan/existing hanya di `MonitoringService`. Halaman lain memanggilnya, tidak menghitung ulang. Perbandingan tingkat instansi dengan Dashboard (`BandingInstansiService`) tidak boleh dicampur ke hitungan per unit.
 4. Penyaringan instansi nonaktif lewat `Controller::scoped()` atau `i.is_active`; jangan menulis `where is_active` ad hoc di tempat baru tanpa alasan.
 5. Daftar jenis AI, aturan peringatan, dan peran adalah konstanta (`AsistenAi::JENIS`, `PeringatanService::ATURAN`, `Role`); panduan membaca konstanta itu lewat penanda dinamis, jangan menyalin manual.

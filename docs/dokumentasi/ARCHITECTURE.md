@@ -19,7 +19,7 @@ Dokumen terkait yang sudah ada dan tidak digantikan oleh paket ini: `INTEGRASI.m
 | Penyedia | Fungsi | Komponen KEB |
 | --- | --- | --- |
 | Dashboard PUSBIN (DSB) | bezetting, pensiun, rekap ukom/pembinaan, referensi baku, ringkasan NIP, daftar pegawai JF (baca-tembus), penerima kiriman rekomendasi dan kebutuhan | `app/Services/Pusbin/*`, `app/Services/Dashboard/*` |
-| SIASN BKN (APIM, SSO, OIDC) | sinkron pegawai umum, login SSO | `app/Services/Siasn/*`, `SsoSiasnController` |
+| SIASN BKN (SSO, OIDC) | login SSO (tanpa sinkron data pegawai) | `SsoSiasnController`, `SiasnSsoClient` |
 | Google Gemini | Asisten AI (draf anjab, analisis, saran, justifikasi) | `app/Services/Ai/*` |
 
 **[FAKTA]** Jalur JF lama (API pembina BKN dan koneksi basis data `ujikom`, `jf:sync`, `jf:impor-ujikom`) telah dihapus dari kode (KEB-05 final). Migrasi penghapusan tabelnya menunggu aba-aba induk (lihat §8).
@@ -68,7 +68,7 @@ Dokumen terkait yang sudah ada dan tidak digantikan oleh paket ini: `INTEGRASI.m
 | Routing dan middleware | `routes/web.php`, `routes/integrasi.php`, `app/Http/Middleware` | Autentikasi, peran (`role:`), 2FA wajib, pembatasan pembina, batas laju (`throttle:`). |
 | Controller | `app/Http/Controllers` | Validasi, otorisasi instansi (`Controller::scoped()`, `authorizeInstansi()`), memanggil service, mengembalikan Inertia. |
 | Service | `app/Services` | Aturan bisnis: monitoring, peringatan, usulan, rekomendasi JF, integrasi Dashboard, AI. |
-| Klien eksternal | `app/Services/Pusbin`, `Dashboard`, `Siasn`, `Ai` | Semua panggilan HTTP keluar; mencatat log panggilan tanpa isi. |
+| Klien eksternal | `app/Services/Pusbin`, `Dashboard`, `Ai` | Semua panggilan HTTP keluar; mencatat log panggilan tanpa isi. |
 | Model dan data | `app/Models`, `database/migrations` | Eloquent, migrasi, seeder. |
 | Terjadwal dan antrean | `routes/console.php`, `app/Console/Commands`, `app/Jobs` | Tarikan malam, kirim outbox, snapshot, deteksi peringatan. |
 
@@ -126,7 +126,7 @@ Dokumen terkait yang sudah ada dan tidak digantikan oleh paket ini: `INTEGRASI.m
 
 ### 4.4 Existing per unit dari Dashboard (ADR-0005)
 
-**[FAKTA]** `MonitoringService` memilih sumber existing lewat pengaturan `eksisting.sumber` (`php artisan eksisting:sumber lokal|dashboard`; bawaan `lokal` sampai `pegawais` dipensiunkan). Pada `dashboard`: existing = `bezetting_unit_dashboard` x `padanan_unit_siasn` (instansi_siasn_id + unor_id) x `jabatans.siasn_jabatan_id`. Posisi pada unit yang belum dipadankan bertanda `eks_ada = 0`: status `belum_ada_data`, tidak masuk kebutuhan/existing/kurang/lebih. Aturan Peringatan dini `abk_kedaluwarsa` memakai posisi ini; aturan `data_usang`, `pensiun_mendatang`, `kualitas_data_rendah` (butuh data per orang) tidak dijalankan pada sumber `dashboard`.
+**[FAKTA]** `MonitoringService` selalu memakai agregat Dashboard untuk existing (saklar `eksisting:sumber` dan tabel `pegawais` sudah dihapus, ADR-0006): existing = `bezetting_unit_dashboard` x `padanan_unit_siasn` (instansi_siasn_id + unor_id) x `jabatans.siasn_jabatan_id`. Posisi pada unit yang belum dipadankan bertanda `eks_ada = 0`: status `belum_ada_data`, tidak masuk kebutuhan/existing/kurang/lebih. Aturan Peringatan dini `abk_kedaluwarsa` memakai posisi ini; aturan berbasis data per orang (`data_usang`, `pensiun_mendatang`, `kualitas_data_rendah`, dst.) sudah dihapus.
 
 ## 5. Autentikasi dan otorisasi
 
@@ -151,7 +151,7 @@ Dokumen terkait yang sudah ada dan tidak digantikan oleh paket ini: `INTEGRASI.m
 <!-- GAMBAR: erd -->
 ```text
  instansis 1--* unit_kerjas (hierarki parent_id)
- instansis 1--* pegawais *--1 jabatans ; pegawais *--1 unit_kerjas
+ instansis 1--* unit_kerjas 1--* anjab_abks *--1 jabatans
  instansis 1--* usulans 1--* usulan_details (unit_kerja_id, jabatan_id) ; usulans 1--1 penetapans
  instansis 1--* kebutuhan_sementara (unit_kerja_id, jabatan_id)
  instansis 1--* peringatans
@@ -176,5 +176,5 @@ Dokumen terkait yang sudah ada dan tidak digantikan oleh paket ini: `INTEGRASI.m
 ## 8. Keterbatasan dan penyimpangan yang diketahui
 
 - **[FAKTA]** Tabel `jf_asn` (jalur JF lama) menyimpan NIP dan nama ASN (20.843 baris pada basis data pengembangan lokal, diperiksa 6 Des 2026) dan bertentangan dengan ADR-0002. **Diselesaikan di kode:** pengguna memutuskan menghapusnya (7 Des 2026); kode jalur JF lama sudah dihapus (KEB-05 final); migrasi `2026_12_07_000000_hapus_jf_asn_data_pribadi` yang menghapus tabelnya **menunggu aba-aba induk** dan belum dijalankan di basis data lokal maupun produksi. Pemakainya hanya jalur lama itu sendiri, sehingga tidak ada fitur yang kehilangan fungsi. Cadangan basis data lokal dibuat sebelum penghapusan (tidak di-commit).
-- **[FAKTA]** Tabel `pegawais` memuat NIP dan nama dari input operator, impor Excel, dan sinkron SIASN pegawai umum. Ini di luar cakupan ADR-0002, yang hanya mengatur data yang berasal dari Dashboard. **[PERLU DILENGKAPI TIM]**: dasar hukum dan kebijakan retensi data pegawai umum.
+- **[FAKTA]** Tabel `pegawais`, `pegawai_riwayats`, dan tabel sinkron SIASN per orang sudah dihapus (7 Des 2026, ADR-0006). KEB tidak menyimpan NIP atau nama ASN kecuali `users.nip` (akun login).
 - **[PERLU DILENGKAPI TIM]**: lingkungan produksi (host, topologi jaringan, penyedia hosting), strategi HA, dan RTO/RPO. Repo hanya memuat panduan `docs/DEPLOY.md`.

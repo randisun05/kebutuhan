@@ -145,7 +145,7 @@ def erd():
         "unit_kerjas": (1, 0, "unit_kerjas\nid, instansi_id, parent_id\nnama, siasn_unor_id"),
         "jabatans": (2, 0, "jabatans\nid, kode, nama, jenis\njf_jabatan_pokok_id"),
         "kebutuhan_sementara": (3, 0, "kebutuhan_sementara\ninstansi_id (FK instansis)\nunit_kerja_id, jabatan_id, jumlah"),
-        "pegawais": (0, 1, "pegawais\ninstansi_id, unit_kerja_id\njabatan_id, nip, nama, kunci_dashboard"),
+        "bezetting_unit_dashboard": (0, 1, "bezetting_unit_dashboard\ninstansi_siasn_id, unor_id\njabatan_siasn_id, jumlah (agregat)"),
         "usulans": (1, 1, "usulans\nid, instansi_id, tahun\nstatus, jenis_asn"),
         "usulan_details": (2, 1, "usulan_details\nusulan_id, unit_kerja_id\njabatan_id, jumlah_*"),
         "peringatans": (3, 1, "peringatans\ninstansi_id (FK instansis)\nkode, kunci, status"),
@@ -172,7 +172,7 @@ def erd():
             p1 = (pos[atas][0] + W / 2, pos[atas][1]); p2 = (pos[bawah][0] + W / 2, pos[bawah][1] + H)
         panah(ax, p1, p2, teks, gaya="-", fs=7)
 
-    garis("instansis", "unit_kerjas", "1..*"); garis("instansis", "pegawais", "1..*"); garis("jabatans", "pegawais", "1..*")
+    garis("instansis", "unit_kerjas", "1..*"); garis("unit_kerjas", "bezetting_unit_dashboard", "1..*")
     garis("instansis", "usulans", "1..*"); garis("usulans", "usulan_details", "1..*"); garis("unit_kerjas", "usulan_details", "1..*")
     garis("instansi_alias", "rekomendasi_jf", "1..*"); garis("rekomendasi_jf", "kebutuhan_fakta", "1..*"); garis("kebutuhan_fakta", "sumber_data", "*..1")
     ax.annotate("", xy=(14, 15), xytext=(14, 24), arrowprops=dict(arrowstyle="-", ls="--", color="#188038", lw=1.4))
