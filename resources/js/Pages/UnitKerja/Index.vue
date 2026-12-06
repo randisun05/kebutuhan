@@ -37,14 +37,14 @@
     <div class="card">
         <div class="table-responsive">
             <table class="table table-hover mb-0">
-                <thead><tr><th class="col-unit">Unit Kerja</th><th>Kode</th><th>Eselon</th><th>Jabatan pimpinan</th><th>ID Unor SIASN</th><th class="num">Pegawai aktif</th><th>Status</th><th></th></tr></thead>
+                <thead><tr><th class="col-unit">Unit Kerja</th><th>Kode</th><th>Eselon</th><th>Jabatan pimpinan</th><th>ID Unor SIASN</th><th class="num">Existing (Dashboard)</th><th>Status</th><th></th></tr></thead>
                 <tbody>
                     <tr v-for="u in units" :key="u.id" :class="{ 'text-muted': !u.is_active }">
                         <td class="col-unit" :class="'unit-depth-' + Math.min(u.depth, 3)"><i class="fa fa-angle-right text-muted me-1" v-if="u.depth"></i>{{ u.nama }}</td>
                         <td class="small">{{ u.kode }}</td><td>{{ u.eselon || '-' }}</td>
                         <td class="small">{{ u.nama_jabatan_pimpinan || '-' }}</td>
                         <td class="small">{{ u.siasn_unor_id || '-' }}</td>
-                        <td class="num">{{ u.pegawai }}</td>
+                        <td class="num"><span v-if="u.pegawai === null" class="text-muted small" title="Unit belum dipadankan ke unit SIASN">belum ada data</span><template v-else>{{ u.pegawai }}</template></td>
                         <td><span class="badge" :class="u.is_active ? 'bg-success' : 'bg-secondary'">{{ u.is_active ? 'Aktif' : 'Nonaktif' }}</span></td>
                         <td class="text-nowrap">
                             <Link :href="`/monitoring/unit/${u.id}`" class="btn btn-sm btn-light" title="Monitoring"><i class="fa fa-bar-chart"></i></Link>

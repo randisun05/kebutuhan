@@ -3,7 +3,7 @@
     <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
         <div>
             <div class="page-title">Proyeksi Kebutuhan 5 Tahun</div>
-            <div class="page-subtitle">{{ instansi.nama }} · berbasis ABK final terbaru, pertumbuhan beban kerja, dan pegawai yang mencapai BUP. Rencana formasi = tambahan kekurangan per tahun.</div>
+            <div class="page-subtitle">{{ instansi.nama }} · berbasis ABK final terbaru dan pertumbuhan beban kerja; existing dari agregat Dashboard (pensiun per orang tidak dihitung di sini). Rencana formasi = tambahan kekurangan per tahun.</div>
         </div>
         <a :href="'/proyeksi/export?' + qs" class="btn btn-success btn-sm"><i class="fa fa-file-excel-o me-1"></i> Export Excel</a>
     </div>
@@ -33,8 +33,7 @@
                 <thead><tr><th></th><th v-for="t in hasil.tahun" :key="t" class="num">{{ t }}</th></tr></thead>
                 <tbody>
                     <tr><td>Kebutuhan (ABK)</td><td v-for="t in hasil.tahun" :key="t" class="num">{{ num(hasil.total[t].kebutuhan) }}</td></tr>
-                    <tr><td>Existing akhir tahun (setelah pensiun)</td><td v-for="t in hasil.tahun" :key="t" class="num">{{ num(hasil.total[t].existing) }}</td></tr>
-                    <tr><td>Pensiun kumulatif</td><td v-for="t in hasil.tahun" :key="t" class="num">{{ num(hasil.total[t].pensiun) }}</td></tr>
+                    <tr><td>Existing (agregat Dashboard)</td><td v-for="t in hasil.tahun" :key="t" class="num">{{ num(hasil.total[t].existing) }}</td></tr>
                     <tr><td>Kekurangan</td><td v-for="t in hasil.tahun" :key="t" class="num text-kurang">{{ num(hasil.total[t].kekurangan) }}</td></tr>
                     <tr><td>Kelebihan</td><td v-for="t in hasil.tahun" :key="t" class="num text-lebih">{{ num(hasil.total[t].kelebihan) }}</td></tr>
                     <tr class="table-primary fw-bold"><td>Rencana formasi</td><td v-for="t in hasil.tahun" :key="t" class="num">{{ num(hasil.total[t].rencana) }}</td></tr>
@@ -63,10 +62,10 @@
                             <Link v-if="r.anjab_id" :href="`/anjab/${r.anjab_id}`">{{ r.jabatan_nama }}</Link><span v-else>{{ r.jabatan_nama }}</span>
                             <div class="small text-muted"><template v-if="r.sumber === 'sementara'"><span class="badge bg-warning text-dark">sementara</span> belum ada ABK</template><template v-else>ABK {{ r.tahun_abk }}</template><span v-if="r.pertumbuhan"> · +{{ r.pertumbuhan }}%/th</span></div>
                         </td>
-                        <td class="num">{{ r.kebutuhan_saat_ini }} / {{ r.existing_saat_ini }}</td>
+                        <td class="num">{{ r.kebutuhan_saat_ini }} / <span v-if="r.belum_ada_data" class="badge bg-secondary" title="Unit belum dipadankan ke unit SIASN">belum ada data</span><template v-else>{{ r.existing_saat_ini }}</template></td>
                         <td class="num">{{ r.formasi_belum_terisi || '-' }}</td>
                         <template v-for="t in hasil.tahun" :key="t">
-                            <td class="num small" :class="{ 'text-kurang': r.tahun[t].kekurangan }">{{ r.tahun[t].kebutuhan }}/{{ r.tahun[t].existing }}</td>
+                            <td class="num small" :class="{ 'text-kurang': r.tahun[t].kekurangan }">{{ r.tahun[t].kebutuhan }}/{{ r.belum_ada_data ? '?' : r.tahun[t].existing }}</td>
                             <td class="num fw-semibold">{{ r.tahun[t].rencana || '' }}</td>
                         </template>
                         <td class="num fw-bold">{{ r.total_rencana }}</td>

@@ -14,12 +14,12 @@
     <div class="card">
         <div class="table-responsive">
             <table class="table table-hover mb-0">
-                <thead><tr><th>Kode</th><th>Nama</th><th>Jenis</th><th>Provinsi</th><th class="num">Unit</th><th class="num">Pegawai aktif</th><th>Status</th><th></th></tr></thead>
+                <thead><tr><th>Kode</th><th>Nama</th><th>Jenis</th><th>Provinsi</th><th class="num">Unit</th><th class="num">JF (Dashboard)</th><th>Status</th><th></th></tr></thead>
                 <tbody>
                     <tr v-for="d in datas.data" :key="d.id">
                         <td>{{ d.kode }}</td><td><Link :href="`/monitoring/instansi/${d.id}`">{{ d.nama }}</Link></td>
                         <td>{{ jenisOptions.find(j => j.value === d.jenis)?.label }}</td><td>{{ d.provinsi }}</td>
-                        <td class="num">{{ d.unit_kerjas_count }}</td><td class="num">{{ d.pegawais_count }}</td>
+                        <td class="num">{{ d.unit_kerjas_count }}</td><td class="num"><span v-if="d.jf_dashboard === null" class="text-muted small">belum ada data</span><template v-else>{{ d.jf_dashboard }}</template></td>
                         <td><span class="badge" :class="d.is_active ? 'bg-success' : 'bg-secondary'">{{ d.is_active ? 'Aktif' : 'Nonaktif' }}</span></td>
                         <td class="text-nowrap"><Link :href="`/unit-kerja?instansi_id=${d.id}`" class="btn btn-sm btn-light" title="Kelola organisasi"><i class="fa fa-sitemap"></i></Link>
                             <Link :href="`/instansi/${d.id}/edit`" class="btn btn-sm btn-light"><i class="fa fa-pencil"></i></Link>

@@ -28,7 +28,7 @@ Semua tindakan tercatat di **Riwayat** usulan beserta catatan dan pelakunya. Pih
 
 Rumus yang sama dipakai saat menarik rincian dan saat memeriksa usulan (operator, BKN, dan KemenPANRB melihat angka yang sama):
 
-> **saran** = kebutuhan − existing + pensiun 5 tahun − formasi yang sudah ditetapkan tetapi belum terisi − usulan lain yang sedang diproses *(− pegawai yang dapat dipindahkan dari unit gemuk, bila redistribusi dipilih)*
+> **saran** = kebutuhan − existing − formasi yang sudah ditetapkan tetapi belum terisi − usulan lain yang sedang diproses *(− pegawai yang dapat dipindahkan dari unit gemuk, bila redistribusi dipilih)*
 
 - **Kebutuhan** diambil dari ABK final yang berlaku untuk **tahun usulan** (ABK tahun itu atau sebelumnya). Bila posisi belum punya ABK final, dipakai **kebutuhan sementara** (ditandai *sem.*) — lihat [Monitoring](/panduan/10-monitoring).
 - Arahkan kursor ke angka saran untuk melihat rinciannya.

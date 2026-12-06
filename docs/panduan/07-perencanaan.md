@@ -12,7 +12,7 @@ menu: [/proyeksi, /redistribusi]
 Untuk setiap jabatan yang memiliki ABK final (atau **kebutuhan sementara** bila belum ada ABK final; kebutuhannya dianggap tetap tanpa pertumbuhan dan ditandai *sementara*):
 
 - **Kebutuhan tahun t** = beban kerja ABK × (1 + pertumbuhan %)^(t − tahun ABK) ÷ waktu kerja efektif.
-- **Existing akhir tahun t** = pegawai aktif sekarang − pegawai yang mencapai BUP sampai 31 Desember t.
+- **Existing akhir tahun t** = existing agregat Dashboard per unit (pensiun per orang tidak dihitung di SIMONKEB).
 - **Rencana formasi** = tambahan kekurangan dibanding tahun sebelumnya. Pada tahun pertama dikurangi **formasi yang sudah ditetapkan tetapi belum terisi**, supaya tidak diusulkan dua kali.
 
 Rekap per tahun juga menampilkan **estimasi tambahan belanja pegawai** bila estimasi biaya per jabatan diisi di referensi jabatan. Klik **Export Excel** untuk rincian lengkap.

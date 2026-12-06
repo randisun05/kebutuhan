@@ -36,8 +36,8 @@ class PerbandinganJfTest extends TestCase
         }
         $this->abk($unit, $j1, 20);
         $this->abk($unit, $j2, 10);
-        $this->pegawai($unit, $j1, 8);
-        $this->pegawai($unit, $j2, 9);
+        $this->eksisting($unit, $j1, 8);
+        $this->eksisting($unit, $j2, 9);
 
         // bezetting saat rekom 22, rekom BKN 55, penetapan Menpan 53
         $path = $this->buatExcel([$this->baris('Instansi Lokal', 'Analis SDM Aparatur', [

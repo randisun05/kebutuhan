@@ -20,12 +20,12 @@ class MonitoringServiceTest extends TestCase
         $pelaksana = $this->jabatan('PLK', 'pelaksana');
 
         $this->abk($anak, $analis, 3);          // butuh 3, ada 1 -> kurang 2
-        $this->pegawai($anak, $analis, 1);
+        $this->eksisting($anak, $analis, 1);
         $this->abk($induk, $pelaksana, 1);      // butuh 1, ada 3 -> lebih 2
-        $this->pegawai($induk, $pelaksana, 3);
+        $this->eksisting($induk, $pelaksana, 3);
         $this->abk($induk, $analis, 2);         // butuh 2, kosong
         $this->abk($anak, $pelaksana, 5, 'draft'); // draft tidak dihitung
-        $this->pegawai($anak, $pelaksana, 1);   // tanpa ABK final -> lebih 1
+        $this->eksisting($anak, $pelaksana, 1);   // tanpa ABK final -> lebih 1
 
         $summary = app(MonitoringService::class)->summary(['instansi_id' => $instansi->id]);
 
@@ -49,7 +49,9 @@ class MonitoringServiceTest extends TestCase
         $this->abk($induk, $jab, 1);
         $this->abk($anak, $jab, 2);
         $this->abk($cucu, $jab, 4);
-        $this->pegawai($cucu, $jab, 1);
+        $this->eksisting($induk, $jab, 0);
+        $this->eksisting($anak, $jab, 0);
+        $this->eksisting($cucu, $jab, 1);
 
         $units = app(MonitoringService::class)->byUnit($instansi->id)->keyBy('id');
 
@@ -60,19 +62,17 @@ class MonitoringServiceTest extends TestCase
         $this->assertSame(2, $units[$cucu->id]['depth']);
     }
 
-    public function test_proyeksi_pensiun_memakai_bup_jabatan(): void
+    public function test_unit_belum_dipadankan_belum_ada_data_bukan_nol(): void
     {
         $instansi = $this->instansi();
         $unit = $this->unit($instansi, 'U');
         $jab = $this->jabatan('J58', 'fungsional', 58);
-
         $this->abk($unit, $jab, 3);
-        $this->pegawai($unit, $jab, 1, now()->subYears(56)->toDateString()); // pensiun ~2 th lagi
-        $this->pegawai($unit, $jab, 1, now()->subYears(30)->toDateString());
 
         $summary = app(MonitoringService::class)->summary(['instansi_id' => $instansi->id]);
 
-        $this->assertSame(1, $summary['pensiun']);
+        $this->assertSame(1, $summary['belum_ada_data_posisi']);
+        $this->assertSame(0, $summary['kurang'], 'tanpa data existing, kekurangan tidak dihitung');
     }
 
     public function test_filter_status_kosong_dan_jenis_jabatan(): void
@@ -83,7 +83,7 @@ class MonitoringServiceTest extends TestCase
         $plk = $this->jabatan('PLK', 'pelaksana');
         $this->abk($unit, $jf, 2);
         $this->abk($unit, $plk, 1);
-        $this->pegawai($unit, $plk, 1);
+        $this->eksisting($unit, $plk, 1);
 
         $service = app(MonitoringService::class);
 

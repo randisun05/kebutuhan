@@ -44,7 +44,7 @@
                 <thead>
                     <tr>
                         <th>#</th><th v-if="filters.sub" class="col-unit">Unit Kerja</th><th class="col-jabatan">Jabatan</th><th>Jenis</th><th class="num">Kebutuhan</th><th class="num">Existing</th>
-                        <th class="num">Selisih</th><th class="num">Pensiun ≤5th</th><th class="num">Formasi ditetapkan</th><th>Pemenuhan</th><th>Kondisi</th><th v-if="bolehAtur"></th>
+                        <th class="num">Selisih</th><th class="num">Formasi ditetapkan</th><th>Pemenuhan</th><th>Kondisi</th><th v-if="bolehAtur"></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -60,7 +60,6 @@
                         </td>
                         <td class="num">{{ num(p.existing) }}</td>
                         <td class="num fw-semibold" :class="p.selisih < 0 ? 'text-kurang' : (p.selisih > 0 ? 'text-lebih' : '')">{{ p.selisih > 0 ? '+' : '' }}{{ num(p.selisih) }}</td>
-                        <td class="num">{{ num(p.pensiun) }}</td>
                         <td class="num">{{ num(p.formasi) }}</td>
                         <td class="small">{{ pct(p.persentase) }}</td>
                         <td><Kondisi :status="p.status" /></td>

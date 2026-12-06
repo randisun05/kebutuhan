@@ -12,12 +12,12 @@ class TanpaDataPribadiJfTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** Tabel yang sah memuat NIP: akun pengguna, data pegawai umum (SIASN), dan contoh pemetaan referensi. */
-    private const TABEL_NIP_DIKENAL = ['users', 'pegawais', 'siasn_jabatan_peta', 'siasn_unor_peta'];
+    /** Satu-satunya tabel yang sah memuat NIP: akun login pengguna (users.nip). */
+    private const TABEL_NIP_DIKENAL = ['users'];
 
-    public function test_tabel_jalur_jf_lama_tidak_ada(): void
+    public function test_tabel_jalur_jf_lama_dan_pegawai_tidak_ada(): void
     {
-        foreach (['jf_asn', 'jf_asn_sync_runs', 'jf_asn_sync_items'] as $t) {
+        foreach (['jf_asn', 'jf_asn_sync_runs', 'jf_asn_sync_items', 'pegawais', 'pegawai_riwayats', 'siasn_sync_logs', 'siasn_jabatan_peta', 'siasn_unor_peta'] as $t) {
             $this->assertFalse(Schema::hasTable($t), "tabel {$t} harus sudah dihapus");
         }
         $this->assertFalse(Schema::hasColumn('ref_instansi_bkn', 'jf_asn_total'));
@@ -42,7 +42,7 @@ class TanpaDataPribadiJfTest extends TestCase
 
     public function test_perintah_jalur_lama_tidak_terdaftar(): void
     {
-        foreach (['jf:sync', 'jf:impor-ujikom'] as $perintah) {
+        foreach (['jf:sync', 'jf:impor-ujikom', 'siasn:sync'] as $perintah) {
             $this->assertArrayNotHasKey($perintah, Artisan::all());
         }
         $this->assertNull(config('jfpembina'));

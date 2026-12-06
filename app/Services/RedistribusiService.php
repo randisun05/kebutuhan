@@ -17,6 +17,7 @@ class RedistribusiService
         $positions = $this->monitoring->positionsQuery(['instansi_id' => $instansiId] + $filters)
             ->join('unit_kerjas as uk', 'uk.id', '=', 'p.unit_kerja_id')
             ->where('p.kebutuhan', '>', 0)
+            ->where('p.eks_ada', 1) // unit tanpa data existing tidak diusulkan sebagai sumber/tujuan
             ->select('p.*', 'uk.nama as unit_nama')
             ->get()
             ->map(fn ($p) => $this->monitoring->decoratePosition((array) $p));

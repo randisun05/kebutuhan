@@ -26,8 +26,6 @@ class EksistingDashboardTest extends TestCase
         $jab->update(['siasn_jabatan_id' => 'J-ANL']);
         $this->abk($padan, $jab, 5);
         $this->abk($lepas, $jab, 4);
-        // pegawais lokal sengaja berbeda: tidak boleh terbaca pada sumber dashboard
-        $this->pegawai($padan, $jab, 9);
         DB::table('bezetting_unit_dashboard')->insert([
             ['instansi_siasn_id' => 'INS-X', 'unor_id' => 'U1', 'unor_nama' => 'Biro Padan', 'jabatan_siasn_id' => 'J-ANL', 'jenjang_kode' => 'AM', 'jumlah' => 2, 'disalin_pada' => now()],
             ['instansi_siasn_id' => 'INS-X', 'unor_id' => 'U1', 'unor_nama' => 'Biro Padan', 'jabatan_siasn_id' => 'J-ANL', 'jenjang_kode' => 'AP', 'jumlah' => 1, 'disalin_pada' => now()],
@@ -38,12 +36,11 @@ class EksistingDashboardTest extends TestCase
         return [$ins, $padan, $lepas];
     }
 
-    public function test_bawaan_lokal_tidak_berubah(): void
+    public function test_tanpa_tabel_pegawais_sumber_otomatis_dashboard(): void
     {
         [$ins] = $this->siapkan();
-        $s = app(MonitoringService::class)->summary(['instansi_id' => $ins->id]);
-        $this->assertSame(9, $s['existing']);
-        $this->assertSame(0, $s['belum_ada_data_posisi']);
+        $this->assertTrue(app(MonitoringService::class)->eksistingDariDashboard());
+        $this->assertSame(3, app(MonitoringService::class)->summary(['instansi_id' => $ins->id])['existing']);
     }
 
     public function test_sumber_dashboard_memakai_agregat_dan_unit_belum_dipadankan_belum_ada_data(): void
@@ -54,7 +51,7 @@ class EksistingDashboardTest extends TestCase
 
         $svc = app(MonitoringService::class);
         $s = $svc->summary(['instansi_id' => $ins->id]);
-        $this->assertSame(3, $s['existing'], 'jumlah per unit dari Dashboard, bukan pegawais lokal');
+        $this->assertSame(3, $s['existing'], 'jumlah per unit dari Dashboard');
         $this->assertSame(5, $s['kebutuhan'], 'posisi tanpa data tidak ikut kebutuhan yang dibandingkan');
         $this->assertSame(2, $s['kurang']);
         $this->assertSame(1, $s['belum_ada_data_posisi']);

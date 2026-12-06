@@ -52,6 +52,7 @@ class AbkManagementTest extends TestCase
         $baru->fill(['tahun' => 2027])->save();
         $baru->uraianTugas()->create(['uraian_tugas' => 'X', 'volume' => 75000 * 5 / 60, 'norma_waktu' => 60]);
         $baru->recalculate();
+        $this->eksisting($unit, $jab, 0);
 
         $monitoring = app(MonitoringService::class);
         $this->assertSame(5, $monitoring->summary(['instansi_id' => $instansi->id])['kebutuhan']);
@@ -105,7 +106,7 @@ class AbkManagementTest extends TestCase
         $this->assertSame('draft', $anjab->status);
     }
 
-    public function test_proyeksi_menghitung_pensiun_pertumbuhan_dan_rencana_formasi(): void
+    public function test_proyeksi_menghitung_pertumbuhan_dan_rencana_formasi_dari_existing_agregat(): void
     {
         $instansi = $this->instansi();
         $unit = $this->unit($instansi, 'U');
@@ -114,18 +115,17 @@ class AbkManagementTest extends TestCase
         $anjab->update(['tahun' => (int) now()->format('Y'), 'pertumbuhan_beban' => 0]);
 
         $mulai = (int) now()->format('Y') + 1;
-        // 3 pegawai: satu pensiun pada tahun ke-2 proyeksi
-        $this->pegawai($unit, $jab, 2, '1990-01-01');
-        $this->pegawai($unit, $jab, 1, ($mulai + 1 - 58).'-03-10');
+        // existing 3 menurut agregat Dashboard; pensiun per orang tidak dihitung di KEB
+        $this->eksisting($unit, $jab, 3);
 
         $hasil = app(ProyeksiService::class)->hitung($instansi->id, [], $mulai);
         $row = $hasil['rows'][0];
 
         $this->assertSame(1, $row['tahun'][$mulai]['rencana']);       // 4 - 3
-        $this->assertSame(1, $row['tahun'][$mulai + 1]['pensiun']);
-        $this->assertSame(1, $row['tahun'][$mulai + 1]['rencana']);   // tambahan karena pensiun
-        $this->assertSame(0, $row['tahun'][$mulai + 2]['rencana']);
-        $this->assertSame(2, $row['total_rencana']);
+        $this->assertSame(0, $row['tahun'][$mulai + 1]['pensiun']);
+        $this->assertSame(0, $row['tahun'][$mulai + 1]['rencana']);
+        $this->assertSame(1, $row['total_rencana']);
+        $this->assertFalse($row['belum_ada_data']);
 
         $anjab->update(['pertumbuhan_beban' => 10]);
         $hasil = app(ProyeksiService::class)->hitung($instansi->id, [], $mulai);
@@ -141,9 +141,9 @@ class AbkManagementTest extends TestCase
         $jab = $this->jabatan('JF');
         $lain = $this->jabatan('LAIN');
         $this->abk($a, $jab, 1);
-        $this->pegawai($a, $jab, 4);   // lebih 3
+        $this->eksisting($a, $jab, 4);   // lebih 3
         $this->abk($b, $jab, 3);
-        $this->pegawai($b, $jab, 1);   // kurang 2
+        $this->eksisting($b, $jab, 1);   // kurang 2
         $this->abk($b, $lain, 2);      // kurang 2, tanpa sumber
 
         $hasil = app(RedistribusiService::class)->saran($instansi->id);
@@ -160,7 +160,7 @@ class AbkManagementTest extends TestCase
         $unit = $this->unit($instansi, 'U');
         $jab = $this->jabatan('JF');
         $anjab = $this->abk($unit, $jab, 2);
-        $this->pegawai($unit, $jab, 1);
+        $this->eksisting($unit, $jab, 1);
         Excel::fake();
 
         foreach ([Role::Admin, Role::OperatorInstansi, Role::VerifikatorBkn] as $role) {

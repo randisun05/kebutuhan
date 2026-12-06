@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
-use App\Models\Pegawai;
 use App\Models\UnitKerja;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -63,40 +62,15 @@ class KeamananTest extends TestCase
     {
         $instansi = $this->instansi();
         $unit = $this->unit($instansi, 'U');
-        $jab = $this->jabatan('JF');
         $operator = $this->user(Role::OperatorInstansi, $instansi);
-        $this->pegawai($unit, $jab, 1);
-        $pegawai = Pegawai::first();
 
-        $this->actingAs($operator)->put("/pegawai/{$pegawai->id}", [
-            'instansi_id' => $instansi->id, 'unit_kerja_id' => $unit->id, 'jabatan_id' => $jab->id, 'nip' => $pegawai->nip,
-            'nama' => 'Nama Baru', 'status_kepegawaian' => 'pns', 'is_active' => true, 'keterangan_mutasi' => 'SK 1',
+        $this->actingAs($operator)->put("/unit-kerja/{$unit->id}", [
+            'instansi_id' => $instansi->id, 'nama' => 'Nama Baru', 'kode' => 'U', 'is_active' => true,
         ])->assertSessionHasNoErrors();
 
         $this->get('/audit')->assertForbidden();
         $this->actingAs($this->user(Role::Admin))->get('/audit?q=Nama%20Baru')->assertOk()
             ->assertInertia(fn ($page) => $page->where('datas.data.0.causer', $operator->name));
-    }
-
-    public function test_pegawai_riwayat_mutasi_tercatat_dengan_keterangan(): void
-    {
-        $instansi = $this->instansi();
-        $a = $this->unit($instansi, 'A');
-        $b = $this->unit($instansi, 'B');
-        $jab = $this->jabatan('JF');
-        $this->pegawai($a, $jab, 1);
-        $pegawai = Pegawai::first();
-
-        $this->actingAs($this->user(Role::OperatorInstansi, $instansi))->put("/pegawai/{$pegawai->id}", [
-            'instansi_id' => $instansi->id, 'unit_kerja_id' => $b->id, 'jabatan_id' => $jab->id, 'nip' => $pegawai->nip,
-            'nama' => $pegawai->nama, 'status_kepegawaian' => 'pns', 'is_active' => true, 'keterangan_mutasi' => 'SK Mutasi 12/2026',
-        ])->assertSessionHasNoErrors();
-
-        $riwayat = $pegawai->riwayats()->first();
-        $this->assertSame('mutasi_unit', $riwayat->jenis);
-        $this->assertSame($a->id, $riwayat->dari_unit_id);
-        $this->assertSame($b->id, $riwayat->ke_unit_id);
-        $this->assertSame('SK Mutasi 12/2026', $riwayat->keterangan);
     }
 
     public function test_impor_unit_kerja_membentuk_hierarki(): void

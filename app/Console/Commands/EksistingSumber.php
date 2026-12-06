@@ -9,7 +9,7 @@ class EksistingSumber extends Command
 {
     protected $signature = 'eksisting:sumber {nilai? : lokal atau dashboard (kosong = tampilkan saat ini)}';
 
-    protected $description = 'Pilih sumber angka existing per unit kerja: lokal (tabel pegawais) atau dashboard (agregat per unit + padanan unit)';
+    protected $description = 'Pilih sumber angka existing per unit kerja: lokal (hanya bila tabel lama masih ada) atau dashboard (agregat per unit + padanan unit)';
 
     public function handle(): int
     {

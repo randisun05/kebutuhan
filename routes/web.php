@@ -10,28 +10,24 @@ use App\Http\Controllers\DaftarPegawaiJfController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FormasiController;
 use App\Http\Controllers\HealthController;
-use App\Http\Controllers\HistoriController;
 use App\Http\Controllers\ImporProfilController;
 use App\Http\Controllers\InstansiController;
 use App\Http\Controllers\IntegrasiController;
 use App\Http\Controllers\JabatanController;
 use App\Http\Controllers\JfMasterController;
 use App\Http\Controllers\KebutuhanSementaraController;
-use App\Http\Controllers\KualitasDataController;
 use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\MonitoringController;
 use App\Http\Controllers\NotifikasiController;
 use App\Http\Controllers\PadananUnitController;
 use App\Http\Controllers\PanduanController;
 use App\Http\Controllers\PedomanController;
-use App\Http\Controllers\PegawaiController;
 use App\Http\Controllers\PenetapanController;
 use App\Http\Controllers\PerbandinganJfController;
 use App\Http\Controllers\PerencanaanController;
 use App\Http\Controllers\PeringatanController;
 use App\Http\Controllers\ReferensiCariController;
 use App\Http\Controllers\RekomendasiJfController;
-use App\Http\Controllers\SiasnController;
 use App\Http\Controllers\SsoSiasnController;
 use App\Http\Controllers\UnitKerjaController;
 use App\Http\Controllers\UserController;
@@ -63,10 +59,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/notifikasi/baca-semua', [NotifikasiController::class, 'readAll'])->name('notifikasi.read-all');
     Route::get('/notifikasi/{id}', [NotifikasiController::class, 'open'])->name('notifikasi.open');
 
-    // Dashboard data, histori existing, peringatan dini, dan laporan
+    // Dashboard data, peringatan dini, dan laporan
     Route::get('/analitik', AnalitikController::class)->name('analitik');
-    Route::get('/histori', [HistoriController::class, 'index'])->name('histori.index');
-    Route::get('/histori/export', [HistoriController::class, 'export'])->name('histori.export');
     Route::get('/peringatan', [PeringatanController::class, 'index'])->name('peringatan.index');
     Route::post('/peringatan/deteksi', [PeringatanController::class, 'deteksi'])->middleware('throttle:5,1')->name('peringatan.deteksi');
     Route::post('/peringatan/{peringatan}/tindak-lanjut', [PeringatanController::class, 'tindakLanjut'])->name('peringatan.tindak-lanjut');
@@ -126,16 +120,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/formasi', [FormasiController::class, 'index'])->name('formasi.index');
     Route::put('/formasi', [FormasiController::class, 'update'])->name('formasi.update');
 
-    // Data existing (bezetting), organisasi, dan integrasi SIASN: admin + operator instansi
+    // Existing dari Dashboard (baca-tembus), padanan unit, dan organisasi: admin + operator instansi
     Route::middleware('role:admin,operator_instansi')->group(function () {
-        Route::get('/pegawai/import', [PegawaiController::class, 'importForm'])->name('pegawai.import.form');
-        Route::post('/pegawai/import', [PegawaiController::class, 'import'])->name('pegawai.import');
-        Route::get('/pegawai/template', [PegawaiController::class, 'template'])->name('pegawai.template');
         Route::get('/padanan-unit', [PadananUnitController::class, 'index'])->name('padanan-unit');
         Route::put('/padanan-unit', [PadananUnitController::class, 'simpan'])->name('padanan-unit.simpan');
         Route::get('/pegawai-jf', DaftarPegawaiJfController::class)->middleware('throttle:30,1')->name('pegawai-jf');
-        Route::post('/pegawai/ringkas-nip', [PegawaiController::class, 'ringkasNip'])->name('pegawai.ringkas-nip');
-        Route::resource('pegawai', PegawaiController::class)->except('show');
 
         Route::get('/unit-kerja/template', [UnitKerjaController::class, 'template'])->name('unit-kerja.template');
         Route::post('/unit-kerja/import', [UnitKerjaController::class, 'import'])->name('unit-kerja.import');
@@ -149,14 +138,6 @@ Route::middleware('auth')->group(function () {
         Route::post('/kebutuhan-sementara/import', [KebutuhanSementaraController::class, 'import'])->name('kebutuhan-sementara.import');
         Route::get('/kebutuhan-sementara/template', [KebutuhanSementaraController::class, 'template'])->name('kebutuhan-sementara.template');
 
-        Route::get('/kualitas-data', [KualitasDataController::class, 'index'])->name('kualitas-data');
-        Route::get('/kualitas-data/export', [KualitasDataController::class, 'export'])->name('kualitas-data.export');
-
-        Route::get('/siasn', [SiasnController::class, 'index'])->name('siasn.index');
-        Route::post('/siasn/sync', [SiasnController::class, 'sync'])->middleware('throttle:10,1')->name('siasn.sync');
-        Route::post('/siasn/test', [SiasnController::class, 'test'])->name('siasn.test');
-        Route::put('/siasn/peta-unor/{petaUnor}', [SiasnController::class, 'petakanUnor'])->name('siasn.peta-unor');
-        Route::put('/siasn/peta-jabatan/{peta}', [SiasnController::class, 'petakanJabatan'])->name('siasn.peta-jabatan');
     });
 
     // Instansi pembina JF: administrator dan pengguna pembina (data dibatasi per pembina di controller)

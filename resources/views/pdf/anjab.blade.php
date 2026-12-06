@@ -49,7 +49,7 @@
         </tfoot>
     </table>
     <table class="info" style="margin-top:6px">
-        <tr><td style="width:30%">Pegawai existing</td><td>: {{ $anjab->existing }} (selisih {{ $anjab->selisih > 0 ? '+' : '' }}{{ $anjab->selisih }})</td></tr>
+        <tr><td style="width:30%">Existing (Dashboard)</td><td>: {{ $anjab->existing ?? 'belum ada data' }}@if ($anjab->selisih !== null) (selisih {{ $anjab->selisih > 0 ? '+' : '' }}{{ $anjab->selisih }})@endif</td></tr>
         <tr><td>Efektivitas jabatan (EJ)</td><td>: {{ $anjab->ej ?? '-' }} @if($anjab->pej) — PEJ {{ $anjab->pej['nilai'] }} ({{ $anjab->pej['label'] }}) @endif</td></tr>
     </table>
 

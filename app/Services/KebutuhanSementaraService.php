@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * Mengisi kebutuhan sementara (jalur manual) dari jumlah pegawai existing atau dari formasi yang sudah ditetapkan.
+ * Mengisi kebutuhan sementara (jalur manual) dari jumlah existing (agregat Dashboard) atau dari formasi yang sudah ditetapkan.
  * Hanya posisi yang belum punya ABK final dan belum punya kebutuhan sementara yang diisi,
  * sehingga isian yang sudah ada tidak tertimpa. Setiap pengisian massal tercatat sebagai batch yang dapat dibatalkan.
  */
@@ -139,13 +139,14 @@ class KebutuhanSementaraService
 
     private function posisiExisting(int $instansiId, ?array $unitIds)
     {
-        return DB::table('pegawais')
-            ->where('is_active', true)
-            ->where('instansi_id', $instansiId)
-            ->when($unitIds !== null, fn ($q) => $q->whereIn('unit_kerja_id', $unitIds))
-            ->groupBy('unit_kerja_id', 'jabatan_id')
-            ->selectRaw('unit_kerja_id, jabatan_id, COUNT(*) as jumlah')
-            ->get();
+        // existing dari agregat Dashboard lewat padanan unit; unit yang belum dipadankan tidak diisi (belum ada data, bukan 0)
+        $eks = app(MonitoringService::class)->existingAgregat($unitIds ?? [], $instansiId);
+
+        return collect($eks['jumlah'])->map(function ($n, $kunci) {
+            [$unit, $jabatan] = array_map('intval', explode('-', $kunci));
+
+            return (object) ['unit_kerja_id' => $unit, 'jabatan_id' => $jabatan, 'jumlah' => $n];
+        })->filter(fn ($r) => $r->jumlah > 0)->values();
     }
 
     /** Total jumlah ditetapkan per unit + jabatan dari seluruh usulan instansi yang berstatus ditetapkan. */

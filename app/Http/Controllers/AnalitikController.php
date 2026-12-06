@@ -4,15 +4,16 @@ namespace App\Http\Controllers;
 
 use App\Models\Peringatan;
 use App\Models\UnitKerja;
-use App\Services\HistoriService;
+use App\Services\Dashboard\RekapDashboardService;
 use App\Services\MonitoringService;
+use App\Services\SnapshotService;
 use App\Support\Referensi;
 use Illuminate\Support\Facades\DB;
 
-/** Dashboard data: tren, pergerakan, komposisi pegawai, pensiun, dan peta panas pemenuhan. */
+/** Dashboard data (agregat): tren, komposisi per jenis jabatan, pensiun menurut Dashboard, dan peta panas pemenuhan. */
 class AnalitikController extends Controller
 {
-    public function __invoke(MonitoringService $monitoring, HistoriService $histori)
+    public function __invoke(MonitoringService $monitoring, SnapshotService $snapshot)
     {
         $instansiId = $this->selectedInstansiId();
         if ($instansiId) {
@@ -24,9 +25,8 @@ class AnalitikController extends Controller
             'filters' => ['instansi_id' => $instansiId],
             'instansiOptions' => $this->instansiOptions(),
             'summary' => fn () => $monitoring->summary($filters),
-            'tren' => fn () => $histori->tren($filters, 12),
-            'pergerakan' => fn () => $histori->pergerakanBulanan($filters, 12),
-            'komposisi' => fn () => $this->komposisi($instansiId),
+            'tren' => fn () => $snapshot->tren($filters, 12),
+            'komposisi' => fn () => $this->komposisi($monitoring, $filters),
             'pensiunPerTahun' => fn () => $this->pensiunPerTahun($instansiId),
             'heatmap' => fn () => $this->heatmap($monitoring, $instansiId),
             'peringatanTingkat' => fn () => $this->scoped(Peringatan::query())->whereIn('status', ['aktif', 'ditindaklanjuti'])
@@ -36,56 +36,40 @@ class AnalitikController extends Controller
         ]);
     }
 
-    private function pegawai(?int $instansiId)
+    /** Jumlah existing per jenis jabatan (agregat Dashboard lewat padanan unit). */
+    private function komposisi(MonitoringService $monitoring, array $filters): array
     {
-        return DB::table('pegawais as p')->where('p.is_active', true)
-            ->when($instansiId, fn ($q) => $q->where('p.instansi_id', $instansiId))
-            ->when(request()->user()->isScopedToInstansi(), fn ($q) => $q->where('p.instansi_id', request()->user()->instansi_id));
-    }
-
-    private function komposisi(?int $instansiId): array
-    {
-        $jenis = $this->pegawai($instansiId)->join('jabatans as j', 'j.id', '=', 'p.jabatan_id')
-            ->groupBy('j.jenis')->selectRaw('j.jenis as k, COUNT(*) as n')->pluck('n', 'k');
-
-        $status = $this->pegawai($instansiId)->groupBy('p.status_kepegawaian')->selectRaw('p.status_kepegawaian as k, COUNT(*) as n')->pluck('n', 'k');
-
-        $golongan = $this->pegawai($instansiId)->groupBy('p.golongan')->selectRaw('p.golongan as k, COUNT(*) as n')->pluck('n', 'k')
-            ->groupBy(fn ($n, $k) => $k ? 'Gol. '.explode('/', $k)[0] : 'Tidak diketahui', true)->map->sum();
-
-        $pendidikan = $this->pegawai($instansiId)->groupBy('p.pendidikan')->selectRaw('p.pendidikan as k, COUNT(*) as n')->pluck('n', 'k');
-
-        $tahunIni = (int) now()->format('Y');
-        $usia = $this->pegawai($instansiId)->whereNotNull('p.tanggal_lahir')
-            ->groupByRaw('SUBSTR(p.tanggal_lahir, 1, 4)')->selectRaw('SUBSTR(p.tanggal_lahir, 1, 4) as th, COUNT(*) as n')->pluck('n', 'th')
-            ->groupBy(function ($n, $th) use ($tahunIni) {
-                $u = $tahunIni - (int) $th;
-
-                return match (true) {
-                    $u < 30 => '< 30', $u < 40 => '30–39', $u < 50 => '40–49', $u < 55 => '50–54', default => '≥ 55',
-                };
-            }, true)->map->sum();
-
-        $urutUsia = ['< 30', '30–39', '40–49', '50–54', '≥ 55'];
+        $perJenis = $monitoring->byJenisJabatan($filters)->keyBy('jenis');
 
         return [
-            'jenis' => collect(Referensi::JENIS_JABATAN)->map(fn ($l, $k) => ['label' => $l, 'jumlah' => (int) ($jenis[$k] ?? 0)])->values(),
-            'status' => collect(['pns' => 'PNS', 'pppk' => 'PPPK'])->map(fn ($l, $k) => ['label' => $l, 'jumlah' => (int) ($status[$k] ?? 0)])->values(),
-            'golongan' => $golongan->sortKeys()->map(fn ($n, $k) => ['label' => $k, 'jumlah' => (int) $n])->values(),
-            'pendidikan' => $pendidikan->sortDesc()->map(fn ($n, $k) => ['label' => $k ?: 'Tidak diketahui', 'jumlah' => (int) $n])->values(),
-            'usia' => collect($urutUsia)->map(fn ($k) => ['label' => $k, 'jumlah' => (int) ($usia[$k] ?? 0)]),
+            'jenis' => collect(Referensi::JENIS_JABATAN)->map(fn ($l, $k) => ['label' => $l, 'jumlah' => (int) ($perJenis[$k]['existing'] ?? 0)])->values(),
         ];
     }
 
+    /** Pensiun JF per tahun menurut Dashboard (agregat; sel disamarkan tidak dihitung, ditandai minimal). */
     private function pensiunPerTahun(?int $instansiId): array
     {
-        $mulai = (int) now()->format('Y');
-        $rows = $this->pegawai($instansiId)->whereNotNull('p.tmt_pensiun')
-            ->where('p.tmt_pensiun', '>=', now()->toDateString())
-            ->where('p.tmt_pensiun', '<=', ($mulai + 4).'-12-31')
-            ->groupByRaw('SUBSTR(p.tmt_pensiun, 1, 4)')->selectRaw('SUBSTR(p.tmt_pensiun, 1, 4) as th, COUNT(*) as n')->pluck('n', 'th');
+        $siasn = $instansiId ? DB::table('instansis')->where('id', $instansiId)->value('siasn_instansi_id') : null;
+        if ($instansiId) {
+            $d = app(RekapDashboardService::class)->pensiunUntukInstansi($siasn);
+            if (! $d || ! $d['ber_id']) {
+                return ['ada_data' => false, 'tahun' => []];
+            }
+            $tahun = [];
+            foreach ($d['jabatan'] as $j) {
+                foreach ($j['sel'] as $th => $sel) {
+                    $tahun[$th]['jumlah'] = ($tahun[$th]['jumlah'] ?? 0) + $sel['jumlah'];
+                    $tahun[$th]['minimal'] = ($tahun[$th]['minimal'] ?? false) || $sel['minimal'];
+                }
+            }
+            ksort($tahun);
 
-        return collect(range($mulai, $mulai + 4))->map(fn ($t) => ['tahun' => $t, 'jumlah' => (int) ($rows[(string) $t] ?? 0)])->all();
+            return ['ada_data' => true, 'tahun' => collect($tahun)->map(fn ($v, $th) => ['tahun' => (int) $th, 'jumlah' => $v['jumlah'], 'minimal' => $v['minimal']])->values()->all()];
+        }
+        $rows = DB::table('pensiun_dashboard')->groupBy('tahun_pensiun')
+            ->selectRaw('tahun_pensiun, SUM(jumlah) as n, SUM(CASE WHEN jumlah IS NULL THEN 1 ELSE 0 END) as samar')->orderBy('tahun_pensiun')->get();
+
+        return ['ada_data' => $rows->isNotEmpty(), 'tahun' => $rows->map(fn ($r) => ['tahun' => (int) $r->tahun_pensiun, 'jumlah' => (int) $r->n, 'minimal' => $r->samar > 0])->all()];
     }
 
     /**

@@ -41,7 +41,7 @@ Kartu **Proyeksi pensiun JF dari Dashboard (agregat)** menampilkan jumlah JF ins
 
 ## Sumber angka existing
 
-Selama peralihan, existing per unit dapat berasal dari dua sumber: **lokal** (pegawai yang tercatat di SIMONKEB, bawaan) atau **Dashboard** (agregat JF per unit kerja, tanpa data per orang; dipilih administrator server dengan `php artisan eksisting:sumber dashboard`). Pada sumber Dashboard, unit kerja yang belum dipadankan di menu *Padanan Unit SIASN* tampil **belum ada data existing**, bukan nol: posisinya tidak dihitung kosong dan tidak masuk angka kurang/lebih. Pensiun per orang tidak tersedia dari sumber ini.
+Existing per unit berasal dari agregat Dashboard (tanpa data per orang) dan padanan unit di menu *Padanan Unit SIASN*. Unit yang belum dipadankan tampil **belum ada data existing**, bukan nol: posisinya tidak dihitung kosong dan tidak masuk angka kurang/lebih.
 
 ## Kebutuhan sementara
 

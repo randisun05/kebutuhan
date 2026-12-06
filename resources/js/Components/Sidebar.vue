@@ -42,7 +42,6 @@ export default {
                     { label: 'Monitoring Kebutuhan', href: '/monitoring', icon: 'fa-bar-chart', roles: ALL },
                     { label: 'Dashboard Data', href: '/analitik', icon: 'fa-pie-chart', roles: ALL },
                     { label: 'Peringatan Dini', href: '/peringatan', icon: 'fa-exclamation-triangle', roles: ALL, badgeKey: 'peringatan' },
-                    { label: 'Histori Existing', href: '/histori', icon: 'fa-history', roles: ALL },
                     { label: 'Laporan', href: '/laporan', icon: 'fa-file-text', roles: ALL },
                 ] },
                 { label: 'Hulu: Organisasi & Data', items: [
@@ -50,9 +49,6 @@ export default {
                     { label: 'Peta Jabatan', href: '/peta-jabatan', icon: 'fa-th-list', roles: ALL },
                     { label: 'Eksisting JF (dari Dashboard)', href: '/pegawai-jf', icon: 'fa-users', roles: ['admin', 'operator_instansi'] },
                     { label: 'Padanan Unit SIASN', href: '/padanan-unit', icon: 'fa-link', roles: ['admin', 'operator_instansi'] },
-                    { label: 'Pegawai lokal (lama)', href: '/pegawai', icon: 'fa-archive', roles: ['admin', 'operator_instansi'] },
-                    { label: 'Kualitas Data', href: '/kualitas-data', icon: 'fa-check-square-o', roles: ['admin', 'operator_instansi'] },
-                    { label: 'Integrasi SIASN', href: '/siasn', icon: 'fa-exchange', roles: ['admin', 'operator_instansi'] },
                 ] },
                 { label: 'Hulu: ABK & Perencanaan', items: [
                     { label: 'Manajemen ABK', href: '/anjab', icon: 'fa-calculator', roles: ALL },

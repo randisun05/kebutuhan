@@ -6,10 +6,10 @@ use App\Enums\Role;
 use App\Models\ApiConnection;
 use App\Models\ApiRequestLog;
 use App\Models\Instansi;
-use App\Models\Pegawai;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Schema;
 use Spatie\Activitylog\Models\Activity;
 use Tests\Feature\Concerns\BuildsKebutuhanData;
 use Tests\TestCase;
@@ -42,7 +42,7 @@ class DaftarPegawaiJfTest extends TestCase
             ->where('hasil.status', 'ok')->where('hasil.data.0.nama', 'Nama Palsu')->where('hasil.berikut', 77));
 
         Http::assertSent(fn (HttpRequest $r) => $r['instansi_siasn_id'] === 'INS-A' && $r['jenjang_kode'] === 'MU' && (int) $r['limit'] <= 50);
-        $this->assertSame(0, Pegawai::count());
+        $this->assertFalse(Schema::hasTable('pegawais'), 'KEB tidak menyimpan pegawai');
         $this->assertStringNotContainsString(self::NIP, ApiRequestLog::all()->toJson());
         $audit = Activity::where('log_name', 'akses-data')->get();
         $this->assertCount(1, $audit);

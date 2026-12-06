@@ -88,8 +88,8 @@
                         <td class="num">{{ num(Math.round(d.total_beban_kerja / 60)) }}</td>
                         <td class="num">{{ d.kebutuhan_hitung }}</td>
                         <td class="num fw-semibold">{{ num(d.kebutuhan) }}</td>
-                        <td class="num">{{ num(d.existing) }}</td>
-                        <td class="num" :class="d.selisih < 0 ? 'text-kurang' : (d.selisih > 0 ? 'text-lebih' : '')">{{ d.selisih > 0 ? '+' : '' }}{{ d.selisih }}</td>
+                        <td class="num"><span v-if="d.existing === null" class="text-muted small">belum ada data</span><template v-else>{{ num(d.existing) }}</template></td>
+                        <td class="num" :class="d.selisih < 0 ? 'text-kurang' : (d.selisih > 0 ? 'text-lebih' : '')"><template v-if="d.selisih !== null">{{ d.selisih > 0 ? '+' : '' }}{{ d.selisih }}</template><template v-else>-</template></td>
                         <td class="small text-nowrap">{{ d.ej ?? '-' }} <span v-if="d.pej" class="badge bg-light text-dark border">{{ d.pej.nilai }} · {{ d.pej.label }}</span></td>
                         <td><span class="badge" :class="d.status === 'final' ? 'bg-success' : 'bg-secondary'">{{ d.status }}</span></td>
                         <td class="text-nowrap">

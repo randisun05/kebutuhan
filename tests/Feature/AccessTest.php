@@ -32,7 +32,7 @@ class AccessTest extends TestCase
         $unit = $this->unit($instansi, 'U');
         $jab = $this->jabatan('JF');
         $this->abk($unit, $jab, 2);
-        $this->pegawai($unit, $jab, 1);
+        $this->eksisting($unit, $jab, 1);
 
         foreach (Role::cases() as $role) {
             $user = $this->user($role, $role === Role::OperatorInstansi ? $instansi : null);
@@ -61,11 +61,9 @@ class AccessTest extends TestCase
 
         $this->actingAs($operator)->get('/instansi')->assertForbidden();
         $this->get('/users')->assertForbidden();
-        $this->get('/pegawai')->assertOk();
         $this->get('/monitoring')->assertRedirect("/monitoring/instansi/{$instansi->id}");
 
-        $this->actingAs($bkn)->get('/pegawai')->assertForbidden();
-        $this->get('/monitoring')->assertOk();
+        $this->actingAs($bkn)->get('/monitoring')->assertOk();
         $this->get('/monitoring/export')->assertOk();
     }
 

@@ -213,7 +213,7 @@ class AiTest extends TestCase
             ->where('analisisAi.riwayat.id', $r1['riwayat']['id']));
 
         // data berubah: hasil lama tetap dipakai tetapi ditandai usang
-        $this->pegawai($unit, $jabatan, 2);
+        $this->eksisting($unit, $jabatan, 2);
         $this->assertTrue($this->postJson("/ai/monitoring/{$instansi->id}")->json('riwayat.usang'));
         Http::assertSentCount(1);
 

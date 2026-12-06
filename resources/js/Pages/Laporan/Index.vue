@@ -28,9 +28,6 @@
                         <option v-for="j in jenisJabatanOptions" :key="j.value" :value="j.value">{{ j.label }}</option>
                     </select>
                     <input v-if="pakai('tahun')" v-model="f.tahun" type="number" class="form-control form-control-sm" style="width: 130px" :placeholder="f.jenis === 'pensiun' ? 'Dalam … tahun' : 'Tahun'" @change="go">
-                    <select v-if="f.jenis === 'tidak_bergerak'" v-model="f.bulan" class="form-select form-select-sm w-auto" @change="go">
-                        <option v-for="b in [3, 6, 12, 24]" :key="b" :value="b">{{ b }} bulan</option>
-                    </select>
                     <div class="ms-auto d-flex gap-2" v-if="hasil">
                         <a :href="'/laporan/unduh/xlsx?' + qs" class="btn btn-sm btn-success"><i class="fa fa-file-excel-o me-1"></i> Excel</a>
                         <a :href="'/laporan/unduh/pdf?' + qs" class="btn btn-sm btn-danger"><i class="fa fa-file-pdf-o me-1"></i> PDF</a>
@@ -73,13 +70,13 @@ import { num } from '../../utils';
 
 const props = defineProps({ jenisOptions: Object, filters: Object, instansiOptions: Array, unitOptions: Array, jenisJabatanOptions: Array, hasil: Object });
 const f = reactive({ jenis: props.filters.jenis || '', instansi_id: props.filters.instansi_id || '', unit_kerja_id: props.filters.unit_kerja_id || '',
-    jenis_jabatan: props.filters.jenis_jabatan || '', tahun: props.filters.tahun || '', bulan: props.filters.bulan || 6 });
+    jenis_jabatan: props.filters.jenis_jabatan || '', tahun: props.filters.tahun || '' });
 const clean = () => Object.fromEntries(Object.entries(f).filter(([, v]) => v !== '' && v !== null));
 const qs = computed(() => new URLSearchParams(clean()).toString());
 const go = () => router.get('/laporan', clean(), { preserveState: true, replace: true });
 const PAKAI = {
-    unit: ['rekap_jabatan', 'posisi_bermasalah', 'pensiun', 'tidak_bergerak', 'rekap_instansi'],
-    jenis: ['rekap_instansi', 'rekap_unit', 'rekap_jabatan', 'posisi_bermasalah', 'pensiun'],
+    unit: ['rekap_jabatan', 'posisi_bermasalah', 'rekap_instansi'],
+    jenis: ['rekap_instansi', 'rekap_unit', 'rekap_jabatan', 'posisi_bermasalah'],
     tahun: ['usulan_penetapan', 'pensiun', 'abk'],
 };
 const pakai = (k) => PAKAI[k].includes(f.jenis);

@@ -229,8 +229,8 @@ class AsistenAi
             .($peringatan->data ? '- Data: '.Str::limit(json_encode($peringatan->data, JSON_UNESCAPED_UNICODE), 800)."\n" : '')
             .'- Terdeteksi sejak: '.$peringatan->pertama_terdeteksi_at?->format('d-m-Y')."\n"
             ."\nBerikan dalam markdown: penyebab yang mungkin (maks. 3 butir), langkah tindak lanjut konkret untuk operator "
-            .'instansi (3–5 butir bernomor, sebut menu SIMONKEB bila relevan: Data Pegawai, Manajemen ABK, Usulan Kebutuhan, '
-            .'Redistribusi Pegawai, Pengisian Formasi, Integrasi SIASN), dan satu kalimat contoh catatan tindak lanjut. Maksimal 200 kata.';
+            .'instansi (3–5 butir bernomor, sebut menu SIMONKEB bila relevan: Eksisting JF, Manajemen ABK, Usulan Kebutuhan, '
+            .'Redistribusi, Pengisian Formasi, Padanan Unit SIASN), dan satu kalimat contoh catatan tindak lanjut. Maksimal 200 kata.';
 
         $r = $this->riwayat('saran_peringatan', "peringatan:{$peringatan->id}", $peringatan->instansi_id, $prompt, [], $baru);
 

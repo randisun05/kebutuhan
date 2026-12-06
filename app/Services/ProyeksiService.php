@@ -15,13 +15,16 @@ use Illuminate\Support\Facades\DB;
  * Untuk setiap posisi (unit × jabatan) dengan ABK final terbaru, atau kebutuhan sementara
  * (tanpa pertumbuhan) bila posisi belum memiliki ABK final:
  *  - kebutuhan tahun t  = beban kerja ABK × (1 + pertumbuhan%)^(t - tahun ABK) ÷ waktu kerja efektif
- *  - existing akhir t   = pegawai aktif saat ini − pegawai yang mencapai BUP s.d. 31 Desember t
+ *  - existing akhir t   = existing saat ini menurut agregat Dashboard per unit (pensiun per orang tidak dihitung di KEB;
+ *                         lihat proyeksi pensiun tingkat instansi dari Dashboard). Unit yang belum dipadankan = "belum ada data"
  *  - kekurangan t       = max(0, kebutuhan t − existing akhir t)
  *  - rencana formasi t  = tambahan kekurangan dibanding tahun sebelumnya (tahun pertama:
  *                         kekurangan dikurangi formasi yang sudah ditetapkan tetapi belum terisi)
  */
 class ProyeksiService
 {
+    public function __construct(private MonitoringService $monitoring) {}
+
     public function tahunRencana(?int $mulai = null): array
     {
         $mulai ??= (int) now()->format('Y') + 1;
@@ -68,11 +71,8 @@ class ProyeksiService
         $keys = fn ($q) => $q->whereIn('unit_kerja_id', $abks->pluck('unit_kerja_id')->unique())
             ->whereIn('jabatan_id', $abks->pluck('jabatan_id')->unique());
 
-        // existing & jumlah pensiun per tahun per posisi
-        $pegawai = $keys(DB::table('pegawais'))
-            ->where('is_active', true)
-            ->get(['unit_kerja_id', 'jabatan_id', 'tmt_pensiun'])
-            ->groupBy(fn ($p) => $p->unit_kerja_id.'-'.$p->jabatan_id);
+        // existing per posisi dari agregat Dashboard lewat padanan unit
+        $eks = $this->monitoring->existingAgregat($abks->pluck('unit_kerja_id')->unique()->all(), $instansiId);
 
         $formasi = $keys(DB::table('usulan_details as d')->join('usulans as u', 'u.id', '=', 'd.usulan_id'))
             ->where('u.status', UsulanStatus::Ditetapkan->value)
@@ -80,20 +80,20 @@ class ProyeksiService
             ->selectRaw('d.unit_kerja_id, d.jabatan_id, SUM(CASE WHEN COALESCE(d.jumlah_ditetapkan,0) > d.jumlah_terisi THEN COALESCE(d.jumlah_ditetapkan,0) - d.jumlah_terisi ELSE 0 END) as sisa')
             ->get()->mapWithKeys(fn ($r) => [$r->unit_kerja_id.'-'.$r->jabatan_id => (int) $r->sisa]);
 
-        $rows = $abks->map(function (AnjabAbk $abk) use ($tahun, $pegawai, $formasi) {
+        $rows = $abks->map(function (AnjabAbk $abk) use ($tahun, $eks, $formasi) {
             $key = $abk->unit_kerja_id.'-'.$abk->jabatan_id;
-            $list = $pegawai->get($key, collect());
-            $existing = $list->count();
+            $adaData = isset($eks['unit_ada'][$abk->unit_kerja_id]);
+            $existing = $adaData ? (int) ($eks['jumlah'][$key] ?? 0) : 0;
             $sisaFormasi = $formasi[$key] ?? 0;
 
             $perTahun = [];
             $gapSebelum = null;
             foreach ($tahun as $t) {
-                $batas = $t.'-12-31';
-                $pensiun = $list->filter(fn ($p) => $p->tmt_pensiun && $p->tmt_pensiun <= $batas)->count();
+                $pensiun = 0;
                 $kebutuhan = $abk->kebutuhanPadaTahun($t);
                 $existingAkhir = $existing - $pensiun;
-                $gap = max(0, $kebutuhan - $existingAkhir);
+                // tanpa data existing: kekurangan tidak dihitung (bukan dianggap 0 pegawai)
+                $gap = $adaData ? max(0, $kebutuhan - $existingAkhir) : 0;
                 $rencana = $gapSebelum === null ? max(0, $gap - $sisaFormasi) : max(0, $gap - $gapSebelum);
                 $gapSebelum = $gapSebelum === null ? max($gap, $sisaFormasi) : max($gap, $gapSebelum);
 
@@ -102,7 +102,7 @@ class ProyeksiService
                     'existing' => $existingAkhir,
                     'pensiun' => $pensiun,
                     'kekurangan' => $gap,
-                    'kelebihan' => max(0, $existingAkhir - $kebutuhan),
+                    'kelebihan' => $adaData ? max(0, $existingAkhir - $kebutuhan) : 0,
                     'rencana' => $rencana,
                 ];
             }
@@ -117,7 +117,8 @@ class ProyeksiService
                 'jenis' => $abk->jabatan?->jenis,
                 'tahun_abk' => $abk->tahun,
                 'pertumbuhan' => $abk->pertumbuhan_beban,
-                'existing_saat_ini' => $existing,
+                'existing_saat_ini' => $adaData ? $existing : null,
+                'belum_ada_data' => ! $adaData,
                 'kebutuhan_saat_ini' => $abk->kebutuhan,
                 'formasi_belum_terisi' => $sisaFormasi,
                 'biaya_per_orang' => (int) ($abk->jabatan?->estimasi_biaya_tahunan ?? 0),
@@ -133,7 +134,7 @@ class ProyeksiService
     {
         $total = $this->kosong($tahun);
 
-        foreach ($rows as $row) {
+        foreach ($rows->where('belum_ada_data', false) as $row) {
             foreach ($tahun as $t) {
                 foreach (['kebutuhan', 'existing', 'pensiun', 'kekurangan', 'kelebihan', 'rencana'] as $k) {
                     $total[$t][$k] += $row['tahun'][$t][$k];

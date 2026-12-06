@@ -93,7 +93,7 @@ class BknStarterSeeder extends Seeder
         // sumber pembanding: ABK dan pegawai dihitung langsung dari SIMONKEB; Dashboard ditarik berkala (nonaktif sampai dikonfigurasi)
         $pembanding = [
             ['abk_simonkeb', 'ABK SIMONKEB', 'kebutuhan', 'unit', 'abk', 4, true, 'ABK final terbaru per unit kerja, dijumlahkan per instansi; memerlukan kaitan jabatan ke JF MASN (form Jabatan).'],
-            ['pegawai_simonkeb', 'Pegawai aktif SIMONKEB', 'bezetting', 'unit', 'pegawai', 5, true, 'Pegawai aktif di SIMONKEB (kondisi kini), per jabatan yang dikaitkan ke JF MASN.'],
+            ['pegawai_simonkeb', 'Existing agregat per unit', 'bezetting', 'unit', 'pegawai', 5, true, 'Existing agregat Dashboard per unit (kondisi kini), per jabatan yang dikaitkan ke JF MASN.'],
             ['bezetting_dashboard', 'Bezetting API Dashboard', 'bezetting', 'instansi', 'dashboard', 6, false, 'Data JF dari API Dashboard (kondisi kini). Aktifkan setelah koneksi Dashboard diatur di menu Integrasi.'],
         ];
         foreach ($pembanding as [$kode, $nama, $jenis, $tingkat, $adapter, $urutan, $aktif, $ket]) {

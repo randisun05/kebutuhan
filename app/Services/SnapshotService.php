@@ -19,14 +19,15 @@ class SnapshotService
         $periode = ($tanggal ?? now())->copy()->startOfMonth()->toDateString();
         $filters = $instansiId ? ['instansi_id' => $instansiId] : [];
 
-        $rows = $this->monitoring->positionsQuery($filters)->get()->map(fn ($p) => [
+        // posisi yang existing-nya belum diketahui (unit belum dipadankan) tidak direkam sebagai 0
+        $rows = $this->monitoring->positionsQuery($filters)->where('p.eks_ada', 1)->get()->map(fn ($p) => [
             'periode' => $periode,
             'instansi_id' => $p->instansi_id,
             'unit_kerja_id' => $p->unit_kerja_id,
             'jabatan_id' => $p->jabatan_id,
             'kebutuhan' => (int) $p->kebutuhan,
             'existing' => (int) $p->existing,
-            'pensiun' => (int) $p->pensiun,
+            'pensiun' => 0,
             'formasi' => (int) $p->formasi,
             'diambil_at' => now(),
         ]);
@@ -42,73 +43,43 @@ class SnapshotService
         return $rows->count();
     }
 
-    /**
-     * Isi rekam jejak bulan-bulan sebelumnya (yang belum ada) dengan menelusuri mundur
-     * riwayat pegawai: existing akhir bulan = existing kini − yang masuk setelahnya + yang keluar setelahnya.
-     * Kebutuhan memakai ABK final saat ini (pendekatan).
-     */
-    public function rekonstruksi(int $bulan = 12, ?int $instansiId = null): int
+    /** Tren bulanan kebutuhan vs existing (agregat); bulan berjalan dihitung langsung (live). */
+    public function tren(array $filters, int $bulan = 12): array
     {
-        $sekarang = $this->monitoring->positionsQuery($instansiId ? ['instansi_id' => $instansiId] : [])->get()
-            ->keyBy(fn ($p) => $p->unit_kerja_id.'-'.$p->jabatan_id);
-        $unitInstansi = DB::table('unit_kerjas')->pluck('instansi_id', 'id');
+        $mulai = now()->startOfMonth()->subMonths($bulan - 1);
 
-        $events = DB::table('pegawai_riwayats')
-            ->where('created_at', '>=', now()->startOfMonth()->subMonths($bulan))
-            ->orderByDesc('created_at')
-            ->get(['jenis', 'dari_unit_id', 'dari_jabatan_id', 'ke_unit_id', 'ke_jabatan_id', 'created_at']);
+        $rows = DB::table('bezetting_snapshots')
+            ->where('periode', '>=', $mulai->toDateString())
+            ->where('periode', '<', now()->startOfMonth()->toDateString())
+            ->whereIn('instansi_id', DB::table('instansis')->where('is_active', true)->select('id'))
+            ->when($filters['instansi_id'] ?? null, fn ($q, $i) => $q->where('instansi_id', $i))
+            ->when($filters['unit_ids'] ?? null, fn ($q, $ids) => $q->whereIn('unit_kerja_id', $ids))
+            ->groupBy('periode')
+            ->selectRaw('periode, SUM(kebutuhan) as kebutuhan, SUM(existing) as existing,
+                SUM(CASE WHEN kebutuhan > existing THEN kebutuhan - existing ELSE 0 END) as kurang,
+                SUM(CASE WHEN existing > kebutuhan THEN existing - kebutuhan ELSE 0 END) as lebih')
+            ->get()
+            ->keyBy(fn ($r) => substr((string) $r->periode, 0, 7));
 
-        $existing = $sekarang->map(fn ($p) => (int) $p->existing)->all();
-        $total = 0;
+        $live = $this->monitoring->summary($filters);
+        $hasil = [];
 
         for ($i = 0; $i < $bulan; $i++) {
-            // kondisi pada akhir bulan (sekarang − i − 1)
-            $akhir = now()->startOfMonth()->subMonths($i);
-            $periode = $akhir->copy()->subMonth()->toDateString();
+            $p = $mulai->copy()->addMonths($i);
+            $key = $p->format('Y-m');
+            $row = $key === now()->format('Y-m') ? (object) $live : $rows->get($key);
 
-            foreach ($events as $e) {
-                if ($e->created_at < $akhir->toDateTimeString() || $e->created_at >= $akhir->copy()->addMonth()->toDateTimeString()) {
-                    continue;
-                }
-                $dari = $e->dari_unit_id ? $e->dari_unit_id.'-'.$e->dari_jabatan_id : null;
-                $ke = $e->ke_unit_id ? $e->ke_unit_id.'-'.$e->ke_jabatan_id : null;
-
-                // batalkan efek peristiwa untuk mundur satu bulan
-                if ($e->jenis === 'masuk' && $ke) {
-                    $existing[$ke] = ($existing[$ke] ?? 0) - 1;
-                } elseif ($e->jenis === 'keluar' && $dari) {
-                    $existing[$dari] = ($existing[$dari] ?? 0) + 1;
-                } elseif ($dari && $ke && $dari !== $ke) {
-                    $existing[$ke] = ($existing[$ke] ?? 0) - 1;
-                    $existing[$dari] = ($existing[$dari] ?? 0) + 1;
-                }
-            }
-
-            if (DB::table('bezetting_snapshots')->where('periode', $periode)
-                ->when($instansiId, fn ($q) => $q->where('instansi_id', $instansiId))->exists()) {
-                continue;
-            }
-
-            $rows = [];
-            foreach ($existing as $key => $n) {
-                [$unit, $jab] = array_map('intval', explode('-', $key));
-                $inst = $unitInstansi[$unit] ?? null;
-                if (! $inst || ($instansiId && $inst !== $instansiId)) {
-                    continue;
-                }
-                $keb = (int) ($sekarang[$key]->kebutuhan ?? 0);
-                if ($keb === 0 && $n <= 0) {
-                    continue;
-                }
-                $rows[] = ['periode' => $periode, 'instansi_id' => $inst, 'unit_kerja_id' => $unit, 'jabatan_id' => $jab,
-                    'kebutuhan' => $keb, 'existing' => max(0, $n), 'pensiun' => 0, 'formasi' => 0, 'diambil_at' => now()];
-            }
-            foreach (array_chunk($rows, 500) as $chunk) {
-                DB::table('bezetting_snapshots')->insert($chunk);
-            }
-            $total += count($rows);
+            $hasil[] = [
+                'periode' => $key,
+                'label' => $p->translatedFormat('M Y'),
+                'ada_data' => (bool) $row,
+                'kebutuhan' => $row ? (int) $row->kebutuhan : null,
+                'existing' => $row ? (int) $row->existing : null,
+                'kurang' => $row ? (int) $row->kurang : null,
+                'lebih' => $row ? (int) $row->lebih : null,
+            ];
         }
 
-        return $total;
+        return $hasil;
     }
 }

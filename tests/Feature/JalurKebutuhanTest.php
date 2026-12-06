@@ -32,9 +32,9 @@ class JalurKebutuhanTest extends TestCase
         $instansi = $this->instansi();
         $unit = $this->unit($instansi, 'U');
         [$a, $b, $c] = [$this->jabatan('A'), $this->jabatan('B'), $this->jabatan('C')];
-        $this->pegawai($unit, $a, 3);
-        $this->pegawai($unit, $b, 2);
-        $this->pegawai($unit, $c, 4);
+        $this->eksisting($unit, $a, 3);
+        $this->eksisting($unit, $b, 2);
+        $this->eksisting($unit, $c, 4);
         $this->abk($unit, $b, 7); // sudah ada ABK final
         KebutuhanSementara::create(['instansi_id' => $instansi->id, 'unit_kerja_id' => $unit->id, 'jabatan_id' => $c->id, 'jumlah' => 9]); // sudah diisi
 
@@ -56,7 +56,7 @@ class JalurKebutuhanTest extends TestCase
         $instansi = $this->instansi();
         $unit = $this->unit($instansi, 'U');
         [$a, $b] = [$this->jabatan('A'), $this->jabatan('B')];
-        $this->pegawai($unit, $a, 1);
+        $this->eksisting($unit, $a, 1);
         $ditetapkan = Usulan::create(['instansi_id' => $instansi->id, 'tahun' => 2026, 'perihal' => 'U1', 'status' => UsulanStatus::Ditetapkan]);
         $draft = Usulan::create(['instansi_id' => $instansi->id, 'tahun' => 2027, 'perihal' => 'U2', 'status' => UsulanStatus::Draft]);
         foreach ([[$ditetapkan, $a, 4], [$ditetapkan, $b, 2], [$draft, $b, 9]] as [$u, $j, $n]) {
@@ -80,10 +80,10 @@ class JalurKebutuhanTest extends TestCase
         $induk = $this->unit($instansi, 'P');
         $anak = $this->unit($instansi, 'Q', $induk);
         $jab = $this->jabatan('J');
-        $this->pegawai($induk, $jab, 1);
-        $this->pegawai($anak, $jab, 2);
+        $this->eksisting($induk, $jab, 1);
+        $this->eksisting($anak, $jab, 2);
         $unitLain = $this->unit($lain, 'X');
-        $this->pegawai($unitLain, $jab, 5);
+        $this->eksisting($unitLain, $jab, 5);
 
         $operator = $this->user(Role::OperatorInstansi, $instansi);
         // operator tidak boleh mengisi instansi lain
@@ -139,8 +139,8 @@ class JalurKebutuhanTest extends TestCase
         $manual = $this->instansi('M');
         $manual->update(['jalur_kebutuhan' => 'manual']);
         $jab = $this->jabatan('J');
-        $this->pegawai($this->unit($standar, 'U1'), $jab, 2);
-        $this->pegawai($this->unit($manual, 'U2'), $jab, 2);
+        $this->eksisting($this->unit($standar, 'U1'), $jab, 2);
+        $this->eksisting($this->unit($manual, 'U2'), $jab, 2);
 
         app(PeringatanService::class)->deteksi(false);
 
@@ -166,8 +166,8 @@ class JalurKebutuhanTest extends TestCase
         $instansi = $this->instansi();
         $unit = $this->unit($instansi, 'U');
         [$a, $b] = [$this->jabatan('A'), $this->jabatan('B')];
-        $this->pegawai($unit, $a, 3);
-        $this->pegawai($unit, $b, 2);
+        $this->eksisting($unit, $a, 3);
+        $this->eksisting($unit, $b, 2);
         $operator = $this->user(Role::OperatorInstansi, $instansi);
         $this->actingAs($operator);
 
@@ -204,7 +204,7 @@ class JalurKebutuhanTest extends TestCase
         $instansi->update(['kebutuhan_perlu_persetujuan' => true]);
         $unit = $this->unit($instansi, 'U');
         $jab = $this->jabatan('A');
-        $this->pegawai($unit, $jab, 2);
+        $this->eksisting($unit, $jab, 2);
         $operator = $this->user(Role::OperatorInstansi, $instansi);
         $monitoring = app(MonitoringService::class);
 

@@ -31,11 +31,6 @@ class Instansi extends Model
         return $this->hasMany(UnitKerja::class);
     }
 
-    public function pegawais(): HasMany
-    {
-        return $this->hasMany(Pegawai::class);
-    }
-
     public function usulans(): HasMany
     {
         return $this->hasMany(Usulan::class);

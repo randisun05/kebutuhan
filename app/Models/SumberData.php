@@ -32,7 +32,7 @@ class SumberData extends Model
     public const ADAPTER = [
         'fakta' => 'Impor (tabel fakta)',
         'abk' => 'ABK SIMONKEB (dihitung langsung)',
-        'pegawai' => 'Pegawai SIMONKEB (dihitung langsung)',
+        'pegawai' => 'Existing agregat Dashboard per unit (dihitung langsung)',
         'dashboard' => 'API Dashboard (ditarik berkala)',
     ];
 

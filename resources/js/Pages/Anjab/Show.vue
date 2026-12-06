@@ -21,8 +21,8 @@
 
     <div class="row g-3 mb-3">
         <div class="col-6 col-lg-3"><StatCard label="Kebutuhan (ABK)" :value="data.kebutuhan" icon="fa-bullseye" color="#2a78d6" :hint="'Hasil hitung ' + data.kebutuhan_hitung" /></div>
-        <div class="col-6 col-lg-3"><StatCard label="Existing" :value="data.existing" icon="fa-users" color="#eb6834" /></div>
-        <div class="col-6 col-lg-3"><StatCard label="Selisih" :value="(data.selisih > 0 ? '+' : '') + data.selisih" icon="fa-balance-scale" color="#6b7280" :value-class="data.selisih < 0 ? 'text-kurang' : (data.selisih > 0 ? 'text-lebih' : '')" /></div>
+        <div class="col-6 col-lg-3"><StatCard label="Existing" :value="data.existing ?? 'belum ada data'" icon="fa-users" color="#eb6834" /></div>
+        <div class="col-6 col-lg-3"><StatCard label="Selisih" :value="data.selisih === null ? '-' : (data.selisih > 0 ? '+' : '') + data.selisih" icon="fa-balance-scale" color="#6b7280" :value-class="data.selisih < 0 ? 'text-kurang' : (data.selisih > 0 ? 'text-lebih' : '')" /></div>
         <div class="col-6 col-lg-3"><StatCard label="Efektivitas Jabatan" :value="data.ej ?? '-'" icon="fa-tachometer" color="#4a3aa7" :hint="data.pej ? 'PEJ ' + data.pej.nilai + ' (' + data.pej.label + ')' : 'Belum ada pegawai'" /></div>
     </div>
 

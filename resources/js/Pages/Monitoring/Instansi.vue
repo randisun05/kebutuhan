@@ -48,7 +48,6 @@
         <div class="col-6 col-xl-2"><StatCard label="Kurang" :value="summary.kurang" icon="fa-arrow-down" color="#d03b3b" value-class="text-kurang" /></div>
         <div class="col-6 col-xl-2"><StatCard label="Lebih (gemuk)" :value="summary.lebih" icon="fa-arrow-up" color="#b77900" value-class="text-lebih" /></div>
         <div class="col-6 col-xl-2"><StatCard label="Jabatan kosong" :value="summary.jabatan_kosong" icon="fa-circle-o" color="#6b7280" /></div>
-        <div class="col-6 col-xl-2"><StatCard label="Pensiun ≤ 5 th" :value="summary.pensiun" icon="fa-hourglass-half" color="#4a3aa7" /></div>
     </div>
 
     <div v-if="kesiapan && kesiapan.total" class="card mb-3">
@@ -217,7 +216,7 @@
                     <tr>
                         <th class="col-unit">Unit Kerja</th><th>Eselon</th><th class="num">Posisi</th><th class="num">Kebutuhan</th><th class="num">Existing</th>
                         <th class="num">Selisih</th><th class="num">Kurang</th><th class="num">Lebih</th><th class="num">Kosong</th>
-                        <th class="num">Pensiun ≤5th</th><th class="num">Formasi</th><th>Pemenuhan</th><th>Kondisi</th><th></th>
+                        <th class="num">Formasi</th><th>Pemenuhan</th><th>Kondisi</th><th></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -234,7 +233,6 @@
                         <td class="num text-kurang">{{ num(u[mode].kurang) }}</td>
                         <td class="num text-lebih">{{ num(u[mode].lebih) }}</td>
                         <td class="num">{{ num(u[mode].jabatan_kosong) }}</td>
-                        <td class="num">{{ num(u[mode].pensiun) }}</td>
                         <td class="num">{{ num(u[mode].formasi) }}</td>
                         <td style="min-width: 100px">
                             <div class="small">{{ pct(u[mode].persentase) }}</div>

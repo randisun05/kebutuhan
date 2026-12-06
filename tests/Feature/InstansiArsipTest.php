@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\Role;
 use App\Services\MonitoringService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\Feature\Concerns\BuildsKebutuhanData;
 use Tests\TestCase;
 
@@ -21,7 +22,7 @@ class InstansiArsipTest extends TestCase
         foreach ([[$aktif, 2, 1], [$arsip, 5, 4]] as [$i, $kebutuhan, $pegawai]) {
             $unit = $this->unit($i, 'Unit '.$i->kode);
             $this->abk($unit, $jabatan, $kebutuhan);
-            $this->pegawai($unit, $jabatan, $pegawai);
+            $this->eksisting($unit, $jabatan, $pegawai);
         }
         $monitoring = app(MonitoringService::class);
         $this->assertSame([7, 5], [$monitoring->summary([])['kebutuhan'], $monitoring->summary([])['existing']]);
@@ -31,7 +32,7 @@ class InstansiArsipTest extends TestCase
         $s = $monitoring->summary([]);
         $this->assertSame([2, 1], [$s['kebutuhan'], $s['existing']]);
         $this->assertSame(['AKTIF'], $monitoring->byInstansi([])->pluck('kode')->all());
-        $this->assertSame(4, $arsip->pegawais()->count(), 'data arsip tidak dihapus');
+        $this->assertTrue(DB::table('bezetting_unit_dashboard')->exists(), 'data arsip tidak dihapus');
 
         $this->actingAs($this->user(Role::Admin))->get('/dashboard')->assertOk()
             ->assertInertia(fn ($p) => $p->where('summary.kebutuhan', 2)->where('summary.existing', 1));

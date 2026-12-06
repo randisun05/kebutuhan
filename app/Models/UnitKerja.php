@@ -40,11 +40,6 @@ class UnitKerja extends Model
         return $this->hasMany(self::class, 'parent_id')->orderBy('urutan')->orderBy('nama');
     }
 
-    public function pegawais(): HasMany
-    {
-        return $this->hasMany(Pegawai::class);
-    }
-
     /**
      * Urutkan unit kerja satu instansi menjadi daftar datar ber-indentasi (depth)
      * sesuai hierarki organisasi.

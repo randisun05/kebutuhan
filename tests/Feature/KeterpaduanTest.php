@@ -6,7 +6,6 @@ use App\Enums\Role;
 use App\Enums\UsulanStatus;
 use App\Models\AiRiwayat;
 use App\Models\KebutuhanSementara;
-use App\Models\Pegawai;
 use App\Models\Usulan;
 use App\Services\MonitoringService;
 use App\Services\ProyeksiService;
@@ -34,7 +33,7 @@ class KeterpaduanTest extends TestCase
         $instansi = $this->instansi();
         $unit = $this->unit($instansi, 'U');
         $jab = $this->jabatan('J');
-        $this->pegawai($unit, $jab, 2);
+        $this->eksisting($unit, $jab, 2);
         $operator = $this->user(Role::OperatorInstansi, $instansi);
         $monitoring = app(MonitoringService::class);
 
@@ -78,9 +77,9 @@ class KeterpaduanTest extends TestCase
         $jab = $this->jabatan('J');
         $jabSementara = $this->jabatan('S');
         $this->abk($unit, $jab, 10);
-        $this->pegawai($unit, $jab, 2);
+        $this->eksisting($unit, $jab, 2);
         $this->abk($gemuk, $jab, 1);
-        $this->pegawai($gemuk, $jab, 3); // 2 dapat dipindahkan
+        $this->eksisting($gemuk, $jab, 3); // 2 dapat dipindahkan
         KebutuhanSementara::create(['instansi_id' => $instansi->id, 'unit_kerja_id' => $unit->id, 'jabatan_id' => $jabSementara->id, 'jumlah' => 4]);
 
         // formasi ditetapkan belum terisi 3, usulan lain sedang diproses 1
@@ -155,40 +154,20 @@ class KeterpaduanTest extends TestCase
             ->assertInertia(fn ($p) => $p->where('pemeriksaan.jumlah_melebihi', 1));
     }
 
-    public function test_pegawai_yang_ditautkan_mengisi_formasi_otomatis(): void
+    public function test_pengisian_formasi_manual_dibatasi_jumlah_ditetapkan(): void
     {
         $instansi = $this->instansi();
         $unit = $this->unit($instansi, 'U');
         $jab = $this->jabatan('J');
         $usulan = $this->usulan($instansi, UsulanStatus::Ditetapkan);
         $detail = $usulan->details()->create(['unit_kerja_id' => $unit->id, 'jabatan_id' => $jab->id, 'jumlah_usul' => 3, 'jumlah_rekomendasi' => 3, 'jumlah_ditetapkan' => 3]);
-        $operator = $this->user(Role::OperatorInstansi, $instansi);
+        $this->actingAs($this->user(Role::OperatorInstansi, $instansi));
 
-        $data = fn ($nip) => ['instansi_id' => $instansi->id, 'unit_kerja_id' => $unit->id, 'jabatan_id' => $jab->id, 'nip' => $nip,
-            'nama' => 'CPNS', 'status_kepegawaian' => 'pns', 'is_active' => true, 'usulan_detail_id' => $detail->id];
-
-        $this->actingAs($operator)->get('/pegawai/create')->assertInertia(fn ($p) => $p->where('formasiOptions.0.id', $detail->id));
-        $this->post('/pegawai', $data('199001012020011001'))->assertSessionHasNoErrors();
-        $this->post('/pegawai', $data('199001012020011002'))->assertSessionHasNoErrors();
-        $this->assertSame(2, $detail->fresh()->jumlah_terisi);
-
-        // jumlah terisi tidak boleh di bawah pegawai yang tertaut
-        $this->put('/formasi', ['items' => [['id' => $detail->id, 'jumlah_terisi' => 1]]])->assertSessionHasErrors('items');
-
-        // nonaktif / hapus menurunkan kembali
-        $p = Pegawai::where('nip', '199001012020011001')->first();
-        $p->update(['is_active' => false]);
-        $this->assertSame(1, $detail->fresh()->jumlah_terisi);
-        Pegawai::where('nip', '199001012020011002')->first()->delete();
-        $this->assertSame(0, $detail->fresh()->jumlah_terisi);
-
-        // pengisian manual tanpa tautan tetap bisa
         $this->put('/formasi', ['items' => [['id' => $detail->id, 'jumlah_terisi' => 2]]])->assertSessionHasNoErrors();
         $this->assertSame(2, $detail->fresh()->jumlah_terisi);
 
-        // formasi instansi lain / belum ditetapkan ditolak
-        $draft = $this->usulan($instansi)->details()->create(['unit_kerja_id' => $unit->id, 'jabatan_id' => $jab->id, 'jumlah_usul' => 1]);
-        $this->post('/pegawai', ['usulan_detail_id' => $draft->id] + $data('199001012020011003'))->assertSessionHasErrors('usulan_detail_id');
+        $this->put('/formasi', ['items' => [['id' => $detail->id, 'jumlah_terisi' => 4]]])->assertSessionHasErrors('items');
+        $this->assertSame(2, $detail->fresh()->jumlah_terisi);
     }
 
     public function test_proyeksi_menyertakan_kebutuhan_sementara(): void
@@ -196,7 +175,7 @@ class KeterpaduanTest extends TestCase
         $instansi = $this->instansi();
         $unit = $this->unit($instansi, 'U');
         $jab = $this->jabatan('J');
-        $this->pegawai($unit, $jab, 1);
+        $this->eksisting($unit, $jab, 1);
         KebutuhanSementara::create(['instansi_id' => $instansi->id, 'unit_kerja_id' => $unit->id, 'jabatan_id' => $jab->id, 'jumlah' => 3]);
 
         $hasil = app(ProyeksiService::class)->hitung($instansi->id);

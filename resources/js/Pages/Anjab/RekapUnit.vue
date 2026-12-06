@@ -4,7 +4,7 @@
         <div>
             <Link href="/anjab" class="small"><i class="fa fa-angle-left"></i> Manajemen ABK</Link>
             <div class="page-title">Efektivitas & Efisiensi Unit (EU / PEU)</div>
-            <div class="page-subtitle">{{ instansi.nama }} · EU = Σ(beban kerja ÷ WKE) ÷ jumlah pegawai unit, dari ABK final terbaru.</div>
+            <div class="page-subtitle">{{ instansi.nama }} · EU = Σ(beban kerja ÷ WKE) ÷ existing unit (agregat Dashboard), dari ABK final terbaru.</div>
         </div>
         <select v-if="instansiOptions.length > 1" class="form-select form-select-sm w-auto" :value="instansi.id" @change="router.get('/anjab-rekap-unit', { instansi_id: $event.target.value })">
             <option v-for="i in instansiOptions" :key="i.id" :value="i.id">{{ i.nama }}</option>
@@ -14,7 +14,7 @@
     <div class="row g-3 mb-3">
         <div class="col-6 col-lg-3"><StatCard label="Beban kerja (setara pegawai)" :value="total.beban_pegawai" icon="fa-briefcase" color="#2a78d6" /></div>
         <div class="col-6 col-lg-3"><StatCard label="Kebutuhan (ABK)" :value="total.kebutuhan" icon="fa-bullseye" color="#4a3aa7" /></div>
-        <div class="col-6 col-lg-3"><StatCard label="Pegawai existing" :value="total.existing" icon="fa-users" color="#eb6834" /></div>
+        <div class="col-6 col-lg-3"><StatCard label="Existing (Dashboard)" :value="total.existing" icon="fa-users" color="#eb6834" /></div>
         <div class="col-6 col-lg-3"><StatCard label="EU instansi" :value="total.eu ?? '-'" icon="fa-tachometer" color="#0ca30c" :hint="total.peu ? 'PEU ' + total.peu.nilai + ' · ' + total.peu.label : ''" /></div>
     </div>
 
@@ -28,7 +28,7 @@
                         <td class="num">{{ u.jabatan }}</td>
                         <td class="num">{{ u.beban_pegawai }}</td>
                         <td class="num">{{ u.kebutuhan }}</td>
-                        <td class="num">{{ u.existing }}</td>
+                        <td class="num"><span v-if="u.existing === null" class="text-muted small">belum ada data</span><template v-else>{{ u.existing }}</template></td>
                         <td class="num fw-semibold">{{ u.eu ?? '-' }}</td>
                         <td><span v-if="u.peu" class="badge bg-light text-dark border">{{ u.peu.nilai }} · {{ u.peu.label }}</span><span v-else class="small text-muted">-</span></td>
                     </tr>

@@ -11,13 +11,9 @@ menu: []
 
 Pastikan ABK berstatus **final**. ABK draft tidak dihitung. Bila ada beberapa tahun, yang dipakai ABK final tahun terbaru.
 
-### Angka existing tidak berubah setelah saya menambah pegawai?
+### Angka existing kosong atau "belum ada data"?
 
-Pastikan pegawai berstatus **aktif** dan unit/jabatannya benar. Monitoring diperbarui otomatis tiap 30 detik; klik ↻ untuk segera memperbarui.
-
-### Mengapa unit saya muncul di "tidak bergerak"?
-
-Tidak ada peristiwa pegawai (masuk, keluar, mutasi, ganti jabatan) yang menyentuh unit tersebut dalam periode yang dipilih. Bila memang ada perubahan di SIASN, jalankan [sinkron SIASN](/panduan/05-siasn).
+Existing berasal dari agregat Dashboard per unit. Unit yang belum dipadankan di menu **Padanan Unit SIASN** tampil *belum ada data*, bukan nol. Pasangkan unitnya, lalu tunggu penarikan agregat malam hari.
 
 ### Login SSO SIASN berhasil di BKN tetapi ditolak SIMONKEB?
 

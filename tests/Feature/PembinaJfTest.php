@@ -149,7 +149,7 @@ class PembinaJfTest extends TestCase
         $this->abk($unit, $jab, 2);
         $this->actingAs($this->penggunaPembina($this->pembinaBkn()));
 
-        foreach (['/monitoring', '/anjab', '/pegawai', '/usulan', '/penetapan', '/formasi', '/laporan', '/analitik', '/kualitas-data', '/siasn', '/users', '/instansi', '/jabatan', '/audit', "/monitoring/instansi/{$instansi->id}", '/peringatan', '/histori', '/unit-kerja'] as $url) {
+        foreach (['/monitoring', '/anjab', '/usulan', '/penetapan', '/formasi', '/laporan', '/analitik', '/users', '/instansi', '/jabatan', '/audit', "/monitoring/instansi/{$instansi->id}", '/peringatan', '/unit-kerja'] as $url) {
             $this->get($url)->assertForbidden();
         }
         // halaman utama dialihkan; panduan, akun, dan modul pembina terbuka

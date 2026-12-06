@@ -54,7 +54,6 @@ class LaporanController extends Controller
             'unit_kerja_id' => 'nullable|integer',
             'jenis_jabatan' => ['nullable', Rule::in(array_keys(Referensi::JENIS_JABATAN))],
             'tahun' => 'nullable|integer|min:1|max:2100',
-            'bulan' => 'nullable|integer|in:1,3,6,12,24',
         ]);
 
         $instansiId = $this->selectedInstansiId();

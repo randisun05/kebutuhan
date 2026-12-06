@@ -19,11 +19,15 @@ class UnitKerjaController extends Controller
         $instansiOptions = $this->instansiOptions();
         $instansiId = $this->selectedInstansiId() ?? $instansiOptions->first()?->id;
 
-        $counts = UnitKerja::where('instansi_id', $instansiId)
-            ->withCount(['pegawais' => fn ($q) => $q->where('is_active', true)])
-            ->pluck('pegawais_count', 'id');
+        // existing per unit dari agregat Dashboard (lewat padanan unit); unit yang belum dipadankan = null ("belum ada data")
+        $eks = $instansiId ? app(MonitoringService::class)->existingAgregat([], (int) $instansiId) : ['jumlah' => [], 'unit_ada' => []];
+        $perUnit = [];
+        foreach ($eks['jumlah'] as $kunci => $n) {
+            $unitId = (int) explode('-', $kunci)[0];
+            $perUnit[$unitId] = ($perUnit[$unitId] ?? 0) + $n;
+        }
 
-        $tree = $instansiId ? UnitKerja::flatTree($instansiId)->map(fn ($u) => $u + ['pegawai' => $counts[$u['id']] ?? 0]) : collect();
+        $tree = $instansiId ? UnitKerja::flatTree($instansiId)->map(fn ($u) => $u + ['pegawai' => isset($eks['unit_ada'][$u['id']]) ? ($perUnit[$u['id']] ?? 0) : null]) : collect();
 
         if ($s = request('q')) {
             $tree = $tree->filter(fn ($u) => str_contains(mb_strtolower($u['nama']), mb_strtolower($s)))->values();
@@ -78,8 +82,8 @@ class UnitKerjaController extends Controller
     {
         $this->authorizeInstansi($unitKerja->instansi_id);
 
-        if ($unitKerja->pegawais()->exists() || $unitKerja->children()->exists()) {
-            return back()->with('error', 'Unit kerja masih memiliki pegawai atau sub-unit.');
+        if ($unitKerja->children()->exists()) {
+            return back()->with('error', 'Unit kerja masih memiliki sub-unit.');
         }
 
         $unitKerja->delete();
@@ -152,7 +156,6 @@ class UnitKerjaController extends Controller
     {
         return [
             'data' => $unit,
-            'pegawai' => $unit ? $unit->pegawais()->where('is_active', true)->count() : 0,
             'instansiOptions' => $this->instansiOptions(),
             'parentOptions' => $instansiId ? UnitKerja::flatTree($instansiId) : [],
             'eselonOptions' => Referensi::ESELON,

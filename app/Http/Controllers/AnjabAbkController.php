@@ -7,8 +7,8 @@ use App\Imports\AbkImport;
 use App\Models\AnjabAbk;
 use App\Models\Instansi;
 use App\Models\Jabatan;
-use App\Models\Pegawai;
 use App\Models\UnitKerja;
+use App\Services\MonitoringService;
 use App\Support\Referensi;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
@@ -29,7 +29,7 @@ class AnjabAbkController extends Controller
 
         // existing per posisi pada halaman ini, untuk nilai Efektivitas Jabatan
         $existing = $this->existingFor($datas->getCollection());
-        $datas->getCollection()->transform(fn ($a) => $this->withEfektivitas($a, $existing[$a->unit_kerja_id.'-'.$a->jabatan_id] ?? 0));
+        $datas->getCollection()->transform(fn ($a) => $this->withEfektivitas($a, $existing[$a->unit_kerja_id.'-'.$a->jabatan_id] ?? null));
 
         $tahunOptions = $this->scoped(AnjabAbk::query())->distinct()->orderByDesc('tahun')->pluck('tahun');
 
@@ -232,7 +232,7 @@ class AnjabAbkController extends Controller
         $existing = $this->existingFor($rows);
 
         $data = $rows->values()->map(function ($a, $i) use ($existing) {
-            $a = $this->withEfektivitas($a, $existing[$a->unit_kerja_id.'-'.$a->jabatan_id] ?? 0);
+            $a = $this->withEfektivitas($a, $existing[$a->unit_kerja_id.'-'.$a->jabatan_id] ?? null);
 
             return [$i + 1, $a->instansi?->nama, $a->unitKerja?->nama, $a->jabatan?->nama, $a->jabatan?->jenis_label, $a->tahun,
                 round($a->total_beban_kerja / 60, 2), $a->waktu_kerja_efektif / 60, $a->kebutuhan_hitung, $a->kebutuhan,
@@ -277,12 +277,17 @@ class AnjabAbkController extends Controller
             ->selectRaw('a.unit_kerja_id, COUNT(*) as jabatan, SUM(a.total_beban_kerja / a.waktu_kerja_efektif) as beban_pegawai, SUM(a.kebutuhan) as kebutuhan')
             ->get()->keyBy('unit_kerja_id');
 
-        $pegawai = Pegawai::where('instansi_id', $instansiId)->where('is_active', true)
-            ->selectRaw('unit_kerja_id, COUNT(*) as jumlah')->groupBy('unit_kerja_id')->pluck('jumlah', 'unit_kerja_id');
+        // existing per unit dari agregat Dashboard; unit belum dipadankan = null (belum ada data)
+        $eks = app(MonitoringService::class)->existingAgregat([], (int) $instansiId);
+        $pegawai = [];
+        foreach ($eks['jumlah'] as $kunci => $n) {
+            $uid = (int) explode('-', $kunci)[0];
+            $pegawai[$uid] = ($pegawai[$uid] ?? 0) + $n;
+        }
 
         $units = UnitKerja::flatTree($instansiId)->map(function ($u) use ($abk, $pegawai) {
             $row = $abk->get($u['id']);
-            $existing = (int) ($pegawai[$u['id']] ?? 0);
+            $existing = isset($eks['unit_ada'][$u['id']]) ? (int) ($pegawai[$u['id']] ?? 0) : null;
             $beban = $row ? (float) $row->beban_pegawai : 0.0;
             $eu = $existing > 0 && $row ? round($beban / $existing, 2) : null;
 
@@ -297,7 +302,7 @@ class AnjabAbkController extends Controller
         });
 
         $totBeban = $units->sum('beban_pegawai');
-        $totExisting = $units->sum('existing');
+        $totExisting = $units->sum(fn ($u) => (int) $u['existing']);
         $euInstansi = $totExisting > 0 ? round($totBeban / $totExisting, 2) : null;
 
         return inertia('Anjab/RekapUnit', [
@@ -404,10 +409,10 @@ class AnjabAbkController extends Controller
         return in_array(request()->user()->role?->value, ['admin', 'operator_instansi'], true);
     }
 
-    private function existingCount(AnjabAbk $anjab): int
+    /** Existing satu posisi dari agregat Dashboard; null bila unit belum dipadankan (belum ada data). */
+    private function existingCount(AnjabAbk $anjab): ?int
     {
-        return Pegawai::where('unit_kerja_id', $anjab->unit_kerja_id)
-            ->where('jabatan_id', $anjab->jabatan_id)->where('is_active', true)->count();
+        return $this->existingFor(collect([$anjab]))[$anjab->unit_kerja_id.'-'.$anjab->jabatan_id] ?? null;
     }
 
     private function existingFor($anjabs): array
@@ -416,26 +421,28 @@ class AnjabAbkController extends Controller
             return [];
         }
 
-        return Pegawai::where('is_active', true)
-            ->whereIn('unit_kerja_id', $anjabs->pluck('unit_kerja_id')->unique())
-            ->whereIn('jabatan_id', $anjabs->pluck('jabatan_id')->unique())
-            ->selectRaw('unit_kerja_id, jabatan_id, COUNT(*) as jumlah')
-            ->groupBy('unit_kerja_id', 'jabatan_id')
-            ->get()
-            ->mapWithKeys(fn ($r) => [$r->unit_kerja_id.'-'.$r->jabatan_id => (int) $r->jumlah])
-            ->all();
+        // hanya unit yang sudah dipadankan yang punya angka; selain itu kuncinya tidak ada (= belum ada data)
+        $eks = app(MonitoringService::class)->existingAgregat($anjabs->pluck('unit_kerja_id')->unique()->all());
+        $hasil = [];
+        foreach ($anjabs as $a) {
+            if (isset($eks['unit_ada'][$a->unit_kerja_id])) {
+                $hasil[$a->unit_kerja_id.'-'.$a->jabatan_id] = (int) ($eks['jumlah'][$a->unit_kerja_id.'-'.$a->jabatan_id] ?? 0);
+            }
+        }
+
+        return $hasil;
     }
 
     /**
      * Efektivitas Jabatan (EJ) = beban kerja / (pegawai existing × waktu kerja efektif),
      * kemudian dikategorikan menjadi Prestasi Efektivitas Jabatan (PEJ) A–E.
      */
-    private function withEfektivitas(AnjabAbk $anjab, int $existing): AnjabAbk
+    private function withEfektivitas(AnjabAbk $anjab, ?int $existing): AnjabAbk
     {
         $ej = $existing > 0 ? round($anjab->total_beban_kerja / ($existing * $anjab->waktu_kerja_efektif), 2) : null;
 
         return $anjab->setAttribute('existing', $existing)
-            ->setAttribute('selisih', $existing - $anjab->kebutuhan)
+            ->setAttribute('selisih', $existing === null ? null : $existing - $anjab->kebutuhan)
             ->setAttribute('ej', $ej)
             ->setAttribute('pej', Referensi::pej($ej));
     }

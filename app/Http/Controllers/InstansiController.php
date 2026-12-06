@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Instansi;
 use App\Support\Referensi;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -15,9 +16,13 @@ class InstansiController extends Controller
         $datas = Instansi::query()
             ->when(request('q'), fn ($q, $s) => $q->where(fn ($w) => $w->where('nama', 'like', "%{$s}%")->orWhere('kode', 'like', "%{$s}%")))
             ->when(request('jenis'), fn ($q, $j) => $q->where('jenis', $j))
-            ->withCount(['unitKerjas', 'pegawais' => fn ($q) => $q->where('is_active', true)])
+            ->withCount('unitKerjas')
             ->orderBy('nama')
             ->paginate(15)->withQueryString();
+
+        // jumlah JF menurut agregat Dashboard (semua unit); null = belum ada data untuk instansi itu
+        $jf = DB::table('bezetting_unit_dashboard')->selectRaw('LOWER(instansi_siasn_id) as k, SUM(jumlah) as n')->groupBy('k')->pluck('n', 'k');
+        $datas->getCollection()->transform(fn ($i) => $i->setAttribute('jf_dashboard', $i->siasn_instansi_id ? ($jf[mb_strtolower($i->siasn_instansi_id)] ?? null) : null));
 
         return inertia('Instansi/Index', [
             'datas' => $datas,

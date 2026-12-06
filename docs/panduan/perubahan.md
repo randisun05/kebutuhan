@@ -9,6 +9,15 @@ menu: []
 
 Halaman ini mencatat perubahan aplikasi. Membuka halaman ini menandai pembaruan sebagai sudah dibaca.
 
+## v1.17.0 — 2026-12-06
+
+- **Tidak ada lagi data per orang di SIMONKEB.** Dihapus: menu Data Pegawai (input manual, impor Excel, template, riwayat), Kualitas Data, Histori Existing, Integrasi SIASN (sinkron per orang), serta *Pegawai lokal (lama)*.
+- Peringatan dini *data usang*, *pensiun mendatang*, *kualitas data rendah*, *tidak bergerak*, *sinkron SIASN gagal*, dan *peta SIASN* dihapus; yang berbasis agregat tetap ada.
+- **Analitik** hanya memuat tren, peta panas, komposisi per jenis jabatan, dan pensiun per tahun dari agregat Dashboard. Pergerakan, usia, golongan, pendidikan, dan status pegawai dihapus.
+- **Laporan**: laporan *Pensiun* kini agregat instansi per jabatan dan tahun dari Dashboard; laporan *tidak bergerak* dihapus.
+- **Proyeksi** tidak lagi menghitung pensiun per orang; existing diambil dari agregat Dashboard per unit.
+- Layar **Anjab/ABK**, **Unit Kerja**, **Instansi**, dan **Pengisian Formasi** memakai agregat Dashboard (bukan daftar pegawai). Unit yang belum dipadankan tampil *belum ada data*, bukan 0.
+
 ## v1.16.0 — 2026-12-06
 
 - Monitoring dapat memakai **agregat Dashboard per unit** sebagai existing (`php artisan eksisting:sumber dashboard`); unit yang belum dipadankan tampil *belum ada data existing*, bukan 0.

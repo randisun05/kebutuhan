@@ -21,7 +21,7 @@ class UsulanWorkflowTest extends TestCase
         $unit = $this->unit($instansi, 'U');
         $jab = $this->jabatan('JF');
         $this->abk($unit, $jab, 5);
-        $this->pegawai($unit, $jab, 2);
+        $this->eksisting($unit, $jab, 2);
 
         $operator = $this->user(Role::OperatorInstansi, $instansi);
         $bkn = $this->user(Role::VerifikatorBkn);

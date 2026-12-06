@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\AnjabAbk;
 use App\Models\Jabatan;
 use App\Models\JfJabatanPokok;
-use App\Models\Pegawai;
 use App\Support\Referensi;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -55,11 +54,10 @@ class JabatanController extends Controller
 
     public function destroy(Jabatan $jabatan)
     {
-        $used = Pegawai::where('jabatan_id', $jabatan->id)->exists()
-            || AnjabAbk::where('jabatan_id', $jabatan->id)->exists();
+        $used = AnjabAbk::where('jabatan_id', $jabatan->id)->exists();
 
         if ($used) {
-            return back()->with('error', 'Jabatan sudah dipakai pada data pegawai/ABK. Nonaktifkan saja.');
+            return back()->with('error', 'Jabatan sudah dipakai pada ABK. Nonaktifkan saja.');
         }
 
         $jabatan->delete();

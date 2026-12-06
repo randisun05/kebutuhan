@@ -9,6 +9,7 @@ use App\Support\Referensi;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Menghitung perbandingan kebutuhan (hasil ABK final, atau kebutuhan sementara selama posisi
@@ -140,10 +141,14 @@ class MonitoringService
             COALESCE(SUM(CASE WHEN p.eks_ada = 0 THEN 1 ELSE 0 END), 0) as belum_ada_data_posisi';
     }
 
-    /** Sumber angka existing per unit: 'lokal' (tabel pegawais, bawaan selama peralihan) atau 'dashboard' (agregat per unit + padanan unit). */
+    /**
+     * Sumber angka existing per unit: 'dashboard' (agregat per unit + padanan unit) atau 'lokal' (tabel pegawais, bawaan SEMENTARA
+     * selama padanan unit belum terisi). Setelah tabel pegawais dihapus, sumber otomatis dashboard dan cabang lokal tidak terpakai
+     * lagi (cabang ini ikut dihapus bersama migrasi penghapusan pegawais).
+     */
     public function eksistingDariDashboard(): bool
     {
-        return Pengaturan::nilai('eksisting.sumber', 'lokal') === 'dashboard';
+        return ! Schema::hasTable('pegawais') || Pengaturan::nilai('eksisting.sumber', 'lokal') === 'dashboard';
     }
 
     /** Ekspresi SQL kolom eks_ada: pada sumber Dashboard, 1 hanya bila unit KEB sudah dipadankan ke unit SIASN. */
@@ -169,6 +174,24 @@ class MonitoringService
 
         return DB::query()->fromSub($agg, 'dq')
             ->selectRaw('dq.instansi_id, dq.unit_kerja_id, dq.jabatan_id, 0 as k, dq.n as e, 0 as p, 0 as f, 0 as a, 0 as sm');
+    }
+
+    /**
+     * Existing agregat per posisi untuk pemakai di luar Monitoring (proyeksi, laporan).
+     * Mengembalikan ['jumlah' => ["unit-jabatan" => n], 'unit_ada' => [unit_kerja_id => true]]; unit yang belum dipadankan
+     * tidak ada di unit_ada (existing-nya "belum ada data", bukan 0).
+     */
+    public function existingAgregat(array $unitIds = [], ?int $instansiId = null): array
+    {
+        $jumlah = DB::query()->fromSub($this->eksistingAgregatDashboard(), 'x')
+            ->when($instansiId, fn ($q) => $q->where('x.instansi_id', $instansiId))
+            ->when($unitIds, fn ($q) => $q->whereIn('x.unit_kerja_id', $unitIds))
+            ->get(['x.unit_kerja_id', 'x.jabatan_id', 'x.e'])
+            ->mapWithKeys(fn ($r) => [$r->unit_kerja_id.'-'.$r->jabatan_id => (int) $r->e])->all();
+        $ada = DB::table('padanan_unit_siasn')->when($unitIds, fn ($q) => $q->whereIn('unit_kerja_id', $unitIds))
+            ->pluck('unit_kerja_id')->mapWithKeys(fn ($id) => [(int) $id => true])->all();
+
+        return ['jumlah' => $jumlah, 'unit_ada' => $ada];
     }
 
     public function summary(array $filters = []): array

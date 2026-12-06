@@ -19,7 +19,7 @@ class MonitoringExport implements FromCollection, ShouldAutoSize, WithHeadings
     public function headings(): array
     {
         return ['No', 'Instansi', 'Unit Kerja', 'Jabatan', 'Jenis Jabatan', 'Kebutuhan (ABK)', 'Existing',
-            'Selisih', 'Status', '% Pemenuhan', 'Proyeksi Pensiun 5 Th', 'Formasi Ditetapkan'];
+            'Selisih', 'Status', '% Pemenuhan', 'Formasi Ditetapkan'];
     }
 
     public function collection(): Collection
@@ -27,7 +27,7 @@ class MonitoringExport implements FromCollection, ShouldAutoSize, WithHeadings
         return $this->positions->values()->map(fn ($p, $i) => [
             $i + 1, $p['instansi_nama'], $p['unit_nama'], $p['jabatan_nama'], $p['jenis_label'],
             $p['kebutuhan'], $p['existing'], $p['selisih'], self::STATUS[$p['status']] ?? $p['status'],
-            $p['persentase'], $p['pensiun'], $p['formasi'],
+            $p['persentase'], $p['formasi'],
         ]);
     }
 }

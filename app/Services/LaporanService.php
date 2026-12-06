@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\UsulanStatus;
 use App\Models\Peringatan;
 use App\Models\UnitKerja;
+use App\Services\Dashboard\RekapDashboardService;
 use App\Support\Referensi;
 use Illuminate\Support\Facades\DB;
 
@@ -20,17 +21,13 @@ class LaporanService
         'rekap_jabatan' => 'Rekap kebutuhan per jabatan',
         'posisi_bermasalah' => 'Daftar jabatan kosong / kurang / gemuk',
         'usulan_penetapan' => 'Rekap usulan, penetapan, dan pengisian formasi',
-        'pensiun' => 'Proyeksi pegawai pensiun',
+        'pensiun' => 'Proyeksi pensiun JF menurut Dashboard (agregat)',
         'abk' => 'Rekap ABK dan efektivitas jabatan',
-        'tidak_bergerak' => 'Unit tanpa pergerakan data existing',
         'peringatan' => 'Peringatan dini terbuka',
         'sementara_vs_abk' => 'Perbandingan kebutuhan sementara dengan hasil ABK',
     ];
 
-    public function __construct(
-        private MonitoringService $monitoring,
-        private HistoriService $histori,
-    ) {}
+    public function __construct(private MonitoringService $monitoring) {}
 
     /**
      * @return array{judul:string, subjudul:string, kolom:array, baris:array, total:?array, angka:array}
@@ -57,7 +54,6 @@ class LaporanService
             'usulan_penetapan' => $this->usulan($p),
             'pensiun' => $this->pensiun($filters, (int) ($p['tahun'] ?? Referensi::HORIZON_PROYEKSI_TAHUN)),
             'abk' => $this->abk($p),
-            'tidak_bergerak' => $this->tidakBergerak($filters, (int) ($p['bulan'] ?? 6)),
             'peringatan' => $this->peringatan($p),
             'sementara_vs_abk' => $this->sementaraVsAbk($filters),
         };
@@ -67,9 +63,9 @@ class LaporanService
 
     private function rekap($rows, string $label): array
     {
-        $kolom = [$label, 'Posisi', 'Kebutuhan', 'Existing', 'Selisih', 'Kurang', 'Lebih', 'Kosong', 'Pensiun ≤5 th', 'Formasi blm terisi', '% Pemenuhan'];
+        $kolom = [$label, 'Posisi', 'Kebutuhan', 'Existing', 'Selisih', 'Kurang', 'Lebih', 'Kosong', 'Formasi blm terisi', '% Pemenuhan'];
         $baris = $rows->map(fn ($r) => [$r['nama'], $r['jumlah_jabatan'], $r['kebutuhan'], $r['existing'], $r['selisih'], $r['kurang'], $r['lebih'],
-            $r['jabatan_kosong'], $r['pensiun'], $r['formasi'], $r['persentase']])->values()->all();
+            $r['jabatan_kosong'], $r['formasi'], $r['persentase']])->values()->all();
 
         $sum = fn ($i) => array_sum(array_column($baris, $i));
         $keb = $sum(2);
@@ -77,7 +73,7 @@ class LaporanService
         return [
             'kolom' => $kolom,
             'baris' => $baris,
-            'total' => ['Jumlah', $sum(1), $keb, $sum(3), $sum(3) - $keb, $sum(5), $sum(6), $sum(7), $sum(8), $sum(9), $keb ? round($sum(3) / $keb * 100, 1) : null],
+            'total' => ['Jumlah', $sum(1), $keb, $sum(3), $sum(3) - $keb, $sum(5), $sum(6), $sum(7), $sum(8), $keb ? round($sum(3) / $keb * 100, 1) : null],
             'angka' => ['kebutuhan' => $keb, 'existing' => $sum(3), 'kurang' => $sum(5), 'lebih' => $sum(6)],
         ];
     }
@@ -88,9 +84,9 @@ class LaporanService
         $label = ['kosong' => 'Kosong', 'kurang' => 'Kurang', 'lebih' => 'Lebih (gemuk)', 'tanpa_abk' => 'Belum ada ABK'];
 
         return [
-            'kolom' => ['Instansi', 'Unit kerja', 'Jabatan', 'Kebutuhan', 'Existing', 'Selisih', 'Pensiun ≤5 th', 'Kondisi'],
+            'kolom' => ['Instansi', 'Unit kerja', 'Jabatan', 'Kebutuhan', 'Existing', 'Selisih', 'Kondisi'],
             'baris' => $rows->sortBy('selisih')->map(fn ($r) => [$r['instansi_nama'], $r['unit_nama'], $r['jabatan_nama'], $r['kebutuhan'],
-                $r['existing'], $r['selisih'], $r['pensiun'], $label[$r['status']]])->values()->all(),
+                $r['existing'], $r['selisih'], $label[$r['status']]])->values()->all(),
             'total' => null,
             'angka' => collect($label)->mapWithKeys(fn ($l, $k) => [$k => $rows->where('status', $k)->count()])->all(),
         ];
@@ -124,26 +120,39 @@ class LaporanService
         ];
     }
 
+    /** Pensiun JF menurut Dashboard (agregat per instansi x jabatan x tahun; sel disamarkan ditandai minimal, bukan nol). */
     private function pensiun(array $filters, int $tahun): array
     {
-        $rows = DB::table('pegawais as pg')
-            ->join('instansis as i', 'i.id', '=', 'pg.instansi_id')
-            ->where('i.is_active', true)
-            ->join('unit_kerjas as uk', 'uk.id', '=', 'pg.unit_kerja_id')
-            ->join('jabatans as j', 'j.id', '=', 'pg.jabatan_id')
-            ->where('pg.is_active', true)->whereNotNull('pg.tmt_pensiun')
-            ->where('pg.tmt_pensiun', '<=', now()->addYears($tahun)->toDateString())
-            ->when($filters['instansi_id'] ?? null, fn ($q, $x) => $q->where('pg.instansi_id', $x))
-            ->when($filters['unit_ids'] ?? null, fn ($q, $x) => $q->whereIn('pg.unit_kerja_id', $x))
-            ->when($filters['jenis'] ?? null, fn ($q, $x) => $q->where('j.jenis', $x))
-            ->orderBy('pg.tmt_pensiun')
-            ->get(['pg.nip', 'pg.nama', 'i.nama as instansi', 'uk.nama as unit', 'j.nama as jabatan', 'pg.golongan', 'pg.tanggal_lahir', 'pg.tmt_pensiun']);
+        $instansis = DB::table('instansis')->where('is_active', true)
+            ->when($filters['instansi_id'] ?? null, fn ($q, $x) => $q->where('id', $x))->orderBy('nama')->get(['id', 'nama', 'siasn_instansi_id']);
+        $svc = app(RekapDashboardService::class);
+        $sampai = (int) now()->format('Y') + $tahun;
+        $baris = [];
+        $jumlahTahun = [];
+        foreach ($instansis as $i) {
+            $d = $svc->pensiunUntukInstansi($i->siasn_instansi_id);
+            if (! $d || ! $d['ber_id']) {
+                $baris[] = [$i->nama, 'belum ada data', '', '', ''];
+
+                continue;
+            }
+            foreach ($d['jabatan'] as $j) {
+                foreach ($j['sel'] as $th => $sel) {
+                    if ($th > $sampai) {
+                        continue;
+                    }
+                    $baris[] = [$i->nama, $j['nama'], $th, $sel['jumlah'], $sel['minimal'] ? 'Ya (sebagian disamarkan)' : 'Tidak'];
+                    $jumlahTahun[$th] = ($jumlahTahun[$th] ?? 0) + $sel['jumlah'];
+                }
+            }
+        }
+        ksort($jumlahTahun);
 
         return [
-            'kolom' => ['NIP', 'Nama', 'Instansi', 'Unit kerja', 'Jabatan', 'Gol.', 'Tgl lahir', 'TMT pensiun'],
-            'baris' => $rows->map(fn ($r) => [$r->nip, $r->nama, $r->instansi, $r->unit, $r->jabatan, $r->golongan, $r->tanggal_lahir, $r->tmt_pensiun])->all(),
+            'kolom' => ['Instansi', 'Jabatan (kelompok)', 'Tahun pensiun', 'Jumlah (minimal)', 'Ada sel disamarkan'],
+            'baris' => $baris,
             'total' => null,
-            'angka' => $rows->groupBy(fn ($r) => substr($r->tmt_pensiun, 0, 4))->map->count()->sortKeys()->all(),
+            'angka' => $jumlahTahun,
         ];
     }
 
@@ -154,20 +163,21 @@ class LaporanService
             ->join('instansis as i', 'i.id', '=', 'a.instansi_id')
             ->where('i.is_active', true)
             ->join('jabatans as j', 'j.id', '=', 'a.jabatan_id')
-            ->leftJoin(DB::raw('(SELECT unit_kerja_id, jabatan_id, COUNT(*) as n FROM pegawais WHERE is_active = 1 GROUP BY unit_kerja_id, jabatan_id) pg'),
-                fn ($jn) => $jn->on('pg.unit_kerja_id', '=', 'a.unit_kerja_id')->on('pg.jabatan_id', '=', 'a.jabatan_id'))
             ->when($p['instansi_id'] ?? null, fn ($q, $x) => $q->where('a.instansi_id', $x))
             ->when($p['tahun'] ?? null, fn ($q, $x) => $q->where('a.tahun', $x))
             ->orderBy('i.nama')->orderBy('uk.nama')
             ->get(['i.nama as instansi', 'uk.nama as unit', 'j.nama as jabatan', 'a.tahun', 'a.total_beban_kerja', 'a.waktu_kerja_efektif',
-                'a.kebutuhan_hitung', 'a.kebutuhan', 'a.status', 'pg.n']);
+                'a.kebutuhan_hitung', 'a.kebutuhan', 'a.status', 'a.unit_kerja_id', 'a.jabatan_id']);
+        $eks = $this->monitoring->existingAgregat();
 
-        $baris = $rows->map(function ($r) {
-            $existing = (int) ($r->n ?? 0);
+        $baris = $rows->map(function ($r) use ($eks) {
+            // existing dari agregat Dashboard; unit belum dipadankan = belum ada data (bukan 0)
+            $ada = isset($eks['unit_ada'][$r->unit_kerja_id]);
+            $existing = $ada ? (int) ($eks['jumlah'][$r->unit_kerja_id.'-'.$r->jabatan_id] ?? 0) : null;
             $ej = $existing ? round($r->total_beban_kerja / ($existing * $r->waktu_kerja_efektif), 2) : null;
 
             return [$r->instansi, $r->unit, $r->jabatan, $r->tahun, round($r->total_beban_kerja / 60), (float) $r->kebutuhan_hitung, $r->kebutuhan,
-                $existing, $ej, Referensi::pej($ej)['nilai'] ?? '-', $r->status];
+                $existing ?? 'belum ada data', $ej, Referensi::pej($ej)['nilai'] ?? '-', $r->status];
         })->all();
 
         return [
@@ -175,19 +185,6 @@ class LaporanService
             'baris' => $baris,
             'total' => null,
             'angka' => ['abk' => count($baris), 'final' => collect($baris)->where(10, 'final')->count()],
-        ];
-    }
-
-    private function tidakBergerak(array $filters, int $bulan): array
-    {
-        $rows = $this->histori->analisis(empty($filters['instansi_id']) ? 'instansi' : 'unit', $filters, $bulan, true);
-
-        return [
-            'kolom' => ['Nama', 'Induk', 'Kebutuhan', "Existing {$bulan} bln lalu", 'Existing kini', 'Selisih', 'Terakhir bergerak', 'Kondisi'],
-            'baris' => $rows->map(fn ($r) => [$r['nama'], $r['induk'], $r['kebutuhan'], $r['existing_awal'], $r['existing'], $r['selisih'],
-                $r['terakhir_bergerak'] ? substr($r['terakhir_bergerak'], 0, 10) : 'belum pernah', $r['kondisi']])->all(),
-            'total' => null,
-            'angka' => ['tidak_bergerak' => $rows->count(), 'bermasalah' => $rows->whereIn('kondisi', ['kurang', 'kosong', 'lebih'])->count()],
         ];
     }
 
@@ -212,8 +209,7 @@ class LaporanService
         $abk = DB::table('anjab_abks as a')->where('a.status', 'final')
             ->whereRaw('a.tahun = (SELECT MAX(b.tahun) FROM anjab_abks b WHERE b.unit_kerja_id = a.unit_kerja_id AND b.jabatan_id = a.jabatan_id AND b.status = ?)', ['final'])
             ->select('a.unit_kerja_id', 'a.jabatan_id', 'a.kebutuhan', 'a.tahun');
-        $existing = DB::table('pegawais')->where('is_active', true)->groupBy('unit_kerja_id', 'jabatan_id')
-            ->selectRaw('unit_kerja_id, jabatan_id, COUNT(*) as jumlah');
+        $eks = $this->monitoring->existingAgregat();
 
         $rows = DB::table('kebutuhan_sementara as k')
             ->join('instansis as i', 'i.id', '=', 'k.instansi_id')
@@ -221,18 +217,17 @@ class LaporanService
             ->join('unit_kerjas as u', 'u.id', '=', 'k.unit_kerja_id')
             ->join('jabatans as j', 'j.id', '=', 'k.jabatan_id')
             ->leftJoinSub($abk, 'ab', fn ($q) => $q->on('ab.unit_kerja_id', '=', 'k.unit_kerja_id')->on('ab.jabatan_id', '=', 'k.jabatan_id'))
-            ->leftJoinSub($existing, 'ex', fn ($q) => $q->on('ex.unit_kerja_id', '=', 'k.unit_kerja_id')->on('ex.jabatan_id', '=', 'k.jabatan_id'))
             ->when($filters['instansi_id'] ?? null, fn ($q, $id) => $q->where('k.instansi_id', $id))
             ->when($filters['unit_ids'] ?? null, fn ($q, $ids) => $q->whereIn('k.unit_kerja_id', $ids))
             ->when($filters['jenis'] ?? null, fn ($q, $jenis) => $q->where('j.jenis', $jenis))
             ->orderBy('i.nama')->orderBy('u.nama')->orderBy('j.nama')
-            ->get(['i.nama as instansi', 'u.nama as unit', 'j.nama as jabatan', 'k.jumlah as sementara', 'k.status', 'ab.kebutuhan as abk', 'ab.tahun as tahun_abk', 'ex.jumlah as existing']);
+            ->get(['i.nama as instansi', 'u.nama as unit', 'j.nama as jabatan', 'k.jumlah as sementara', 'k.status', 'ab.kebutuhan as abk', 'ab.tahun as tahun_abk', 'k.unit_kerja_id', 'k.jabatan_id']);
 
-        $baris = $rows->map(function ($r) {
+        $baris = $rows->map(function ($r) use ($eks) {
             $keterangan = $r->abk !== null ? 'ABK final menggantikan' : ($r->status === 'menunggu' ? 'Menunggu persetujuan' : 'Masih sementara');
 
             return [$r->instansi, $r->unit, $r->jabatan, (int) $r->sementara, $r->abk !== null ? (int) $r->abk : '-', $r->abk !== null ? (int) $r->abk - (int) $r->sementara : '-',
-                $r->tahun_abk ?? '-', (int) ($r->existing ?? 0), $keterangan];
+                $r->tahun_abk ?? '-', isset($eks['unit_ada'][$r->unit_kerja_id]) ? (int) ($eks['jumlah'][$r->unit_kerja_id.'-'.$r->jabatan_id] ?? 0) : 'belum ada data', $keterangan];
         })->all();
 
         $dgAbk = collect($baris)->filter(fn ($b) => $b[4] !== '-');
@@ -240,7 +235,7 @@ class LaporanService
         return [
             'kolom' => ['Instansi', 'Unit kerja', 'Jabatan', 'Kebutuhan sementara', 'Kebutuhan ABK', 'Selisih (ABK − sementara)', 'Tahun ABK', 'Existing', 'Keterangan'],
             'baris' => $baris,
-            'total' => ['Jumlah', '', '', array_sum(array_column($baris, 3)), $dgAbk->sum(4), $dgAbk->sum(5), '', array_sum(array_column($baris, 7)), ''],
+            'total' => ['Jumlah', '', '', array_sum(array_column($baris, 3)), $dgAbk->sum(4), $dgAbk->sum(5), '', collect($baris)->pluck(7)->filter(fn ($v) => is_int($v))->sum(), ''],
             'angka' => ['posisi' => count($baris), 'sudah_abk' => $dgAbk->count(), 'masih_sementara' => count($baris) - $dgAbk->count()],
         ];
     }

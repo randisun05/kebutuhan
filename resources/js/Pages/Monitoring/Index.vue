@@ -46,7 +46,7 @@
                     <tr>
                         <th>#</th><th>Instansi</th><th class="num">Posisi</th><th class="num">Kebutuhan</th><th class="num">Existing</th>
                         <th class="num">Selisih</th><th class="num">Kurang</th><th class="num">Lebih</th><th class="num">Kosong</th>
-                        <th class="num">Pensiun ≤5th</th><th class="num">Formasi ditetapkan</th><th>Pemenuhan</th><th>Kondisi</th>
+                        <th class="num">Formasi ditetapkan</th><th>Pemenuhan</th><th>Kondisi</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -60,7 +60,6 @@
                         <td class="num text-kurang">{{ num(r.kurang) }}</td>
                         <td class="num text-lebih">{{ num(r.lebih) }}</td>
                         <td class="num">{{ num(r.jabatan_kosong) }}</td>
-                        <td class="num">{{ num(r.pensiun) }}</td>
                         <td class="num">{{ num(r.formasi) }}</td>
                         <td style="min-width: 110px">
                             <div class="small">{{ pct(r.persentase) }}</div>
