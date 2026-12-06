@@ -1,0 +1,49 @@
+# Spesifikasi Fitur SIMONKEB
+
+Matriks fitur menurut kode di branch `integrasi` (versi aplikasi v1.16.0, 6 Des 2026). Sumber rinci perilaku untuk pengguna ada di `docs/panduan/`. Penanda: **[FAKTA]** dari repo, **[PERLU DILENGKAPI TIM]** tidak ada di repo. Kriteria uji menunjuk ke berkas di `tests/`.
+
+## 1. Cara membaca
+
+Setiap fitur punya ID `F-xx`. Kolom **Input/Output** menyebut data masuk dan hasil. **Aturan bisnis** adalah aturan yang dipaksakan kode. **Kasus tepi** adalah situasi yang sudah ditangani atau wajib diuji. **Kriteria uji** adalah tes otomatis yang menjaganya.
+
+## 2. Matriks fitur inti
+
+| ID | Fitur | Input / Output | Aturan bisnis | Kasus tepi | Kriteria uji |
+| --- | --- | --- | --- | --- | --- |
+| F-01 | Autentikasi dan peran | Input: email+sandi atau SSO SIASN (NIP). Output: sesi, menu sesuai peran. | 6 peran (`admin`, `verifikator_bkn`, `validator_kemenpan`, `operator_instansi`, `pimpinan`, `pembina`). SSO mencocokkan hanya NIP. 2FA wajib bagi peran di `WAJIB_2FA_PERAN`. Login manual dapat dimatikan (`LOGIN_MANUAL`). | Akun nonaktif ditolak. NIP SSO tak terdaftar ditolak dan tercatat. Login dibatasi 5/menit. | `AccessTest`, `SsoSiasnTest`, `LoginThrottleTest`, `KeamananTest` |
+| F-02 | Data master organisasi | Input: instansi, unit kerja (hierarki), jabatan, impor Excel. Output: master data. | Operator instansi hanya instansinya. Instansi nonaktif (arsip) tersaring dari agregat, daftar, laporan, histori; data tidak dihapus. Kode ID SIASN dipilih dari referensi Dashboard. | Unit induk berbeda instansi ditolak. Instansi baru tanpa unit. | `FormUnitKerjaTest`, `InstansiArsipTest`, `PilihIdSiasnTest`, `ImporInstansiTest`, `IsiIdInstansiTest` |
+| F-03 | Data pegawai existing | Input: formulir, impor Excel, sinkron SIASN, isi otomatis NIP dari Dashboard. Output: `pegawais`, riwayat mutasi. | Pegawai JF yang diisi dari Dashboard: nama, instansi, jabatan terkunci (`kunci_dashboard`); impor dan SIASN melewati kolom terkunci dan melaporkannya. NIP tak ditemukan: isi manual, ditandai `perlu_verifikasi`. | NIP ganda; NIP ditemukan nonaktif; Dashboard gagal (isi manual tetap bisa). | `RingkasNipTest`, `SiasnSyncTest`, `KualitasDataTest` |
+| F-04 | Anjab dan ABK | Input: informasi jabatan, uraian tugas, volume, waktu. Output: kebutuhan pegawai, efektivitas. | Rumus ABK PermenPANRB 1/2020 (beban kerja disetahunkan, periode ke jam kerja efektif, proyeksi pertumbuhan). | Volume kosong; satuan periode berbeda; salin tahun. | `Unit/RumusAbkTest`, `AbkManagementTest` |
+| F-05 | Kebutuhan sementara | Input: jumlah+dasar per posisi (unit × jabatan), isi massal, impor Excel. Output: kebutuhan dipakai sampai ABK final. | ABK final menggantikan. Dua jalur per instansi: Standar (ABK) dan Manual dari existing. Persetujuan admin opsional; isian operator menunggu persetujuan tidak dipakai. Pratinjau sebelum isi massal; batal 30 hari. | Posisi yang sudah ber-ABK/sementara tidak ditimpa; jumlah 0 menghapus. | `JalurKebutuhanTest`, `KeterpaduanTest` |
+| F-06 | Monitoring kebutuhan vs existing | Output: kurang, kosong, lebih, ideal per instansi, unit, jabatan. | Satuan = posisi (unit × jabatan); kelebihan tidak menutup kekurangan unit lain. Ideal 90–110%. | Posisi tanpa ABK; instansi nonaktif; sub-unit. | `MonitoringServiceTest`, `InstansiArsipTest` |
+| F-07 | Usulan kebutuhan dan penetapan | Input: usulan, rincian, surat. Output: alur status dan SK. | Status: draft, diajukan, verifikasi_bkn, pertimbangan_teknis, validasi_kemenpan, ditetapkan, dikembalikan, ditolak. Aksi dibatasi peran dan status. Saran sistem per jabatan; angka melebihi saran hanya ditandai. | Usulan ganda (dikurangi formasi tertunda); dikembalikan. | `UsulanWorkflowTest`, `UsulanLanjutanTest` |
+| F-08 | Proyeksi 5 tahun dan redistribusi | Output: proyeksi pensiun dan kebutuhan, saran redistribusi. | Memakai pegawai aktif dan ABK/sementara. | Pegawai tanpa tanggal pensiun. | `KeterpaduanTest` **[PERLU DILENGKAPI TIM]**: tes khusus proyeksi belum ada terpisah. |
+| F-09 | Peringatan dini | Output: peringatan dengan tingkat, status, tindak lanjut. | 13 aturan di `PeringatanService::ATURAN`, ambang dari `config/simonkeb.php` (`PERINGATAN_*`). Upsert per kunci objek; kondisi hilang = otomatis selesai. Aturan `jf_kurang_dashboard` hanya untuk kekurangan **pasti** (sel disamarkan tidak dihitung). | Notifikasi email opsional (`NOTIFIKASI_EMAIL`). | `HistoriPeringatanTest`, `BandingInstansiTest`, `SiasnLanjutanTest` |
+| F-10 | Histori dan snapshot | Output: rekam bulanan, log perubahan, analisis unit tak bergerak. | Snapshot harian 23.30; hanya instansi aktif. | | `HistoriPeringatanTest` |
+| F-11 | Laporan | Output: 9 jenis laporan, Excel dan PDF. | Instansi nonaktif tersaring. | Data besar (memori) | **[PERLU DILENGKAPI TIM]**: tes khusus laporan belum teridentifikasi. |
+| F-12 | Integrasi SIASN | Input: kredensial SIASN. Output: sinkron unor/pegawai, peta jabatan/unor. | Mode dan kunci lewat `SIASN_*`; sinkron terjadwal opsional; kolom terkunci dilewati. | Jabatan SIASN belum dipetakan dicatat. | `SiasnSyncTest`, `PemetaanJabatanSiasnTest` |
+| F-13 | Asisten AI | Output: draf anjab, analisis monitoring, saran peringatan, justifikasi usulan. | Lewat `AsistenAi::riwayat()`, hasil dipakai ulang; panggil ulang hanya dengan "Buat ulang". Lihat `AI_ENGINE_SPEC.md`. | Semua kunci mencapai batas; AI nonaktif; JSON rusak tidak disimpan. | `AiTest` |
+| F-14 | Rekomendasi JF MASN | Input: Excel rekap tim data (pratinjau). Output: rekomendasi BKN, penetapan KemenPANRB per instansi × jabatan pokok × jenjang. | Dinamis: jabatan pokok, jenjang, sumber, profil impor adalah data. Angka berversi di `kebutuhan_fakta`. Isolasi per instansi pembina. | Alias instansi tak dikenal; banyak surat per sel. | `RekomendasiJfTest`, `PembinaJfTest`, `WawasanRekomendasiJfTest`, `BknStarterSeederTest` |
+| F-15 | Perbandingan kebutuhan JF | Output: sumber berdampingan (rekom, penetapan, bezetting, ABK, pegawai, Dashboard) + konteks ukom/pembinaan. | Hanya referensi, tidak ada angka "benar". Ambang beda `PERBANDINGAN_AMBANG_BEDA`. | Sel Dashboard disamarkan tidak ditulis. | `PerbandinganJfTest`, `RekapDashboardTest` |
+| F-16 | Referensi baku dan tautan | Input: referensi dari Dashboard. Output: kode baku pada master. | Pencocokan hanya lewat kode baku, bukan nama. Tautan otomatis tiap malam. | Alias belum berkode. | `TautanReferensiTest`, `IntegrasiPusbinTest` |
+| F-17 | Konsol Integrasi dan status | Output: lampu status, "Perlu tindakan", koneksi, outbox, dataset, log. | Hanya admin (`kelola-integrasi`). Token terenkripsi, tak ditampilkan ulang. | Koneksi nonaktif; 401/403/409. | `IntegrasiTest`, `IntegrasiPusbinTest` |
+| F-18 | Kirim rekomendasi dan kebutuhan ke Dashboard | Output: `POST /ingest/{dataset}` | Outbox, `Idempotency-Key`, ulang bertahap 1 s.d. 480 menit, maksimal 9 percobaan. Sumber asal Dashboard tidak dikirim balik. 409 = ditolak tanpa ulang. | `rejected>0` walau HTTP 200. | `KirimKeDashboardTest` |
+| F-19 | Bezetting fakta berversi dari Dashboard | Input: `/jf/bezetting`. Output: `kebutuhan_fakta` sumber Dashboard. | Cocok lewat kode baku; PNS+PPPK dijumlahkan; kombinasi yang hilang dicatat 0 sebagai versi baru; sel disamarkan **tidak** dinolkan. | Kode tak dikenal dilaporkan, tidak membuat master. | `DashboardJfApiTest` |
+| F-20 | Salinan agregat Dashboard | Input: `/jf/bezetting`, `/jf/pensiun`, `/ukom/rekap`, `/pembinaan/rekap`. Output: tabel `bezetting_dashboard`, `pensiun_dashboard`, `rekap_ukom`, `rekap_pembinaan`. | Ganti utuh per transaksi; gagal di tengah = salinan lama dipertahankan. Sel disamarkan = NULL. Kartu di Monitoring instansi: bezetting, pensiun, ukom/pembinaan. | Instansi tanpa ID SIASN; salinan belum ada (kartu tidak tampil). | `RekapDashboardTest`, `BezettingDashboardTest` |
+| F-21 | Perbandingan kebutuhan instansi vs bezetting Dashboard (tingkat instansi) | Output: tabel jabatan × jenjang, status kurang / belum pasti / cukup / lebih / tanpa kebutuhan; kartu Dashboard KEB; peringatan. | Tingkat instansi, tanpa unit. Sumber kebutuhan = sumber fakta jenis kebutuhan menurut urutan. Sel disamarkan = "belum pasti" bila kebutuhan melebihi angka yang diketahui. Tanpa data Dashboard = "belum ada data", bukan nol. Baris tak ada pada instansi berdata dianggap 0. | Tanpa ID SIASN; tanpa salinan; total minimal. | `BandingInstansiTest` |
+| F-22 | Daftar pegawai JF MASN (baca-tembus) | Input: instansi (wajib), jabatan, jenjang, kursor. Output: tabel NIP, nama, jabatan, jenjang, status dari Dashboard. | Admin dan operator instansi saja; operator dipaksa ke instansinya. Tanpa simpan di DB/log/cache. Audit `akses-data` (siapa, instansi). 25 per halaman. | Izin `jf-detail` belum ada (pesan jelas); batas laju 429; ID SIASN kosong. | `DaftarPegawaiJfTest` |
+| F-23 | Panduan pengguna dan "Apa yang baru" | Output: panduan di aplikasi, PDF. | Perubahan terlihat pengguna wajib memperbarui panduan; penanda dinamis dibangkitkan dari kode. | Menu tanpa panduan. | `PanduanTest` |
+| F-24 | Pemantauan kesehatan | Output: `GET /health` JSON. | 503 bila DB mati; `perlu_perhatian` bila scheduler terlambat atau job gagal. | | `HealthTest` |
+
+## 3. Fitur yang belum ada atau ditunda
+
+- **KEB-05** (hentikan jalur JF lama dan koneksi `ujikom`): belum, menunggu keputusan pengguna (`INTEGRASI.md` bagian B).
+- Peringatan/ABK/Usulan memakai existing per unit dari data lokal; angka tingkat instansi dari Dashboard hanya di F-21.
+- Pensiun per orang: tidak tersedia dari sumber Dashboard; kartu menyebutnya demikian.
+
+## 4. Kriteria penerimaan umum
+
+1. `php -d memory_limit=1G vendor/bin/phpunit` hijau (221 tes pada commit `49a156e`).
+2. `vendor/bin/pint --test` hijau.
+3. Panduan dan `perubahan.md` diperbarui untuk perubahan yang terlihat pengguna.
+4. Tidak ada NIP/nama/token di kode, tes, log, atau dokumen.

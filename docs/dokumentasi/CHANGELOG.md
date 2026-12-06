@@ -1,0 +1,144 @@
+# Changelog SIMONKEB
+
+Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/) dan versi mengikuti penomoran aplikasi yang sudah berjalan (`docs/panduan/perubahan.md`, terbaru v1.16.0). Sumber rinci per versi untuk pengguna tetap `docs/panduan/perubahan.md`; berkas ini adalah ringkasan teknis untuk pengembang dan tidak menggantikannya.
+
+**Catatan penomoran:** permintaan awal menyebut baseline v0.1.0. Karena aplikasi sudah merilis v1.0.0 sampai v1.16.0, nomor 0.1.0 dipakai hanya untuk **paket dokumentasi** (entri `Dokumentasi 0.1.0` di bawah) agar tidak bentrok dengan versi aplikasi. **[ASUMSI]** Tim setuju; bila tidak, ganti sesuai kebijakan versi.
+
+## [Belum dirilis]
+
+### Added
+- Perbandingan kebutuhan instansi vs bezetting Dashboard tingkat instansi: kartu di Monitoring instansi dan Dashboard KEB, aturan Peringatan dini `jf_kurang_dashboard` (commit `49a156e`, tercakup di v1.16.0).
+
+## [Dokumentasi 0.1.0] - 2026-12-06
+
+### Added
+- Paket dokumentasi `docs/dokumentasi/`: ARCHITECTURE, MODULE_MAP, `.clauderules`, FEATURE_SPEC, CHANGELOG, ADR 0001-0004, API_SPECIFICATION, AI_ENGINE_SPEC, AI_CODE_AUDIT_CHECKLIST, DEPLOYMENT_OPS, diagram PNG, dan satu berkas DOCX gabungan.
+
+## [1.16.0] - 2026-12-06
+
+### Added
+- Bezetting JF agregat dari Dashboard (`bezetting_dashboard`, 2.985 baris pada pemuatan lokal) dan proyeksi pensiun agregat (`pensiun_dashboard`) di Monitoring instansi; sel disamarkan disimpan NULL dan tampil "<5".
+- Layar Daftar pegawai JF MASN baca-tembus (`/pegawai-jf`, scope `jf-detail`) dengan audit `akses-data`.
+- Perintah `referensi:impor-instansi` (muat instansi dari referensi Dashboard, arsipkan instansi contoh).
+- Kartu "Dari ekosistem" di Dashboard KEB (rekap ukom dan pembinaan).
+- Perbandingan kebutuhan vs bezetting tingkat instansi dan aturan peringatan `jf_kurang_dashboard`.
+
+### Changed
+- Instansi nonaktif disaring dari agregat Dashboard, Monitoring, Laporan, Histori, dan daftar.
+- Jadwal malam menambah `integrasi:tarik-rekap bezetting` (03.50) dan `pensiun` (03.55).
+
+### Security
+- Jalur Dashboard tidak menyalin data pribadi ASN; scope `jf` dicabut dari klien KEB (ADR-0002).
+
+## [1.15.0] - 2026-12-05
+
+### Added
+- Kartu "Dari ekosistem" di Dashboard; pemilih ID SIASN dari referensi Dashboard pada form Instansi dan Jabatan; Status Integrasi berbahasa biasa.
+
+### Changed
+- Menu Integrasi membuka Status Integrasi; pengaturan teknis pindah ke "Lanjutan".
+
+## [1.14.0] - 2026-12-04
+
+### Added
+- `referensi:isi-id-instansi` mengisi ID Instansi SIASN yang kosong (hanya yang cocok pasti).
+
+## [1.13.0] - 2026-12-04
+
+### Changed
+- Pegawai JF yang diisi dari Dashboard mengunci nama, instansi, jabatan; impor Excel dan sinkron SIASN melewati kolom terkunci dan melaporkannya.
+
+## [1.12.0] - 2026-12-03
+
+### Added
+- Isi otomatis formulir pegawai dari NIP lewat Dashboard (`/jf/ringkas/{nip}`); tak ditemukan = manual dan ditandai perlu diverifikasi.
+
+## [1.11.0] - 2026-12-03
+
+### Added
+- Rekap ukom dan pembinaan per instansi di Monitoring instansi (informasi saja).
+
+## [1.10.4] - [1.10.1] - 2026-11-30
+
+### Fixed
+- 409 konflik kunci idempoten langsung ditolak tanpa ulang (1.10.4); 401/403 berstatus gagal dan dicoba ulang (1.10.3); tautan otomatis memetakan alias berkode baku (1.10.2); bezetting mengikuti Dashboard lebih rapat dengan pencatatan 0 versi baru dan pemeriksaan selisih total (1.10.1).
+
+## [1.10.0] - 2026-11-30
+
+### Added
+- Menu Integrasi (koneksi, dataset kirim, outbox, referensi, log), kode referensi baku, kirim rekomendasi dan kebutuhan ke Dashboard dengan rekonsiliasi harian, konteks Dashboard di Perbandingan JF, saklar "Sinkron JF lama".
+
+### Changed
+- Bezetting dari Dashboard memakai kontrak baru (kode baku, PNS+PPPK dijumlahkan, baris belum terpetakan dilaporkan).
+- Pengaturan koneksi Dashboard pindah dari `.env` ke tabel `api_connections`.
+
+## [1.9.0] - 2026-11-28
+
+### Added
+- Perbandingan Kebutuhan JF (sumber berdampingan), sumber pembanding langsung ABK dan Pegawai, perintah `jf:tarik-dashboard`.
+
+## [1.8.0] - 2026-11-27
+
+### Added
+- Rekomendasi JF MASN (impor Excel dengan pratinjau), banyak instansi pembina dan peran `pembina`, Wawasan, kaitan jabatan ke JF, `BknStarterSeeder`, master dinamis.
+
+## [1.7.1] - 2026-11-08
+
+### Fixed
+- Pilihan Instansi tidak hilang pada form tanpa instansi terpilih; pesan galat validasi berbahasa Indonesia; pesan login terlalu sering; perubahan unit tanpa induk tidak galat.
+
+## [1.7.0] - 2026-11-07
+
+### Added
+- Pratinjau dan pembatalan isi massal, persetujuan admin opsional, laporan perbandingan sementara vs ABK, Kualitas Data lengkap, pemetaan jabatan dan unor SIASN, dua aturan peringatan baru, `/health`, `docs/DEPLOY.md`.
+
+## [1.6.0] - 2026-11-06
+
+### Added
+- Dua jalur kebutuhan per instansi, isi dari existing/formasi, impor Excel kebutuhan sementara, pemetaan jabatan SIASN, menu Kualitas Data.
+
+## [1.5.0] - 2026-10-28
+
+### Added
+- Kebutuhan sementara, saran sistem pada usulan, pegawai ditautkan ke formasi, Kesiapan ABK, justifikasi AI.
+
+### Changed
+- "Tarik dari ABK" memakai ABK tahun usulan dan mengurangi formasi tertunda dan usulan lain yang diproses.
+
+## [1.4.0] - 2026-10-07
+
+### Added
+- Asisten AI (Gemini) dengan riwayat hasil dan rotasi hingga 5 kunci.
+
+## [1.3.1] - 2026-09-28
+
+### Security
+- Login SSO hanya mencocokkan NIP (email tidak dipakai); filter unit kerja dibatasi ke instansi terpilih.
+
+### Added
+- Login manual dapat dimatikan administrator.
+
+## [1.3.0] - 2026-09-26
+
+### Added
+- Panduan pengguna di dalam aplikasi dengan penanda dinamis dan "Apa yang baru".
+
+## [1.2.0] - 2026-09-25
+
+### Added
+- Login SSO SIASN, Histori Existing, Peringatan Dini (10 jenis), Pusat Laporan, Dashboard Data.
+
+## [1.1.0] - 2026-09-25
+
+### Added
+- Integrasi SIASN, manajemen organisasi, ABK lengkap, proyeksi 5 tahun, redistribusi, 2FA, log audit.
+
+## [1.0.0] - 2026-09-24
+
+### Added
+- Rilis awal: data master, Anjab/ABK, usulan sampai penetapan, monitoring kebutuhan vs existing.
+
+## Kategori yang belum dipakai
+
+- **Deprecated**: jalur JF lama (`JfPembinaClient`, `jf:sync`, `jf:impor-ujikom`, koneksi `ujikom`, tabel `jf_asn`) berstatus *akan dihentikan* (KEB-05, belum dijadwalkan).
+- **Removed**: belum ada penghapusan fitur yang tercatat selama 1.0.0 s.d. 1.16.0.
