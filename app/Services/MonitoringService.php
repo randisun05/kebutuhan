@@ -3,13 +3,11 @@
 namespace App\Services;
 
 use App\Enums\UsulanStatus;
-use App\Models\Pengaturan;
 use App\Models\UnitKerja;
 use App\Support\Referensi;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 /**
  * Menghitung perbandingan kebutuhan (hasil ABK final, atau kebutuhan sementara selama posisi
@@ -31,7 +29,6 @@ class MonitoringService
     /** Query posisi: satu baris per unit kerja + jabatan. */
     public function positionsQuery(array $filters = []): Builder
     {
-        $horizon = now()->addYears(Referensi::HORIZON_PROYEKSI_TAHUN)->toDateString();
 
         // ABK final terbaru per posisi (opsional dibatasi s.d. tahun tertentu)
         $tahunAbk = $filters['tahun_abk'] ?? null;
@@ -51,12 +48,7 @@ class MonitoringService
                 ->when($tahunAbk, fn ($w) => $w->where('b.tahun', '<=', (int) $tahunAbk)))
             ->selectRaw('ks.instansi_id as instansi_id, ks.unit_kerja_id as unit_kerja_id, ks.jabatan_id as jabatan_id, ks.jumlah as k, 0 as e, 0 as p, 0 as f, 0 as a, 1 as sm');
 
-        $pegawai = $this->eksistingDariDashboard()
-            ? $this->eksistingAgregatDashboard()
-            : DB::table('pegawais')
-                ->where('is_active', true)
-                ->groupBy('instansi_id', 'unit_kerja_id', 'jabatan_id')
-                ->selectRaw('instansi_id, unit_kerja_id, jabatan_id, 0 as k, COUNT(*) as e, SUM(CASE WHEN tmt_pensiun IS NOT NULL AND tmt_pensiun <= ? THEN 1 ELSE 0 END) as p, 0 as f, 0 as a, 0 as sm', [$horizon]);
+        $pegawai = $this->eksistingAgregatDashboard();
 
         $formasi = DB::table('usulan_details as d')
             ->join('usulans as u', 'u.id', '=', 'd.usulan_id')
@@ -141,26 +133,14 @@ class MonitoringService
             COALESCE(SUM(CASE WHEN p.eks_ada = 0 THEN 1 ELSE 0 END), 0) as belum_ada_data_posisi';
     }
 
-    /**
-     * Sumber angka existing per unit: 'dashboard' (agregat per unit + padanan unit) atau 'lokal' (tabel pegawais, bawaan SEMENTARA
-     * selama padanan unit belum terisi). Setelah tabel pegawais dihapus, sumber otomatis dashboard dan cabang lokal tidak terpakai
-     * lagi (cabang ini ikut dihapus bersama migrasi penghapusan pegawais).
-     */
-    public function eksistingDariDashboard(): bool
-    {
-        return ! Schema::hasTable('pegawais') || Pengaturan::nilai('eksisting.sumber', 'lokal') === 'dashboard';
-    }
-
-    /** Ekspresi SQL kolom eks_ada: pada sumber Dashboard, 1 hanya bila unit KEB sudah dipadankan ke unit SIASN. */
+    /** Ekspresi SQL kolom eks_ada: 1 hanya bila unit KEB sudah dipadankan ke unit SIASN. */
     private function eksistingAdaSql(): string
     {
-        return $this->eksistingDariDashboard()
-            ? '(CASE WHEN EXISTS (SELECT 1 FROM padanan_unit_siasn pd WHERE pd.unit_kerja_id = x.unit_kerja_id) THEN 1 ELSE 0 END) as eks_ada'
-            : '1 as eks_ada';
+        return '(CASE WHEN EXISTS (SELECT 1 FROM padanan_unit_siasn pd WHERE pd.unit_kerja_id = x.unit_kerja_id) THEN 1 ELSE 0 END) as eks_ada';
     }
 
     /**
-     * Existing per posisi dari agregat bezetting per unit Dashboard (tanpa pegawais). Unit KEB dicari lewat padanan_unit_siasn
+     * Existing per posisi dari agregat bezetting per unit Dashboard. Unit KEB dicari lewat padanan_unit_siasn
      * (instansi_siasn_id + unor_id), jabatan lewat jabatans.siasn_jabatan_id. Pensiun per orang tidak tersedia (0).
      */
     private function eksistingAgregatDashboard(): Builder

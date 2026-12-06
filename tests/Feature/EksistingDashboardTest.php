@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Pengaturan;
 use App\Models\Peringatan;
 use App\Services\MonitoringService;
 use App\Services\PeringatanService;
@@ -36,18 +35,15 @@ class EksistingDashboardTest extends TestCase
         return [$ins, $padan, $lepas];
     }
 
-    public function test_tanpa_tabel_pegawais_sumber_otomatis_dashboard(): void
+    public function test_existing_selalu_dari_dashboard(): void
     {
         [$ins] = $this->siapkan();
-        $this->assertTrue(app(MonitoringService::class)->eksistingDariDashboard());
         $this->assertSame(3, app(MonitoringService::class)->summary(['instansi_id' => $ins->id])['existing']);
     }
 
     public function test_sumber_dashboard_memakai_agregat_dan_unit_belum_dipadankan_belum_ada_data(): void
     {
         [$ins, $padan, $lepas] = $this->siapkan();
-        $this->artisan('eksisting:sumber dashboard')->assertSuccessful();
-        $this->assertSame('dashboard', Pengaturan::nilai('eksisting.sumber'));
 
         $svc = app(MonitoringService::class);
         $s = $svc->summary(['instansi_id' => $ins->id]);
@@ -63,18 +59,12 @@ class EksistingDashboardTest extends TestCase
         $this->assertSame(0, $svc->positions(['instansi_id' => $ins->id, 'status' => 'kosong'])->count(), 'tanpa data bukan kosong');
     }
 
-    public function test_perintah_menolak_nilai_lain(): void
-    {
-        $this->artisan('eksisting:sumber lainnya')->assertFailed();
-    }
-
     public function test_peringatan_abk_kedaluwarsa_memakai_agregat_dashboard(): void
     {
         [$ins, $padan] = $this->siapkan();
         $j2 = $this->jabatan('PRA');
         $j2->update(['siasn_jabatan_id' => 'J-PRA']);
         DB::table('bezetting_unit_dashboard')->insert(['instansi_siasn_id' => 'INS-X', 'unor_id' => 'U1', 'unor_nama' => 'Biro Padan', 'jabatan_siasn_id' => 'J-PRA', 'jenjang_kode' => 'AM', 'jumlah' => 3, 'disalin_pada' => now()]);
-        $this->artisan('eksisting:sumber dashboard')->assertSuccessful();
 
         app(PeringatanService::class)->deteksi(false);
         $p = Peringatan::where('kode', 'abk_kedaluwarsa')->where('instansi_id', $ins->id)->first();
