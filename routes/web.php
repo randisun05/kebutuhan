@@ -21,6 +21,7 @@ use App\Http\Controllers\KualitasDataController;
 use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\MonitoringController;
 use App\Http\Controllers\NotifikasiController;
+use App\Http\Controllers\PadananUnitController;
 use App\Http\Controllers\PanduanController;
 use App\Http\Controllers\PedomanController;
 use App\Http\Controllers\PegawaiController;
@@ -130,6 +131,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/pegawai/import', [PegawaiController::class, 'importForm'])->name('pegawai.import.form');
         Route::post('/pegawai/import', [PegawaiController::class, 'import'])->name('pegawai.import');
         Route::get('/pegawai/template', [PegawaiController::class, 'template'])->name('pegawai.template');
+        Route::get('/padanan-unit', [PadananUnitController::class, 'index'])->name('padanan-unit');
+        Route::put('/padanan-unit', [PadananUnitController::class, 'simpan'])->name('padanan-unit.simpan');
         Route::get('/pegawai-jf', DaftarPegawaiJfController::class)->middleware('throttle:30,1')->name('pegawai-jf');
         Route::post('/pegawai/ringkas-nip', [PegawaiController::class, 'ringkasNip'])->name('pegawai.ringkas-nip');
         Route::resource('pegawai', PegawaiController::class)->except('show');
