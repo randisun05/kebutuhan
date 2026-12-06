@@ -34,6 +34,9 @@ Setiap fitur punya ID `F-xx`. Kolom **Input/Output** menyebut data masuk dan has
 | F-22 | Daftar pegawai JF MASN (baca-tembus) | Input: instansi (wajib), jabatan, jenjang, kursor. Output: tabel NIP, nama, jabatan, jenjang, status dari Dashboard. | Admin dan operator instansi saja; operator dipaksa ke instansinya. Tanpa simpan di DB/log/cache. Audit `akses-data` (siapa, instansi). 25 per halaman. | Izin `jf-detail` belum ada (pesan jelas); batas laju 429; ID SIASN kosong. | `DaftarPegawaiJfTest` |
 | F-23 | Panduan pengguna dan "Apa yang baru" | Output: panduan di aplikasi, PDF. | Perubahan terlihat pengguna wajib memperbarui panduan; penanda dinamis dibangkitkan dari kode. | Menu tanpa panduan. | `PanduanTest` |
 | F-24 | Pemantauan kesehatan | Output: `GET /health` JSON. | 503 bila DB mati; `perlu_perhatian` bila scheduler terlambat atau job gagal. | | `HealthTest` |
+| F-25 | Agregat bezetting per unit dari Dashboard | Input: `/jf/bezetting-unit` per instansi ber-ID SIASN (04.05 atau `integrasi:tarik-unit`). Output: `bezetting_unit_dashboard`. | Gagal sebagian mempertahankan salinan lama; 429/401/403 menghentikan putaran. |
+| F-26 | Padanan Unit SIASN | Input: unit Dashboard (instansi_siasn_id + unor_id) dan unit KEB. Output: `padanan_unit_siasn`, diaudit. | Usulan nama tidak otomatis; unit belum dipadankan = "belum ada data". |
+| F-27 | Sumber existing per unit (lokal/dashboard) | Input: `eksisting:sumber`. Output: Monitoring/ABK/usulan memakai agregat Dashboard. | Bawaan lokal; pensiun per orang tidak tersedia pada sumber dashboard. |
 
 ## 3. Fitur yang belum ada atau ditunda
 

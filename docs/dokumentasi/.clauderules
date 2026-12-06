@@ -9,6 +9,8 @@
    Tampilan per orang hanya BACA-TEMBUS (rute /pegawai-jf) dan hanya di memori satu permintaan.
    - Jalur lama jf_asn (JfPembina, impor ujikom) sudah dihapus (KEB-05 final); jangan dihidupkan kembali dan jangan
      membuat tabel/kolom NIP atau nama ASN baru (dijaga TanpaDataPribadiJfTest).
+   - KEB TIDAK menyimpan pegawai (JF maupun non-JF, keputusan pengguna 7 Des 2026): tabel pegawais sedang dipensiunkan; jangan menambah
+     pemakai/penulis baru. Existing per unit = agregat Dashboard + padanan_unit_siasn (kunci instansi_siasn_id + unor_id, bukan nama; ADR-0005).
    - pegawais (input operator/impor Excel/SIASN umum) di luar aturan ini, tetapi data dari Dashboard tidak boleh masuk ke sana
      kecuali pengisian otomatis satu NIP oleh operator (RingkasNipService) dengan kolom terkunci.
 2. Sel yang disamarkan Dashboard (null, kurang dari 5) TIDAK PERNAH dijumlah sebagai 0. Simpan NULL, tampilkan "<5",

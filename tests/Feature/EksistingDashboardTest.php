@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\Pengaturan;
+use App\Models\Peringatan;
 use App\Services\MonitoringService;
+use App\Services\PeringatanService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Concerns\BuildsKebutuhanData;
@@ -67,5 +69,20 @@ class EksistingDashboardTest extends TestCase
     public function test_perintah_menolak_nilai_lain(): void
     {
         $this->artisan('eksisting:sumber lainnya')->assertFailed();
+    }
+
+    public function test_peringatan_abk_kedaluwarsa_memakai_agregat_dashboard(): void
+    {
+        [$ins, $padan] = $this->siapkan();
+        $j2 = $this->jabatan('PRA');
+        $j2->update(['siasn_jabatan_id' => 'J-PRA']);
+        DB::table('bezetting_unit_dashboard')->insert(['instansi_siasn_id' => 'INS-X', 'unor_id' => 'U1', 'unor_nama' => 'Biro Padan', 'jabatan_siasn_id' => 'J-PRA', 'jenjang_kode' => 'AM', 'jumlah' => 3, 'disalin_pada' => now()]);
+        $this->artisan('eksisting:sumber dashboard')->assertSuccessful();
+
+        app(PeringatanService::class)->deteksi(false);
+        $p = Peringatan::where('kode', 'abk_kedaluwarsa')->where('instansi_id', $ins->id)->first();
+        $this->assertNotNull($p);
+        $this->assertSame(1, $p->data['tanpa_abk'], 'hanya posisi berpegawai menurut Dashboard yang belum punya ABK');
+        $this->assertSame(0, Peringatan::whereIn('kode', ['data_usang', 'pensiun_mendatang', 'kualitas_data_rendah'])->count());
     }
 }

@@ -10,6 +10,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/) dan ve
 - **KEB-05 final** (7 Des 2026): jalur JF lama dihapus: `jf:sync`, `jf:impor-ujikom`, `JfAsnSyncService`, `JfPembinaClient`, job sinkron, model `JfAsn*`, saklar "Sinkron JF lama" di Integrasi, konfigurasi `jfpembina`, koneksi basis data `ujikom`, dan variabel `.env` terkait. Migrasi `2026_12_07_000000_hapus_jf_asn_data_pribadi` menghapus tabel `jf_asn`, `jf_asn_sync_runs`, `jf_asn_sync_items` dan kolom hitungan sinkron `ref_instansi_bkn` (**belum dijalankan**; menunggu aba-aba induk).
 
 ### Added
+- Agregat bezetting per unit dari Dashboard (`integrasi:tarik-unit`, tabel `bezetting_unit_dashboard`), padanan unit SIASN ke unit KEB (menu *Padanan Unit SIASN*, tabel `padanan_unit_siasn`), sumber existing per unit `eksisting:sumber` (lokal|dashboard), menu sidebar *Eksisting JF (dari Dashboard)*, ADR-0005.
 - Tes `TanpaDataPribadiJfTest`: tidak ada tabel/kolom NIP atau nama ASN di luar daftar dikenal.
 - Perbandingan kebutuhan instansi vs bezetting Dashboard tingkat instansi: kartu di Monitoring instansi dan Dashboard KEB, aturan Peringatan dini `jf_kurang_dashboard` (commit `49a156e`, tercakup di v1.16.0).
 

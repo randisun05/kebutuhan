@@ -48,14 +48,14 @@ class PeringatanService
             ->merge($this->jabatanKosong())
             ->merge($this->unitTidakSeimbang($cfg))
             ->merge($this->stagnan($cfg))
-            ->merge($this->dataUsang($cfg))
+            ->merge($this->dariDashboard() ? collect() : $this->dataUsang($cfg))
             ->merge($this->abkKedaluwarsa($cfg))
-            ->merge($this->pensiunMendatang($cfg))
+            ->merge($this->dariDashboard() ? collect() : $this->pensiunMendatang($cfg))
             ->merge($this->usulanTertahan($cfg))
             ->merge($this->formasiBelumTerisi($cfg))
             ->merge($this->siasnGagal())
             ->merge($this->petaSiasnBelum($cfg))
-            ->merge($this->kualitasDataRendah($cfg))
+            ->merge($this->dariDashboard() ? collect() : $this->kualitasDataRendah($cfg))
             ->merge($this->jfKurangDashboard());
 
         $now = now();
@@ -194,20 +194,35 @@ class PeringatanService
             ])->values();
     }
 
+    /** Sumber existing per unit adalah agregat Dashboard: aturan yang butuh data per orang (data usang, pensiun, kualitas data) tidak dijalankan. */
+    private function dariDashboard(): bool
+    {
+        return $this->monitoring->eksistingDariDashboard();
+    }
+
     /** Per instansi: jabatan berpegawai yang belum punya ABK final atau ABK-nya terlalu lama. */
     private function abkKedaluwarsa(array $cfg): Collection
     {
         $minTahun = (int) now()->format('Y') - $cfg['abk_maks_umur_tahun'];
 
         // posisi berpegawai beserta tahun ABK final terbarunya
-        $posisi = DB::table('pegawais as p')
-            ->where('p.is_active', true)
-            // instansi berjalur manual (kebutuhan sementara) tidak diperingatkan soal ABK
-            ->whereNotIn('p.instansi_id', DB::table('instansis')->where('jalur_kebutuhan', 'manual')->select('id'))
-            ->leftJoin(DB::raw("(SELECT unit_kerja_id, jabatan_id, MAX(tahun) as tahun FROM anjab_abks WHERE status = 'final' GROUP BY unit_kerja_id, jabatan_id) a"),
-                fn ($j) => $j->on('a.unit_kerja_id', '=', 'p.unit_kerja_id')->on('a.jabatan_id', '=', 'p.jabatan_id'))
-            ->groupBy('p.instansi_id', 'p.unit_kerja_id', 'p.jabatan_id', 'a.tahun')
-            ->get(['p.instansi_id', 'p.unit_kerja_id', 'p.jabatan_id', 'a.tahun']);
+        $abkTahun = DB::table('anjab_abks')->where('status', 'final')->groupBy('unit_kerja_id', 'jabatan_id')->selectRaw('unit_kerja_id, jabatan_id, MAX(tahun) as tahun');
+        $manual = DB::table('instansis')->where('jalur_kebutuhan', 'manual')->pluck('id')->all();
+        if ($this->dariDashboard()) {
+            // existing dari agregat Dashboard lewat padanan unit; posisi tanpa data existing tidak dianggap berpegawai
+            $tahun = $abkTahun->get()->keyBy(fn ($r) => $r->unit_kerja_id.'-'.$r->jabatan_id);
+            $posisi = $this->monitoring->positions([], 100000)->filter(fn ($p) => $p['existing'] > 0 && ($p['eks_ada'] ?? 1) == 1 && ! in_array($p['instansi_id'], $manual, true))
+                ->map(fn ($p) => (object) ['instansi_id' => $p['instansi_id'], 'tahun' => $tahun->get($p['unit_kerja_id'].'-'.$p['jabatan_id'])->tahun ?? null])->values();
+        } else {
+            $posisi = DB::table('pegawais as p')
+                ->where('p.is_active', true)
+                // instansi berjalur manual (kebutuhan sementara) tidak diperingatkan soal ABK
+                ->whereNotIn('p.instansi_id', $manual)
+                ->leftJoin(DB::raw("(SELECT unit_kerja_id, jabatan_id, MAX(tahun) as tahun FROM anjab_abks WHERE status = 'final' GROUP BY unit_kerja_id, jabatan_id) a"),
+                    fn ($j) => $j->on('a.unit_kerja_id', '=', 'p.unit_kerja_id')->on('a.jabatan_id', '=', 'p.jabatan_id'))
+                ->groupBy('p.instansi_id', 'p.unit_kerja_id', 'p.jabatan_id', 'a.tahun')
+                ->get(['p.instansi_id', 'p.unit_kerja_id', 'p.jabatan_id', 'a.tahun']);
+        }
         $nama = DB::table('instansis')->pluck('nama', 'id');
 
         $rows = $posisi->groupBy('instansi_id')->map(fn ($list, $id) => (object) [

@@ -91,6 +91,7 @@ Dokumen terkait yang sudah ada dan tidak digantikan oleh paket ini: `INTEGRASI.m
    +-- 03:45  integrasi:tarik-rekap --> GET /api/v1/ukom/rekap, /pembinaan/rekap --> rekap_ukom, rekap_pembinaan
    +-- 03:50  integrasi:tarik-rekap bezetting --> GET /api/v1/jf/bezetting --> bezetting_dashboard (sel disamarkan = NULL)
    +-- 03:55  integrasi:tarik-rekap pensiun   --> GET /api/v1/jf/pensiun   --> pensiun_dashboard (sel disamarkan = NULL)
+   +-- 04:05  integrasi:tarik-unit            --> GET /api/v1/jf/bezetting-unit (per instansi) --> bezetting_unit_dashboard (tanpa penyamaran; ADR-0005)
    +-- 02:00  integrasi:sinkron-referensi --> GET /api/v1/referensi/* --> salinan referensi baku
    +-- tiap menit integrasi:kirim ----> POST /api/v1/ingest/{dataset} (outbox, Idempotency-Key)
    +-- 05:00  integrasi:rekonsiliasi --> GET /api/v1/ingest/{dataset}/status
@@ -123,6 +124,10 @@ Dokumen terkait yang sudah ada dan tidak digantikan oleh paket ini: `INTEGRASI.m
 
 **[FAKTA]** Controller memanggil `AsistenAi::riwayat()`; hasil disimpan di `ai_riwayat` dan dipakai ulang. `GeminiClient` memanggil Google Gemini dengan rotasi kunci. Rincian di `AI_ENGINE_SPEC.md`.
 
+### 4.4 Existing per unit dari Dashboard (ADR-0005)
+
+**[FAKTA]** `MonitoringService` memilih sumber existing lewat pengaturan `eksisting.sumber` (`php artisan eksisting:sumber lokal|dashboard`; bawaan `lokal` sampai `pegawais` dipensiunkan). Pada `dashboard`: existing = `bezetting_unit_dashboard` x `padanan_unit_siasn` (instansi_siasn_id + unor_id) x `jabatans.siasn_jabatan_id`. Posisi pada unit yang belum dipadankan bertanda `eks_ada = 0`: status `belum_ada_data`, tidak masuk kebutuhan/existing/kurang/lebih. Aturan Peringatan dini `abk_kedaluwarsa` memakai posisi ini; aturan `data_usang`, `pensiun_mendatang`, `kualitas_data_rendah` (butuh data per orang) tidak dijalankan pada sumber `dashboard`.
+
 ## 5. Autentikasi dan otorisasi
 
 <!-- GAMBAR: autentikasi -->
@@ -153,7 +158,8 @@ Dokumen terkait yang sudah ada dan tidak digantikan oleh paket ini: `INTEGRASI.m
  jf_jabatan_pokok 1--* rekomendasi_jf *--1 instansi_alias ; rekomendasi_jf 1--* kebutuhan_fakta *--1 sumber_data
  instansi_alias.instansi_siasn_id  ~  instansis.siasn_instansi_id  ~  bezetting_dashboard.instansi_siasn_id (kode baku, tanpa FK)
  api_connections (koneksi DSB) ; integrasi_outbox (antrean kirim) ; ai_riwayat (hasil AI)
- Salinan agregat Dashboard: bezetting_dashboard, pensiun_dashboard, rekap_ukom, rekap_pembinaan
+ Salinan agregat Dashboard: bezetting_dashboard, pensiun_dashboard, bezetting_unit_dashboard, rekap_ukom, rekap_pembinaan
+ padanan_unit_siasn (instansi_siasn_id + unor_id -> unit_kerjas.id, manual, diaudit)
 ```
 
 **[FAKTA]** Kolom diambil dari skema basis data lokal dan migrasi (34 berkas di `database/migrations`). Tabel `abks` tidak ada; ABK disimpan di `anjab_abks`.

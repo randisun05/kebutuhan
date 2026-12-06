@@ -6,7 +6,7 @@ Tujuan: agar setiap fungsi punya satu rumah yang jelas dan tidak ada *shadow cod
 
 | Folder | Isi | Aturan |
 | --- | --- | --- |
-| `app/Http/Controllers` | 36 controller per menu/fitur | Tipis: validasi, otorisasi, panggil service. |
+| `app/Http/Controllers` | 37 controller per menu/fitur | Tipis: validasi, otorisasi, panggil service. |
 | `app/Http/Middleware` | `BatasiPembina`, `CheckRole`, `EnsureTwoFactorForRole`, `EnsureUserIsActive`, `HandleInertiaRequests` | Perubahan peran baru wajib diperiksa di `BatasiPembina`. |
 | `app/Services` | Logika bisnis | Rumah utama aturan bisnis. |
 | `app/Services/Dashboard` | Semua yang berbicara dengan Dashboard untuk data JF | Satu-satunya tempat data Dashboard diolah. |
@@ -15,15 +15,15 @@ Tujuan: agar setiap fungsi punya satu rumah yang jelas dan tidak ada *shadow cod
 | `app/Services/Ai` | `AsistenAi`, `GeminiClient` | Pintu tunggal AI. |
 | `app/Console/Commands/Jf*` | `jf:impor-ref` (referensi instansi BKN) dan `jf:tarik-dashboard` | Jalur JF lama (`jf:sync`, `jf:impor-ujikom`, `app/Services/JfPembina`) sudah dihapus (KEB-05 final). |
 | `app/Services/Referensi` | `TautanReferensiService` | Pencocokan referensi lokal ke kode baku. |
-| `app/Models` | 40 model Eloquent | |
+| `app/Models` | 41 model Eloquent | |
 | `app/Console/Commands` | 14 perintah artisan | Dijadwalkan di `routes/console.php`. |
 | `app/Jobs` | `KirimKePusbin`, `SinkronSiasn`, `SyncJfInstansiJob`, `SyncJfDetailChunkJob` | |
 | `app/Integrasi/Sumber` | `KebutuhanJf`, `RekomendasiJf` (kelas `SumberDataset`) | Penyusun payload kirim ke Dashboard. |
 | `app/Support` | `JadwalIntegrasi`, `Referensi`, `SalinanBezetting` | Pembantu tanpa keadaan. |
 | `app/Imports`, `app/Exports` | Excel (maatwebsite) | |
-| `database/migrations` | 35 migrasi | Aturan migrasi di `.clauderules`. |
+| `database/migrations` | 36 migrasi | Aturan migrasi di `.clauderules`. |
 | `database/seeders` | `DatabaseSeeder` (demo, bukan produksi), `BknStarterSeeder` (aman produksi) | |
-| `resources/js/Pages` | 30 grup halaman Vue | Satu folder per menu. |
+| `resources/js/Pages` | 31 grup halaman Vue | Satu folder per menu. |
 | `resources/js/Components` | Komponen bersama (`PilihReferensi`, `SalinanBezetting`, dll.) | |
 | `routes` | `web.php`, `integrasi.php`, `console.php` | Tidak ada `routes/api.php`: KEB tidak menyediakan API publik. |
 | `tests/Feature`, `tests/Unit` | 39 berkas tes fitur | Memakai `Http::fake`, data palsu. |
