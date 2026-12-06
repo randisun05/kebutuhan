@@ -3,7 +3,6 @@
 namespace App\Console\Commands;
 
 use App\Models\RefInstansiBkn;
-use App\Services\JfPembina\JfAsnSyncService;
 use Illuminate\Console\Command;
 
 class JfImporRef extends Command
@@ -35,7 +34,7 @@ class JfImporRef extends Command
         }
         fclose($fh);
 
-        $peta = app(JfAsnSyncService::class)->petakanInstansi();
+        $peta = RefInstansiBkn::petakanKeInstansi();
         $this->info("Referensi instansi BKN: {$total} entri; {$peta['terpetakan']} terpetakan ke instansi aplikasi, {$peta['belum']} belum.");
 
         return self::SUCCESS;

@@ -34,12 +34,6 @@
                 <span class="small text-muted">Berjalan bila koneksi aktif dan sumber <i>Bezetting Dashboard</i> aktif di Master JF &amp; Sumber.</span>
             </form>
             <div v-for="s in salinanBezetting" :key="s.pembina" class="mt-2"><SalinanBezetting :status="s" rinci /></div>
-            <!-- KEB: saklar jalur JF lama (KEB-05) -->
-            <div class="border-top pt-3 mt-3 form-check form-switch ms-2">
-                <input id="jf-lama" type="checkbox" class="form-check-input" :checked="sinkronJfLama" @change="router.put('/integrasi/sinkron-jf-lama', { aktif: $event.target.checked }, { preserveScroll: true })">
-                <label for="jf-lama" class="form-check-label">Sinkron JF lama aktif (API pembina BKN <code>jf:sync</code> dan salinan database ujikom <code>jf:impor-ujikom</code>)</label>
-                <div class="form-text">Data JF kini diambil dari Dashboard. Matikan setelah tarik bezetting dari Dashboard berjalan stabil.</div>
-            </div>
         </div></div>
 
         <!-- DATASET -->
@@ -146,7 +140,7 @@ import SalinanBezetting from '../../Components/SalinanBezetting.vue';
 export default {
     components: { Head, Link, SalinanBezetting },
     props: { koneksi: Object, datasets: Array, outbox: Array, referensi: Array, petaMenunggu: Array, log: Array, retensiHari: Number, filterStatus: String,
-        jamTarik: String, tautan: { type: Object, default: () => ({}) }, sinkronJfLama: { type: Boolean, default: true }, salinanBezetting: { type: Array, default: () => [] } },
+        jamTarik: String, tautan: { type: Object, default: () => ({}) }, salinanBezetting: { type: Array, default: () => [] } },
     setup(props) {
         const page = usePage();
         const flash = computed(() => page.props.flash ?? {});

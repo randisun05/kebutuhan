@@ -32,7 +32,7 @@ Berbeda dengan `DatabaseSeeder` (data demo), `BknStarterSeeder` aman di produksi
 2. **Referensi instansi BKN** (654 entri) dari `database/data/bkn-instansi-ref.csv`.
 3. **Alias bawaan** untuk tiga nama yang berbeda penulisan di Excel (Gunungkidul, Kepulauan Mentawai, Kejaksaan RI). Periksa di menu *Alias Instansi*; *Badan Intelijen Negara* tidak ada di referensi BKN dan perlu dipetakan admin bila perlu.
 4. **Angka dari Excel rekap tim data** (sheet `Input Data (Instansi Baru)`): rekomendasi BKN, penetapan KemenPANRB, dan bezetting saat rekomendasi. Berkas dicari di `docs/Rekap Kebutuhan JFMASN.xlsx`, atau path di `REKAP_JFMASN_PATH`; bila tidak ada, langkah ini dilewati dengan peringatan. Matikan dengan `STARTER_IMPOR_REKAP=false`. Perlu `memory_limit` sekitar 512M (lihat bagian 3).
-5. **Data eksisting JF (pegawai)**: hanya bila `STARTER_IMPOR_UJIKOM=true` dan `UJIKOM_DB_*` terisi, yang menjalankan `jf:impor-ujikom`. Bawaannya dilewati karena menyalin data dalam jumlah besar; alternatifnya `php artisan jf:sync` (API pembina) atau, nanti, API Dashboard.
+5. **Data eksisting JF (pegawai)**: tidak disalin ke SIMONKEB. Bezetting dan pensiun diambil dari Dashboard (agregat), dan daftar pegawai dibaca langsung lewat menu *Daftar pegawai JF*.
 
 Akun admin pertama tidak dibuat oleh seeder ini; buat lewat prosedur akun Anda sendiri.
 

@@ -4,7 +4,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /** Referensi instansi BKN (instansiKerjaId), dipetakan opsional ke instansi aplikasi. */
 class RefInstansiBkn extends Model
@@ -12,8 +11,6 @@ class RefInstansiBkn extends Model
     protected $table = 'ref_instansi_bkn';
 
     protected $guarded = [];
-
-    protected $casts = ['jf_synced_at' => 'datetime'];
 
     /** Normalisasi nama untuk mencocokkan referensi BKN dengan master instansi. */
     public static function normalisasiNama(?string $nama): string
@@ -28,8 +25,26 @@ class RefInstansiBkn extends Model
         return $this->belongsTo(Instansi::class);
     }
 
-    public function jfAsns(): HasMany
+    /**
+     * Petakan referensi instansi BKN ke master instansi aplikasi: lewat siasn_instansi_id, lalu lewat nama ternormalisasi.
+     * Tidak membuat instansi baru.
+     *
+     * @return array{terpetakan: int, belum: int}
+     */
+    public static function petakanKeInstansi(): array
     {
-        return $this->hasMany(JfAsn::class, 'ref_instansi_id');
+        $bySiasn = Instansi::whereNotNull('siasn_instansi_id')->pluck('id', 'siasn_instansi_id');
+        $byNama = Instansi::get(['id', 'nama'])->mapWithKeys(fn ($i) => [self::normalisasiNama($i->nama) => $i->id]);
+
+        $terpetakan = 0;
+        foreach (self::all() as $ref) {
+            $id = $bySiasn[$ref->siasn_id] ?? $byNama[self::normalisasiNama($ref->nama)] ?? null;
+            if ($id !== $ref->instansi_id) {
+                $ref->update(['instansi_id' => $id]);
+            }
+            $id && $terpetakan++;
+        }
+
+        return ['terpetakan' => $terpetakan, 'belum' => self::count() - $terpetakan];
     }
 }

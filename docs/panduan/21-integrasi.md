@@ -29,7 +29,7 @@ Bila uji koneksi gagal: *HTTP 401/403* berarti token salah atau kedaluwarsa, ata
 
 Di tab yang sama, isian **Tarik bezetting JF dari Dashboard setiap hari pukul** (bawaan 02.30) menentukan jam penarikan bezetting otomatis (lihat bagian *Bezetting dari Dashboard* di bawah).
 
-Saklar **Sinkron JF lama aktif** mengatur jalur lama pengambilan data JF: sinkron dari API instansi pembina BKN dan salinan dari database aplikasi ujikom. Data JF kini diambil dari Dashboard, jadi matikan saklar ini setelah penarikan bezetting dari Dashboard berjalan stabil. Saat dimatikan, kedua jalur lama dan jadwal mingguannya berhenti tanpa menghapus data yang sudah ada.
+Jalur lama pengambilan data JF (sinkron API instansi pembina BKN dan salinan database ujikom) sudah **dihapus**, termasuk saklarnya. SIMONKEB tidak lagi menyimpan data pribadi ASN (NIP dan nama) dari jalur JF. Data JF berasal dari Dashboard: agregat bezetting dan pensiun, serta daftar pegawai JF yang dibaca langsung (tanpa disalin) di menu *Daftar pegawai JF*.
 
 Perubahan koneksi dan pengaturan tercatat di [Log Audit](/panduan/16-administrasi). Token tidak pernah dicatat.
 

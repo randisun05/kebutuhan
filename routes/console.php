@@ -3,7 +3,6 @@
 use App\Models\SumberData;
 use App\Services\Pusbin\ApiConnections;
 use App\Support\JadwalIntegrasi;
-use App\Support\SinkronJfLama;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
@@ -25,11 +24,6 @@ Schedule::command('peringatan:deteksi')->dailyAt('06:00')->withoutOverlapping();
 
 // Detak scheduler untuk /health: bila berhenti berarti cron `schedule:run` tidak berjalan
 Schedule::call(fn () => Cache::put('scheduler:detak', now(), now()->addHour()))->everyMinute()->name('detak-scheduler');
-
-// Sinkronisasi data JF dari API instansi pembina BKN, mingguan (aktifkan dengan JFPEMBINA_SYNC_TERJADWAL=true).
-// Putaran yang macet dilanjutkan otomatis oleh command-nya.
-Schedule::command('jf:sync')->weeklyOn(0, '01:30')->withoutOverlapping()
-    ->when(fn () => config('jfpembina.enabled') && config('jfpembina.scheduled') && SinkronJfLama::aktif());
 
 // Tarik bezetting dari API Dashboard menurut jadwal di menu Integrasi (bawaan setiap hari 02.30). Berjalan bila koneksi Dashboard
 // aktif dan ada sumber ber-adapter dashboard yang aktif (menu Master JF & Sumber); tanpa saklar .env.

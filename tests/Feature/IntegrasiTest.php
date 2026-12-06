@@ -9,7 +9,6 @@ use App\Models\IntegrasiOutbox;
 use App\Models\Pengaturan;
 use App\Models\User;
 use App\Support\JadwalIntegrasi;
-use App\Support\SinkronJfLama;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Concerns\BuildsKebutuhanData;
@@ -113,20 +112,5 @@ class IntegrasiTest extends TestCase
         // isi rusak jatuh ke bawaan
         Pengaturan::simpan('integrasi.tarik_bezetting_cron', 'bukan cron');
         $this->assertSame('30 2 * * *', JadwalIntegrasi::cron('integrasi.tarik_bezetting_cron', '30 2 * * *'));
-    }
-
-    public function test_saklar_sinkron_jf_lama_menghentikan_jf_sync_dan_impor_ujikom(): void
-    {
-        $this->assertTrue(SinkronJfLama::aktif(), 'bawaan aktif: perilaku lama tidak berubah');
-        $this->actingAs($this->admin())->get('/integrasi/lanjutan')->assertInertia(fn ($p) => $p->where('sinkronJfLama', true));
-
-        $this->actingAs($this->admin())->put('/integrasi/sinkron-jf-lama', ['aktif' => false])->assertSessionHasNoErrors();
-        $this->assertFalse(SinkronJfLama::aktif());
-        $this->artisan('jf:sync')->expectsOutputToContain('dimatikan di menu Integrasi')->assertSuccessful();
-        $this->artisan('jf:impor-ujikom')->expectsOutputToContain('dimatikan di menu Integrasi')->assertSuccessful();
-
-        $this->actingAs($this->user(Role::Pimpinan))->put('/integrasi/sinkron-jf-lama', ['aktif' => true])->assertForbidden();
-        $this->actingAs($this->admin())->put('/integrasi/sinkron-jf-lama', ['aktif' => true])->assertSessionHasNoErrors();
-        $this->assertTrue(SinkronJfLama::aktif());
     }
 }

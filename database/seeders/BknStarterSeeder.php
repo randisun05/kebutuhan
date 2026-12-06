@@ -40,7 +40,6 @@ class BknStarterSeeder extends Seeder
         $this->referensiInstansi();
         $this->aliasBawaan();
         $this->rekap();
-        $this->eksistingJf();
         $this->tautanReferensi();
     }
 
@@ -172,17 +171,6 @@ class BknStarterSeeder extends Seeder
         $impor = $svc->simpan($hasil, null, basename($path));
         $angka = collect($hasil['ringkas']['angka_per_sumber'])->map(fn ($v, $k) => "{$k} ".number_format($v, 0, ',', '.'))->implode(', ');
         $this->info("Rekap Excel: {$impor->dibuat} baris baru, {$impor->diperbarui} diperbarui, {$impor->fakta_baru} angka baru/berubah ({$angka}); {$hasil['ringkas']['jumlah_tidak_cocok']} instansi belum dipetakan (menu Alias Instansi).");
-    }
-
-    /** Data eksisting JF (pegawai) dari database ujikom-pusbin: hanya bila diminta, karena menyalin data dalam jumlah besar. */
-    private function eksistingJf(): void
-    {
-        if (! config('simonkeb.starter.impor_ujikom')) {
-            $this->info('Data eksisting JF (pegawai) dilewati. Untuk menyalin dari ujikom-pusbin: isi UJIKOM_DB_* lalu STARTER_IMPOR_UJIKOM=true, atau jalankan php artisan jf:impor-ujikom / jf:sync.');
-
-            return;
-        }
-        $this->command?->call('jf:impor-ujikom');
     }
 
     private function info(string $pesan): void

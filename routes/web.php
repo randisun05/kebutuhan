@@ -198,7 +198,6 @@ Route::middleware('auth')->group(function () {
         require __DIR__.'/integrasi.php';
         Route::middleware('can:kelola-integrasi')->group(function () {
             Route::put('/integrasi/jadwal', [IntegrasiController::class, 'simpanJadwal'])->name('integrasi.jadwal');
-            Route::put('/integrasi/sinkron-jf-lama', [IntegrasiController::class, 'simpanSinkronJfLama'])->name('integrasi.sinkron-jf-lama');
             Route::post('/integrasi/referensi/tautkan', [IntegrasiController::class, 'tautkan'])->name('integrasi.referensi.tautkan');
         });
     });

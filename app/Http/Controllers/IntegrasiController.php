@@ -19,7 +19,6 @@ use App\Services\Pusbin\SumberDataset;
 use App\Services\Referensi\TautanReferensiService;
 use App\Support\JadwalIntegrasi;
 use App\Support\SalinanBezetting;
-use App\Support\SinkronJfLama;
 use Cron\CronExpression;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -70,7 +69,6 @@ class IntegrasiController extends Controller
             // tambahan KEB
             'jamTarik' => JadwalIntegrasi::jamHarian(JadwalIntegrasi::cron('integrasi.tarik_bezetting_cron', '30 2 * * *')),
             'tautan' => app(TautanReferensiService::class)->ringkasan(),
-            'sinkronJfLama' => SinkronJfLama::aktif(),
             'salinanBezetting' => SalinanBezetting::semua(),
         ]);
     }
@@ -202,15 +200,6 @@ class IntegrasiController extends Controller
         Pengaturan::simpan('integrasi.tarik_bezetting_cron', "{$menit} {$jam} * * *", 'teks', $request->user()?->getAuthIdentifier(), 'Jadwal tarik bezetting JF dari Dashboard (cron)');
 
         return back()->with('success', "Bezetting ditarik setiap hari pukul {$d['jam']}.");
-    }
-
-    /** Saklar jalur JF lama (KEB-05): jf:sync dan jf:impor-ujikom. */
-    public function simpanSinkronJfLama(Request $request)
-    {
-        $d = $request->validate(['aktif' => ['required', 'boolean']]);
-        Pengaturan::simpan(SinkronJfLama::KUNCI, $request->boolean('aktif'), 'boolean', $request->user()?->getAuthIdentifier(), 'Jalur JF lama (jf:sync, jf:impor-ujikom) aktif');
-
-        return back()->with('success', $request->boolean('aktif') ? 'Sinkron JF lama dinyalakan.' : 'Sinkron JF lama dimatikan; data JF diambil dari Dashboard.');
     }
 
     /** Isi kode baku master lokal yang masih kosong dari salinan referensi (KEB-02). */

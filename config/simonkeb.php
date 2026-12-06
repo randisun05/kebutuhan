@@ -27,7 +27,6 @@ return [
     'starter' => [
         'impor_rekap' => (bool) env('STARTER_IMPOR_REKAP', true),
         'rekap_path' => env('REKAP_JFMASN_PATH') ?: base_path('docs/Rekap Kebutuhan JFMASN.xlsx'),
-        'impor_ujikom' => (bool) env('STARTER_IMPOR_UJIKOM', false),
     ],
 
     // ambang batas sistem peringatan dini (early warning)
