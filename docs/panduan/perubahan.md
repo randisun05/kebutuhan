@@ -11,6 +11,7 @@ Halaman ini mencatat perubahan aplikasi. Membuka halaman ini menandai pembaruan 
 
 ## v1.16.0 — 2026-12-06
 
+- Menu **Eksisting JF (dari Dashboard)** di sidebar menggantikan *Data Pegawai (Existing)* sebagai pintu utama eksisting JF; halaman pegawai lama tetap terbuka (*Pegawai lokal (lama)*) selama peralihan.
 - **Jalur JF lama dihapus**: sinkron API pembina BKN, salinan database ujikom, dan tabel pegawai JF lama (berisi NIP dan nama) tidak ada lagi, beserta saklarnya di menu Integrasi. Data JF kini hanya dari Dashboard (agregat, dan daftar yang dibaca tanpa disalin).
 - **Kebutuhan vs bezetting Dashboard tingkat instansi** di Monitoring instansi, Dashboard KEB, dan aturan Peringatan dini baru *Bezetting JF Dashboard di bawah kebutuhan instansi*. Sel disamarkan tidak dihitung nol; instansi tanpa data tampil "belum ada data".
 - Halaman **Monitoring** per instansi menampilkan **proyeksi pensiun JF agregat** dari Dashboard.

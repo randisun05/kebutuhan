@@ -4,10 +4,12 @@ ringkas: Input manual, impor Excel, riwayat mutasi, dan status aktif pegawai.
 bagian: Hulu — organisasi & data
 urutan: 11
 peran: [admin, operator_instansi]
-menu: [/pegawai, /kualitas-data]
+menu: [/pegawai, /pegawai-jf, /kualitas-data]
 ---
 
-Data pegawai aktif adalah angka **existing** pada monitoring. Ada tiga cara memperbaruinya: **manual**, **impor Excel**, dan **sinkron SIASN** (lihat [Integrasi SIASN](/panduan/05-siasn)).
+**Eksisting JF (dari Dashboard)** (menu *Hulu → Eksisting JF*) menampilkan daftar pegawai JF per instansi yang dibaca langsung dari Dashboard, tanpa disalin ke SIMONKEB. Seluruh eksisting JF kini bersumber dari Dashboard; menu *Pegawai lokal (lama)* di bawahnya hanya memuat data lama yang sedang dipensiunkan secara bertahap.
+
+Data pegawai aktif lokal adalah angka **existing** pada monitoring selama tahap peralihan. Ada tiga cara memperbaruinya: **manual**, **impor Excel**, dan **sinkron SIASN** (lihat [Integrasi SIASN](/panduan/05-siasn)).
 
 ## Menambah atau mengubah pegawai
 
