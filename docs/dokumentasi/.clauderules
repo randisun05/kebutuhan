@@ -1,0 +1,76 @@
+# .clauderules: aturan untuk asisten AI di repo SIMONKEB (KEB)
+# Berlaku bersama CLAUDE.md (root repo) dan D:\project\skripsi\pusbin-laravel\docs\integrasi\ATURAN-KOMANDO.md.
+# Bila bertentangan, CLAUDE.md dan ATURAN-KOMANDO.md menang.
+
+## 0. Aturan keras
+1. KEB TIDAK MENYALIN DATA PRIBADI ASN dari Dashboard. Dilarang menyimpan NIP, nama, tanggal lahir, atau
+   atribut kepegawaian per orang yang berasal dari API Dashboard di database, log, cache persisten, file, atau
+   hasil uji. Yang boleh disalin hanya angka agregat (bezetting_dashboard, pensiun_dashboard, rekap_*).
+   Tampilan per orang hanya BACA-TEMBUS (rute /pegawai-jf) dan hanya di memori satu permintaan.
+   - Jalur lama jf_asn (JfPembina, impor ujikom) adalah penyimpangan yang diketahui; jangan tambah pemakai baru,
+     jangan perluas. Penghentiannya = KEB-05 dan butuh keputusan pengguna.
+   - pegawais (input operator/impor Excel/SIASN umum) di luar aturan ini, tetapi data dari Dashboard tidak boleh masuk ke sana
+     kecuali pengisian otomatis satu NIP oleh operator (RingkasNipService) dengan kolom terkunci.
+2. Sel yang disamarkan Dashboard (null, kurang dari 5) TIDAK PERNAH dijumlah sebagai 0. Simpan NULL, tampilkan "<5",
+   tandai total "minimal".
+3. Dashboard adalah hub. Jangan memanggil proyek lain (UJK, POR, KBB) langsung. Perubahan kontrak lintas aplikasi lewat induk;
+   DSB berubah lebih dulu.
+4. Tanpa token, kata sandi, kunci API, IP internal, NIP, atau nama asli di kode, tes, log, dokumen, dan pesan commit. Tes memakai data palsu.
+5. Hanya repo ini, branch `integrasi`, satu commit per tugas. Jangan push tanpa perintah pengguna. Jangan menyalakan/mematikan server
+   tanpa giliran dari induk. Jangan menebak keputusan bisnis: ajukan lewat induk.
+6. AI memberi rekomendasi, manusia memutuskan. Data pribadi tidak dikirim ke layanan AI publik.
+
+## 1. Konvensi kode
+- Bahasa antarmuka, komentar, dan panduan: Bahasa Indonesia. Nama kelas/metode mengikuti kebiasaan repo (campuran, jangan ubah yang ada).
+- PHP 8.3, Laravel 12, PSR-12 lewat `vendor/bin/pint` (wajib hijau sebelum commit). `declare(strict_types)` tidak dipakai; ikuti gaya berkas sekitar.
+- Controller tipis; logika bisnis di app/Services. Validasi di controller (`$request->validate`) atau FormRequest yang sudah ada.
+- Query harus portabel SQLite dan MySQL: jangan pakai fungsi satu-DB, jangan `||` untuk string; gunakan `LOWER()`/`whereRaw` dengan parameter.
+- Operator instansi selalu dibatasi: `Controller::scoped()` atau `authorizeInstansi()`. Peran baru yang membatasi cakupan ditambahkan ke `BatasiPembina`.
+- Frontend: Vue 3 + Inertia v2. Setelah mengubah `resources/js`, jalankan `npm run build` (public/build di-commit).
+- Modul Rekomendasi JF dinamis: jangan menulis jabatan pokok, jenjang, sumber angka, nama sheet, atau huruf kolom di kode; semuanya data.
+- Semua fitur AI lewat `AsistenAi::riwayat()`. Jangan memanggil `GeminiClient` dari controller. Jangan membuat tabel riwayat AI baru.
+
+## 2. Pola wajib
+- Panggilan HTTP keluar: `ApiConnections::http('pusbin')` + `ApiConnections::catat()` (log tanpa isi). Dalam tes: `Http::fake`.
+- Salinan agregat: ganti utuh dalam satu transaksi, kursor `after_id`, limit 500; gagal di tengah = salinan lama dipertahankan
+  (pola `RekapDashboardService::tarik`).
+- Angka kebutuhan berversi di `kebutuhan_fakta` lewat `KebutuhanFaktaService::simpan` (versi baru hanya bila nilai berubah).
+- Setiap akses data pribadi baca-tembus dicatat `activity('akses-data')` (siapa dan instansi, tanpa isi).
+- Rute yang memanggil penyedia eksternal diberi `throttle:`.
+- Perubahan terlihat pengguna: perbarui `docs/panduan/*.md` dan tambah entri di atas `docs/panduan/perubahan.md`; `PanduanTest` harus lulus.
+- Catat progres di `INTEGRASI.md` bagian C2 dengan baris baru (jangan menghapus baris lama).
+- Lapor ke induk dengan format §7 ATURAN-KOMANDO: hash commit, berkas, tes, hal yang ditunda.
+
+## 3. Anti-pola terlarang
+- Menyimpan respons API Dashboard mentah (payload per orang) ke tabel/log/cache/file.
+- Menjumlah `null` sebagai 0, atau menampilkan 0 untuk "belum ada data".
+- Mencampur angka tingkat instansi ke hitungan per unit kerja (atau sebaliknya).
+- Menulis NIP, nama, token, atau kata sandi ke `Log::`, pesan galat, atau hasil tes.
+- `catch (\Throwable) {}` kosong; menelan galat tanpa log dan tanpa pesan ke pengguna.
+- Memanggil `GeminiClient` langsung; mengirim NIP atau nama ASN ke prompt AI.
+- Menambah `Http::` di controller atau Vue untuk memanggil Dashboard.
+- Menghapus atau mengubah migrasi yang sudah dijalankan; menjalankan `migrate:fresh`/`db:wipe` pada basis data berisi data.
+- Menjalankan `db:seed` (data demo) di produksi.
+- Mengubah `composer.lock` platform PHP 8.3 atau menghapus berkasnya.
+- Mengedit `public/build` secara manual; mengubah `.env` produksi.
+
+## 4. Penanganan galat
+- Klien eksternal membedakan galat SEMENTARA (jaringan, 5xx, 429, 401/403 pada Dashboard) dari PERMANEN (404, 409, 422).
+  Sementara: jadwal ulang/outbox/biarkan salinan lama. Permanen: catat dan hentikan, minta perbaikan data.
+- Layar baca-tembus dan AI tidak boleh membuat halaman gagal total: kembalikan status (`belum_aktif`, `batas`, `gangguan`) dengan pesan Indonesia yang jelas.
+- Perintah terjadwal mengembalikan kode keluar non-nol bila gagal dan mempertahankan data lama; gunakan `withoutOverlapping()`.
+- Pesan galat ke pengguna tidak membocorkan alamat internal, token, atau isi respons penyedia.
+
+## 5. Aturan migrasi database untuk AI
+- Hanya migrasi BARU (berkas baru bertanda waktu); jangan mengubah migrasi lama yang sudah dijalankan.
+- Wajib punya `down()` yang membalikkan perubahan, kecuali perubahan murni aditif yang disebutkan alasannya.
+- Portabel SQLite dan MySQL; jangan `->change()` pada SQLite tanpa menguji; hindari `renameColumn` tanpa pemeriksaan.
+- Kolom baru pada tabel besar: nullable atau berbawaan, agar migrasi tidak mengunci lama.
+- Tidak ada data nyata di migrasi atau seeder. Seeder produksi hanya `BknStarterSeeder` (idempoten, tanpa akun).
+- Sebelum migrasi pada basis data lokal berisi data: cadangkan berkas SQLite (`database/database.sqlite.bak-*`, tidak di-commit).
+- Jalankan tes terkait (`--filter`) lalu `php -d memory_limit=1G vendor/bin/phpunit` penuh sebelum commit.
+
+## 6. Perintah baku
+- Tes penuh: `php -d memory_limit=1G vendor/bin/phpunit` (satu tes: `--filter=NamaTes`).
+- Gaya kode: `vendor/bin/pint` (`--test` untuk memeriksa).
+- Frontend: `npm run build`. Migrasi: `php artisan migrate --force`.
