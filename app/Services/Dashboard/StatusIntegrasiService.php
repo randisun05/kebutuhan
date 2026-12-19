@@ -6,8 +6,10 @@ use App\Models\ApiConnection;
 use App\Models\Instansi;
 use App\Models\IntegrasiDataset;
 use App\Models\IntegrasiOutbox;
+use App\Models\Pengaturan;
 use App\Models\ReferensiPetaLokal;
 use App\Services\Referensi\TautanReferensiService;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -65,6 +67,18 @@ class StatusIntegrasiService
         $rekap = app(RekapDashboardService::class)->disalinPada();
         if (! array_filter($rekap)) {
             $tambah('kuning', 'Rekap ujikom dan pembinaan dari Dashboard belum pernah disalin.');
+        } else {
+            // batas hari dapat diatur di pengaturan `integrasi.rekap_batas_hari` (A4: bukan angka tetap di kode)
+            $batas = max(1, (int) Pengaturan::nilai('integrasi.rekap_batas_hari', 3));
+            $nama = ['ukom' => 'ujikom', 'pembinaan' => 'pembinaan'];
+            foreach ($rekap as $jenis => $waktu) {
+                $umur = $waktu ? (int) Carbon::parse($waktu)->diffInDays(now()) : null;
+                if ($umur === null) {
+                    $tambah('kuning', "Rekap {$nama[$jenis]} dari Dashboard belum pernah disalin.");
+                } elseif ($umur > $batas) {
+                    $tambah('kuning', "Rekap {$nama[$jenis]} dari Dashboard terakhir diperbarui {$umur} hari lalu (batas {$batas} hari); periksa penjadwal (integrasi:tarik-rekap).");
+                }
+            }
         }
 
         $lampu = collect($tindakan)->pluck('tingkat')->sortByDesc(fn ($t) => self::URUTAN[$t])->first() ?? 'hijau';

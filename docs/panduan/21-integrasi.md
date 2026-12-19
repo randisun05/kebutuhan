@@ -11,7 +11,7 @@ SIMONKEB adalah bagian dari ekosistem aplikasi Dit. JF MASN. Pertukaran data ant
 
 ## Status Integrasi (halaman awal)
 
-Menu **Integrasi** kini membuka **Status Integrasi**: satu **lampu** (hijau = baik, kuning = perlu diperhatikan, merah = ada masalah) dan daftar **Perlu tindakan** dalam bahasa biasa, misalnya "3 kiriman ditolak Dashboard", "2 instansi belum punya ID SIASN", atau "Belum tersambung ke Dashboard". Di bawahnya ada ringkasan sambungan, kiriman, referensi, dan rekap. Halaman ini hanya membaca data SIMONKEB dan tidak memanggil Dashboard.
+Menu **Integrasi** kini membuka **Status Integrasi**: satu **lampu** (hijau = baik, kuning = perlu diperhatikan, merah = ada masalah) dan daftar **Perlu tindakan** dalam bahasa biasa, misalnya "3 kiriman ditolak Dashboard", "2 instansi belum punya ID SIASN", atau "Belum tersambung ke Dashboard". Di bawahnya ada ringkasan sambungan, kiriman, referensi, dan rekap. Halaman ini hanya membaca data SIMONKEB dan tidak memanggil Dashboard. Bila rekap ujikom atau pembinaan dari Dashboard lebih lama dari batas hari (bawaan 3, pengaturan `integrasi.rekap_batas_hari`), muncul peringatan "terakhir diperbarui N hari lalu; periksa penjadwal" dan lampu menjadi kuning.
 
 Semua pengaturan teknis di bawah ini ada pada tombol **Lanjutan** (alamat `/integrasi/lanjutan`), untuk administrator teknis.
 

@@ -9,6 +9,10 @@ menu: []
 
 Halaman ini mencatat perubahan aplikasi. Membuka halaman ini menandai pembaruan sebagai sudah dibaca.
 
+## v1.17.1 — 2026-12-19
+
+- **Status Integrasi** memberi peringatan bila rekap ujikom atau pembinaan dari Dashboard sudah lebih dari 3 hari (dapat diatur) tidak diperbarui; lampu menjadi kuning.
+
 ## v1.17.0 — 2026-12-06
 
 - **Tidak ada lagi data per orang di SIMONKEB.** Dihapus: menu Data Pegawai (input manual, impor Excel, template, riwayat), Kualitas Data, Histori Existing, Integrasi SIASN (sinkron per orang), serta *Pegawai lokal (lama)*.
