@@ -425,7 +425,7 @@ class AnjabAbkController extends Controller
         $eks = app(MonitoringService::class)->existingAgregat($anjabs->pluck('unit_kerja_id')->unique()->all());
         $hasil = [];
         foreach ($anjabs as $a) {
-            if (isset($eks['unit_ada'][$a->unit_kerja_id])) {
+            if (MonitoringService::posisiAda($eks, $a->unit_kerja_id, $a->jabatan_id)) {
                 $hasil[$a->unit_kerja_id.'-'.$a->jabatan_id] = (int) ($eks['jumlah'][$a->unit_kerja_id.'-'.$a->jabatan_id] ?? 0);
             }
         }

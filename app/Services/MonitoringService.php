@@ -133,10 +133,17 @@ class MonitoringService
             COALESCE(SUM(CASE WHEN p.eks_ada = 0 THEN 1 ELSE 0 END), 0) as belum_ada_data_posisi';
     }
 
-    /** Ekspresi SQL kolom eks_ada: 1 hanya bila unit KEB sudah dipadankan ke unit SIASN. */
+    /** Existing posisi (unit x jabatan) diketahui bila unit sudah dipadankan DAN jabatan sudah bertaut ke jabatan SIASN. */
+    public static function posisiAda(array $eks, int $unitId, int $jabatanId): bool
+    {
+        return isset($eks['unit_ada'][$unitId], $eks['jabatan_ada'][$jabatanId]);
+    }
+
+    /** Ekspresi SQL kolom eks_ada: 1 hanya bila unit KEB sudah dipadankan ke unit SIASN dan jabatannya bertaut ke jabatan SIASN. */
     private function eksistingAdaSql(): string
     {
-        return '(CASE WHEN EXISTS (SELECT 1 FROM padanan_unit_siasn pd WHERE pd.unit_kerja_id = x.unit_kerja_id) THEN 1 ELSE 0 END) as eks_ada';
+        return '(CASE WHEN EXISTS (SELECT 1 FROM padanan_unit_siasn pd WHERE pd.unit_kerja_id = x.unit_kerja_id)
+            AND EXISTS (SELECT 1 FROM jabatans jx WHERE jx.id = x.jabatan_id AND jx.siasn_jabatan_id IS NOT NULL AND jx.siasn_jabatan_id <> \'\') THEN 1 ELSE 0 END) as eks_ada';
     }
 
     /**
@@ -171,7 +178,11 @@ class MonitoringService
         $ada = DB::table('padanan_unit_siasn')->when($unitIds, fn ($q) => $q->whereIn('unit_kerja_id', $unitIds))
             ->pluck('unit_kerja_id')->mapWithKeys(fn ($id) => [(int) $id => true])->all();
 
-        return ['jumlah' => $jumlah, 'unit_ada' => $ada];
+        // jabatan yang sudah bertaut ke jabatan SIASN; tanpa tautan itu angka existing posisinya tidak dapat dihitung (belum ada data)
+        $jabatanAda = DB::table('jabatans')->whereNotNull('siasn_jabatan_id')->where('siasn_jabatan_id', '!=', '')
+            ->pluck('id')->mapWithKeys(fn ($id) => [(int) $id => true])->all();
+
+        return ['jumlah' => $jumlah, 'unit_ada' => $ada, 'jabatan_ada' => $jabatanAda];
     }
 
     public function summary(array $filters = []): array

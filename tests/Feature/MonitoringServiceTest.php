@@ -82,6 +82,7 @@ class MonitoringServiceTest extends TestCase
         $jf = $this->jabatan('JF');
         $plk = $this->jabatan('PLK', 'pelaksana');
         $this->abk($unit, $jf, 2);
+        $this->eksisting($unit, $jf, 0);
         $this->abk($unit, $plk, 1);
         $this->eksisting($unit, $plk, 1);
 

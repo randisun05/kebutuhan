@@ -172,7 +172,7 @@ class LaporanService
 
         $baris = $rows->map(function ($r) use ($eks) {
             // existing dari agregat Dashboard; unit belum dipadankan = belum ada data (bukan 0)
-            $ada = isset($eks['unit_ada'][$r->unit_kerja_id]);
+            $ada = MonitoringService::posisiAda($eks, $r->unit_kerja_id, $r->jabatan_id);
             $existing = $ada ? (int) ($eks['jumlah'][$r->unit_kerja_id.'-'.$r->jabatan_id] ?? 0) : null;
             $ej = $existing ? round($r->total_beban_kerja / ($existing * $r->waktu_kerja_efektif), 2) : null;
 
@@ -227,7 +227,7 @@ class LaporanService
             $keterangan = $r->abk !== null ? 'ABK final menggantikan' : ($r->status === 'menunggu' ? 'Menunggu persetujuan' : 'Masih sementara');
 
             return [$r->instansi, $r->unit, $r->jabatan, (int) $r->sementara, $r->abk !== null ? (int) $r->abk : '-', $r->abk !== null ? (int) $r->abk - (int) $r->sementara : '-',
-                $r->tahun_abk ?? '-', isset($eks['unit_ada'][$r->unit_kerja_id]) ? (int) ($eks['jumlah'][$r->unit_kerja_id.'-'.$r->jabatan_id] ?? 0) : 'belum ada data', $keterangan];
+                $r->tahun_abk ?? '-', MonitoringService::posisiAda($eks, $r->unit_kerja_id, $r->jabatan_id) ? (int) ($eks['jumlah'][$r->unit_kerja_id.'-'.$r->jabatan_id] ?? 0) : 'belum ada data', $keterangan];
         })->all();
 
         $dgAbk = collect($baris)->filter(fn ($b) => $b[4] !== '-');

@@ -145,6 +145,7 @@ class AbkManagementTest extends TestCase
         $this->abk($b, $jab, 3);
         $this->eksisting($b, $jab, 1);   // kurang 2
         $this->abk($b, $lain, 2);      // kurang 2, tanpa sumber
+        $this->eksisting($b, $lain, 0);
 
         $hasil = app(RedistribusiService::class)->saran($instansi->id);
 

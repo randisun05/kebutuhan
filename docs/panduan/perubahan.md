@@ -9,6 +9,10 @@ menu: []
 
 Halaman ini mencatat perubahan aplikasi. Membuka halaman ini menandai pembaruan sebagai sudah dibaca.
 
+## v1.17.2 — 2026-12-19
+
+- **Jabatan KEB ditautkan per jenjang ke jabatan SIASN** (`referensi:tautkan-jabatan`, hanya yang namanya pasti sama). Posisi dengan unit dipadankan tetapi jabatan belum bertaut tampil *belum ada data*, bukan 0; Status Integrasi menghitung jabatan yang belum bertaut.
+
 ## v1.17.1 — 2026-12-19
 
 - **Status Integrasi** memberi peringatan bila rekap ujikom atau pembinaan dari Dashboard sudah lebih dari 3 hari (dapat diatur) tidak diperbarui; lampu menjadi kuning.

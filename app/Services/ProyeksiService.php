@@ -82,7 +82,7 @@ class ProyeksiService
 
         $rows = $abks->map(function (AnjabAbk $abk) use ($tahun, $eks, $formasi) {
             $key = $abk->unit_kerja_id.'-'.$abk->jabatan_id;
-            $adaData = isset($eks['unit_ada'][$abk->unit_kerja_id]);
+            $adaData = MonitoringService::posisiAda($eks, $abk->unit_kerja_id, $abk->jabatan_id);
             $existing = $adaData ? (int) ($eks['jumlah'][$key] ?? 0) : 0;
             $sisaFormasi = $formasi[$key] ?? 0;
 

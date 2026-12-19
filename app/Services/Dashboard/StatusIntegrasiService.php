@@ -8,6 +8,7 @@ use App\Models\IntegrasiDataset;
 use App\Models\IntegrasiOutbox;
 use App\Models\Pengaturan;
 use App\Models\ReferensiPetaLokal;
+use App\Services\Referensi\TautanJabatanSiasnService;
 use App\Services\Referensi\TautanReferensiService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -59,6 +60,9 @@ class StatusIntegrasiService
             if ($belumTertaut) {
                 $tambah('kuning', "{$belumTertaut} data master belum seluruhnya tertaut ke kode baku Dashboard (Lanjutan → Referensi).");
             }
+        }
+        if ($referensiAda && ($n = app(TautanJabatanSiasnService::class)->belumBertaut())) {
+            $tambah('kuning', "{$n} jabatan fungsional belum bertaut ke jabatan SIASN, sehingga existing-nya tampil \"belum ada data\". Pilih jabatan SIASN di menu Jabatan, atau jalankan referensi:tautkan-jabatan untuk yang namanya pasti sama.");
         }
         if ($n = ReferensiPetaLokal::whereIn('status', ['menunggu', 'diusulkan'])->count()) {
             $tambah('kuning', "{$n} nama lokal menunggu dipetakan atau disetujui Dashboard.");

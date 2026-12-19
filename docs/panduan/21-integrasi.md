@@ -31,6 +31,12 @@ Di tab yang sama, isian **Tarik bezetting JF dari Dashboard setiap hari pukul** 
 
 Jalur lama pengambilan data JF (sinkron API instansi pembina BKN dan salinan database ujikom) sudah **dihapus**, termasuk saklarnya. SIMONKEB tidak lagi menyimpan data pribadi ASN (NIP dan nama) dari jalur JF. Data JF berasal dari Dashboard: agregat bezetting dan pensiun, serta daftar pegawai JF yang dibaca langsung (tanpa disalin) di menu *Daftar pegawai JF*.
 
+## Menautkan jabatan KEB ke jabatan SIASN (satu jabatan per jenjang)
+
+Existing per unit dari Dashboard dicocokkan lewat **ID jabatan SIASN**, yang berlaku per jenjang (mis. "Analis Sumber Daya Manusia Aparatur Ahli Muda"). Karena itu satu jabatan KEB mewakili satu jabatan **dan** jenjang. Perintah `php artisan referensi:tautkan-jabatan` mengisi ID itu dari referensi Dashboard yang sudah tersalin, **hanya bila nama jabatan sama persis dengan satu butir referensi aktif**. Nama kembar atau yang tidak ditemukan tidak ditebak: tetap kosong dan dicantumkan sebagai "perlu dipadankan" untuk dipilih admin di menu **Jabatan** (tombol **Pilih**). Perintah ini aman diulang, tidak mengubah jabatan yang sudah bertaut, dan tidak menyentuh ABK, usulan, atau rekomendasi. Opsi `--uji` hanya menampilkan usulan. Satu ID SIASN hanya dipasang pada satu jabatan KEB.
+
+Posisi (unit x jabatan) yang unitnya sudah dipadankan tetapi jabatannya belum bertaut tampil **belum ada data**, bukan nol, di Monitoring, kartu Dashboard KEB, Peringatan dini, Proyeksi, Laporan, dan Anjab/ABK. Status Integrasi menghitung jabatan fungsional yang belum bertaut.
+
 Perubahan koneksi dan pengaturan tercatat di [Log Audit](/panduan/16-administrasi). Token tidak pernah dicatat.
 
 ## Dataset kirim dan Outbox
