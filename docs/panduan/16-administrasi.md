@@ -15,7 +15,7 @@ Di form instansi, **Jalur kebutuhan** menentukan dasar kebutuhan (*Standar* dari
 
 ## Referensi jabatan
 
-Isi kode, nama, jenis, kategori/jenjang (jabatan fungsional), **kelas jabatan**, **BUP** (menentukan TMT pensiun), kualifikasi pendidikan, **ID jabatan SIASN** (untuk pemetaan sinkron; pada jabatan fungsional dipilih dari referensi Dashboard lewat tombol **Pilih**, bukan diketik), dan **estimasi belanja pegawai per orang per tahun** (untuk estimasi anggaran). Jabatan yang sudah dipakai tidak dapat dihapus — nonaktifkan saja.
+Isi kode, nama, jenis, kategori/jenjang (jabatan fungsional), **kelas jabatan**, **BUP** (menentukan TMT pensiun), kualifikasi pendidikan, **ID jabatan SIASN** (untuk pemetaan sinkron; pada jabatan fungsional dipilih dari referensi Dashboard lewat tombol **Pilih**, bukan diketik; satu ID hanya boleh dipakai satu jabatan, bila sudah dipakai jabatan lain muncul pesan yang menyebut jabatannya), dan **estimasi belanja pegawai per orang per tahun** (untuk estimasi anggaran). Jabatan yang sudah dipakai tidak dapat dihapus — nonaktifkan saja.
 
 Instansi yang **dinonaktifkan** menjadi arsip: datanya tetap tersimpan, tetapi tidak ikut angka Dashboard, Monitoring, Laporan, dan Histori maupun daftar data.
 

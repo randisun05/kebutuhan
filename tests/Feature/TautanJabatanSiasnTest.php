@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Role;
 use App\Models\Jabatan;
 use App\Services\Dashboard\StatusIntegrasiService;
 use App\Services\MonitoringService;
@@ -110,5 +111,31 @@ class TautanJabatanSiasnTest extends TestCase
 
         $this->artisan('referensi:tautkan-jabatan')->expectsOutputToContain('1 jabatan ditautkan')->assertSuccessful();
         $this->assertSame('ID-1', $j->fresh()->siasn_jabatan_id);
+    }
+
+    public function test_form_jabatan_menolak_id_siasn_yang_dipakai_jabatan_lain(): void
+    {
+        $this->referensi([['ID-X', 'Analis Ahli Muda', true], ['ID-Y', 'Analis Ahli Madya', true]]);
+        $admin = $this->user(Role::Admin);
+        $a = $this->jab('A', 'Analis Ahli Muda');
+        $a->update(['siasn_jabatan_id' => 'ID-X']);
+        $b = $this->jab('B', 'Analis Ahli Madya');
+        $badan = ['kode' => 'B', 'nama' => 'Analis Ahli Madya', 'jenis' => 'fungsional', 'bup' => 58, 'is_active' => true];
+
+        // ubah: ID milik jabatan lain ditolak, pesan menyebut pemakainya (huruf besar/kecil tidak membedakan)
+        $this->actingAs($admin)->put("/jabatan/{$b->id}", $badan + ['siasn_jabatan_id' => 'id-x'])->assertSessionHasErrors('siasn_jabatan_id');
+        $this->assertStringContainsString('Analis Ahli Muda (A)', session('errors')->first('siasn_jabatan_id'));
+        $this->assertNull($b->fresh()->siasn_jabatan_id);
+
+        // tambah baru dengan ID yang sama juga ditolak
+        $this->post('/jabatan', ['kode' => 'C', 'nama' => 'Lain', 'jenis' => 'fungsional', 'bup' => 58, 'siasn_jabatan_id' => 'ID-X'])->assertSessionHasErrors('siasn_jabatan_id');
+
+        // ID lain boleh; menyimpan ulang dengan ID miliknya sendiri tidak bentrok; kosong boleh banyak
+        $this->put("/jabatan/{$b->id}", $badan + ['siasn_jabatan_id' => 'ID-Y'])->assertSessionHasNoErrors();
+        $this->put("/jabatan/{$b->id}", $badan + ['siasn_jabatan_id' => 'ID-Y'])->assertSessionHasNoErrors();
+        $this->put("/jabatan/{$a->id}", ['kode' => 'A', 'nama' => 'Analis Ahli Muda', 'jenis' => 'fungsional', 'bup' => 58, 'is_active' => true, 'siasn_jabatan_id' => null])->assertSessionHasNoErrors();
+        $this->assertNull($a->fresh()->siasn_jabatan_id);
+        $this->post('/jabatan', ['kode' => 'D', 'nama' => 'D', 'jenis' => 'pelaksana', 'bup' => 58])->assertSessionHasNoErrors();
+        $this->post('/jabatan', ['kode' => 'E', 'nama' => 'E', 'jenis' => 'pelaksana', 'bup' => 58])->assertSessionHasNoErrors();
     }
 }

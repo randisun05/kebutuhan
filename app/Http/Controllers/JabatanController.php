@@ -83,6 +83,15 @@ class JabatanController extends Controller
             'is_active' => 'boolean',
         ]);
 
+        // satu ID jabatan SIASN hanya boleh dipakai satu jabatan KEB; bila tidak, existing dari Dashboard terhitung ganda
+        if (filled($data['siasn_jabatan_id'] ?? null)) {
+            $pemakai = Jabatan::whereRaw('LOWER(siasn_jabatan_id) = ?', [mb_strtolower($data['siasn_jabatan_id'])])
+                ->when($jabatan, fn ($q) => $q->where('id', '!=', $jabatan->id))->first(['kode', 'nama']);
+            if ($pemakai) {
+                throw ValidationException::withMessages(['siasn_jabatan_id' => "ID jabatan SIASN ini sudah dipakai jabatan lain: {$pemakai->nama} ({$pemakai->kode}). Satu ID SIASN hanya untuk satu jabatan; pilih ID lain atau kosongkan di jabatan itu dahulu."]);
+            }
+        }
+
         // jabatan fungsional: ID SIASN harus dari referensi Dashboard (jabatan struktural/pelaksana tetap bebas)
         if ($data['jenis'] === 'fungsional' && ! ReferensiCariController::boleh($data['siasn_jabatan_id'] ?? null, $jabatan?->siasn_jabatan_id, 'jabatan')) {
             throw ValidationException::withMessages(['siasn_jabatan_id' => 'ID jabatan tidak ada di referensi Dashboard. Pilih dari daftar.']);

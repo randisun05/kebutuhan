@@ -9,6 +9,10 @@ menu: []
 
 Halaman ini mencatat perubahan aplikasi. Membuka halaman ini menandai pembaruan sebagai sudah dibaca.
 
+## v1.17.3 — 2026-12-19
+
+- Form **Jabatan** menolak ID jabatan SIASN yang sudah dipakai jabatan lain, dengan pesan yang menyebut jabatan pemakainya (ID kosong tetap boleh banyak).
+
 ## v1.17.2 — 2026-12-19
 
 - **Jabatan KEB ditautkan per jenjang ke jabatan SIASN** (`referensi:tautkan-jabatan`, hanya yang namanya pasti sama). Posisi dengan unit dipadankan tetapi jabatan belum bertaut tampil *belum ada data*, bukan 0; Status Integrasi menghitung jabatan yang belum bertaut.
