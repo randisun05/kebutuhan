@@ -76,6 +76,7 @@ class Outbox
     {
         return IntegrasiOutbox::whereIn('status', IntegrasiOutbox::STATUS_TERBUKA)
             ->where('percobaan', '<', self::MAKS_PERCOBAAN)
+            ->whereNull('diselesaikan_pada')                      // ditandai selesai = ditutup sengaja: tidak dicoba lagi otomatis
             ->where(fn ($q) => $q->whereNull('jadwal_berikut')->orWhere('jadwal_berikut', '<=', now()))
             ->when($dataset, fn ($q) => $q->where('dataset', $dataset))
             ->orderBy('id');
@@ -134,6 +135,38 @@ class Outbox
             $n = preg_match('/:u(\d+)$/', $baris->idempotency_key, $m) ? (int) $m[1] + 1 : 1;
             $baris->idempotency_key = PusbinClient::ringkasKunci("$asal:u$n", PusbinClient::MAKS_KUNCI);
         }
-        $baris->fill(['status' => 'menunggu', 'percobaan' => 0, 'jadwal_berikut' => null])->save();
+        // Kirim ulang disengaja membuka kembali baris yang tadinya ditandai selesai (riwayat catatan dibersihkan; status baru dimulai).
+        $baris->fill(['status' => 'menunggu', 'percobaan' => 0, 'jadwal_berikut' => null, 'diselesaikan_pada' => null, 'diselesaikan_oleh' => null, 'catatan_selesai' => null])->save();
+    }
+
+    /** Catatan alasan minimal ini (huruf) agar tanda selesai tidak asal-asalan. */
+    public const MIN_HURUF_CATATAN = 10;
+
+    public static function catatanCukup(string $catatan): bool
+    {
+        return preg_match_all('/\p{L}/u', $catatan) >= self::MIN_HURUF_CATATAN;
+    }
+
+    /**
+     * Tutup peringatan baris `sebagian`/`gagal` dengan sengaja (DSB-M5): baris TIDAK dihapus, status TIDAK diubah, dan TIDAK dikirim ulang.
+     * Hanya mengisi penanda (waktu, siapa, catatan alasan). Baris yang ditandai tidak dihitung di peringatan integrasi:cek dan tidak dicoba lagi otomatis.
+     *
+     * @throws \InvalidArgumentException status tidak boleh ditandai, sudah ditandai, atau catatan kurang
+     */
+    public function tandaiSelesai(IntegrasiOutbox $baris, string $catatan, string $oleh): IntegrasiOutbox
+    {
+        $catatan = trim($catatan);
+        if (! in_array($baris->status, IntegrasiOutbox::STATUS_BOLEH_SELESAI, true)) {
+            throw new \InvalidArgumentException('Hanya baris berstatus sebagian atau gagal yang bisa ditandai selesai.');
+        }
+        if ($baris->ditandaiSelesai()) {
+            throw new \InvalidArgumentException('Baris ini sudah ditandai selesai.');
+        }
+        if (! self::catatanCukup($catatan)) {
+            throw new \InvalidArgumentException('Catatan alasan wajib diisi, minimal '.self::MIN_HURUF_CATATAN.' huruf.');
+        }
+        $baris->forceFill(['diselesaikan_pada' => now(), 'diselesaikan_oleh' => mb_substr($oleh, 0, 100), 'catatan_selesai' => mb_substr($catatan, 0, 500)])->save();
+
+        return $baris;
     }
 }

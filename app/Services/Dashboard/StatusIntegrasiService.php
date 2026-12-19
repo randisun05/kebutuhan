@@ -37,7 +37,8 @@ class StatusIntegrasiService
             $tambah('kuning', 'Panggilan terakhir ke Dashboard gagal. Coba "Uji koneksi" di menu Lanjutan; bila terus gagal, hubungi admin Dashboard.');
         }
 
-        $outbox = IntegrasiOutbox::selectRaw('status, COUNT(*) as n')->groupBy('status')->pluck('n', 'status');
+        // baris yang ditandai selesai (paket 2.2.0) tidak dihitung sebagai masalah/menunggu
+        $outbox = IntegrasiOutbox::whereNull('diselesaikan_pada')->selectRaw('status, COUNT(*) as n')->groupBy('status')->pluck('n', 'status');
         if ($n = (int) ($outbox['ditolak'] ?? 0)) {
             $tambah('merah', "{$n} kiriman ditolak Dashboard. Buka Lanjutan → Outbox untuk melihat alasannya, lalu perbaiki datanya dan kirim ulang.");
         }

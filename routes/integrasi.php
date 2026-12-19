@@ -18,6 +18,7 @@ Route::middleware(['web', 'auth', 'can:kelola-integrasi'])->prefix('integrasi')-
     Route::put('dataset/{dataset}', [IntegrasiController::class, 'ubahDataset'])->name('dataset.update');
     Route::post('dataset/{dataset}/kirim', [IntegrasiController::class, 'kirimSekarang'])->name('dataset.kirim');
     Route::post('outbox/{outbox}/ulang', [IntegrasiController::class, 'kirimUlang'])->name('outbox.ulang');
+    Route::post('outbox/{outbox}/selesai', [IntegrasiController::class, 'tandaiSelesai'])->name('outbox.selesai');
     Route::post('referensi/sinkron', [IntegrasiController::class, 'sinkronReferensi'])->name('referensi.sinkron');
     Route::post('referensi/usulkan', [IntegrasiController::class, 'usulkan'])->name('referensi.usulkan');
     Route::put('pengaturan', [IntegrasiController::class, 'simpanPengaturan'])->name('pengaturan');

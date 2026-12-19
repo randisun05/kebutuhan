@@ -10,6 +10,7 @@ use App\Services\Pusbin\PusbinTidakTersedia;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Pemeriksaan kesehatan integrasi, baca saja (DSB-M2). Sama di semua aplikasi:
@@ -96,26 +97,35 @@ class IntegrasiCek extends Command
 
     private function cekOutbox(): void
     {
-        $per = IntegrasiOutbox::query()->select('status', DB::raw('count(*) as n'))->groupBy('status')->pluck('n', 'status');
+        // Paket 2.2.0: baris yang ditandai selesai (diselesaikan_pada) tidak dihitung dan tidak diperingatkan; dihitung terpisah.
+        $bisaTandai = Schema::hasColumn('integrasi_outbox', 'diselesaikan_pada');
+        if (! $bisaTandai) {
+            $this->peringatan[] = 'Kolom penanda selesai belum ada di tabel integrasi_outbox. Salin migrasi paket 2026_12_19_000100_outbox_diselesaikan.php lalu jalankan: php artisan migrate';
+        }
+        $aktif = fn () => $bisaTandai ? IntegrasiOutbox::whereNull('diselesaikan_pada') : IntegrasiOutbox::query();
+        $selesai = $bisaTandai ? IntegrasiOutbox::whereNotNull('diselesaikan_pada')->count() : 0;
+
+        $per = $aktif()->select('status', DB::raw('count(*) as n'))->groupBy('status')->pluck('n', 'status');
         $menunggu = (int) ($per['menunggu'] ?? 0);
         $gagal = (int) ($per['gagal'] ?? 0);
         $sebagian = (int) ($per['sebagian'] ?? 0);
-        $itemDitolak = $sebagian ? (int) IntegrasiOutbox::where('status', 'sebagian')->sum('ditolak') : 0;
+        $itemDitolak = $sebagian ? (int) $aktif()->where('status', 'sebagian')->sum('ditolak') : 0;
         // 'sebagian' = sebagian item ditolak DSB: BUKAN terkirim bersih, jadi dipisahkan dari hitungan terkirim.
-        $this->line("Outbox: {$menunggu} menunggu, {$gagal} gagal (diulang otomatis), ".(int) ($per['terkirim'] ?? 0)." terkirim bersih, {$sebagian} sebagian (".$itemDitolak.' item ditolak).');
+        $this->line("Outbox: {$menunggu} menunggu, {$gagal} gagal (diulang otomatis), ".(int) ($per['terkirim'] ?? 0)." terkirim bersih, {$sebagian} sebagian (".$itemDitolak.' item ditolak)'
+            .($selesai > 0 ? ", {$selesai} ditandai selesai (riwayat, tidak diperingatkan)." : '.'));
         if ($gagal > 0) {
             $this->masalah[] = "{$gagal} kiriman gagal dan sedang dijadwal ulang. Periksa koneksi/token DSB, lalu lihat menu Integrasi → Outbox.";
         }
-        // Ditolak/sebagian hanya dihitung 7 hari terakhir agar riwayat lama yang sudah ditangani tidak terus memunculkan masalah.
-        $baru = IntegrasiOutbox::whereIn('status', ['ditolak', 'sebagian'])->where('updated_at', '>=', now()->subDays(7))->count();
-        $sebagianBaru = IntegrasiOutbox::where('status', 'sebagian')->where('updated_at', '>=', now()->subDays(7))->count();
+        // Ditolak/sebagian hanya dihitung 7 hari terakhir sebagai masalah; yang lebih lama menjadi peringatan sampai ditandai selesai.
+        $baru = $aktif()->whereIn('status', ['ditolak', 'sebagian'])->where('updated_at', '>=', now()->subDays(7))->count();
+        $sebagianBaru = $aktif()->where('status', 'sebagian')->where('updated_at', '>=', now()->subDays(7))->count();
         if ($sebagian - $sebagianBaru > 0) {                       // yang lama tetap terlihat: peringatan, bukan masalah baru
-            $this->peringatan[] = ($sebagian - $sebagianBaru).' kiriman berstatus sebagian lebih lama dari 7 hari (sebagian item ditolak DSB, belum diselesaikan). Buka menu Integrasi → Outbox, baca alasan di galat terakhir, perbaiki datanya (naikkan versi) lalu Kirim ulang. Item yang hanya diabaikan karena versi lebih lama tidak lagi dihitung ditolak sejak kontrak DSB 1.8.0.';
+            $this->peringatan[] = ($sebagian - $sebagianBaru).' kiriman berstatus sebagian lebih lama dari 7 hari (sebagian item ditolak DSB, belum diselesaikan). Buka menu Integrasi → Outbox, baca alasan di galat terakhir. Bila datanya diperbaiki (naikkan versi), Kirim ulang; bila sudah ditangani atau memang tidak perlu dikirim ulang, klik Tandai selesai dan isi catatannya agar peringatan ini tertutup. Item yang hanya diabaikan karena versi lebih lama tidak lagi dihitung ditolak sejak kontrak DSB 1.8.0.';
         }
         if ($baru > 0) {
             $this->masalah[] = "{$baru} kiriman ditolak sebagian atau seluruhnya oleh DSB dalam 7 hari terakhir. Lihat alasannya di menu Integrasi → Outbox.";
         }
-        $macet = IntegrasiOutbox::where('status', 'menunggu')->where('created_at', '<', now()->subHour())->count();
+        $macet = $aktif()->where('status', 'menunggu')->where('created_at', '<', now()->subHour())->count();
         if ($macet > 0) {
             $this->peringatan[] = "{$macet} kiriman menunggu lebih dari 1 jam. Pastikan worker antrean dan penjadwal (integrasi:kirim) berjalan.";
         }

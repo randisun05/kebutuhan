@@ -9,6 +9,10 @@ menu: []
 
 Halaman ini mencatat perubahan aplikasi. Membuka halaman ini menandai pembaruan sebagai sudah dibaca.
 
+## v1.17.4 — 2026-12-19
+
+- **Lanjutan → Outbox**: kiriman berstatus *sebagian* atau *gagal* kini punya tombol **Tandai selesai**. Isi alasannya (wajib, minimal 10 huruf) lalu konfirmasi. Baris tidak dihapus, statusnya tidak berubah, dan tidak dikirim ulang. Baris yang ditandai tidak lagi dihitung di lencana merah, di Status Integrasi, maupun di peringatan pengecekan integrasi. Alasan, pelaku, dan waktunya tersimpan; filter status **ditandai selesai** menampilkannya. Kirim ulang membuka kembali baris itu.
+
 ## v1.17.3 — 2026-12-19
 
 - Form **Jabatan** menolak ID jabatan SIASN yang sudah dipakai jabatan lain, dengan pesan yang menyebut jabatan pemakainya (ID kosong tetap boleh banyak).

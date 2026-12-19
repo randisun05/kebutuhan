@@ -10,7 +10,7 @@
         <!-- pesan sukses/galat ditampilkan oleh layout aplikasi (FlashMessages) -->
 
         <ul class="nav nav-tabs mb-3">
-            <li v-for="t in tabs" :key="t.k" class="nav-item"><a href="#" class="nav-link" :class="{ active: tab === t.k }" @click.prevent="tab = t.k">{{ t.l }}</a></li>
+            <li v-for="t in tabs" :key="t.k" class="nav-item"><a href="#" class="nav-link" :class="{ active: tab === t.k }" @click.prevent="tab = t.k">{{ t.l }}<span v-if="t.k === 'outbox' && ringkasanOutbox && ringkasanOutbox.perlu_perhatian" class="badge bg-danger ms-1" title="Sebagian/gagal/ditolak yang belum ditandai selesai">{{ ringkasanOutbox.perlu_perhatian }}</span></a></li>
         </ul>
 
         <!-- KONEKSI -->
@@ -71,17 +71,33 @@
         <!-- OUTBOX -->
         <div v-if="tab === 'outbox'" class="card border-0 shadow"><div class="card-body table-responsive">
             <div class="mb-2"><select class="form-select form-select-sm w-auto d-inline" :value="filterStatus || ''" @change="router.get('/integrasi/lanjutan', { status: $event.target.value || undefined }, { preserveState: true, preserveScroll: true })">
-                <option value="">Semua status</option><option v-for="s in Object.keys(warna)" :key="s" :value="s">{{ s }}</option></select></div>
+                <option value="">Semua status</option><option v-for="s in Object.keys(warna)" :key="s" :value="s">{{ s === 'selesai' ? 'ditandai selesai' : s }}</option></select>
+                <span v-if="ringkasanOutbox && ringkasanOutbox.ditandai_selesai" class="small text-muted ms-2">{{ ringkasanOutbox.ditandai_selesai }} ditandai selesai (riwayat, tidak diperingatkan)</span></div>
             <table class="table table-sm table-bordered align-middle small mb-0">
                 <thead class="table-dark"><tr><th>#</th><th>Dataset</th><th>Kunci</th><th class="text-end">Item</th><th>Status</th><th class="text-end">Diterima/ditolak</th><th>Percobaan</th><th>Galat</th><th></th></tr></thead>
                 <tbody>
-                    <tr v-for="o in outbox" :key="o.id">
+                    <template v-for="o in outbox" :key="o.id">
+                    <tr>
                         <td>{{ o.id }}</td><td>{{ o.dataset }}</td><td class="text-break"><code>{{ o.idempotency_key }}</code></td><td class="text-end">{{ o.jumlah_item }}</td>
-                        <td><span class="badge" :class="warna[o.status]">{{ o.status }}</span><div v-if="o.jadwal_berikut" class="text-muted">ulang {{ fmt(o.jadwal_berikut) }}</div></td>
+                        <td><span class="badge" :class="warna[o.status]">{{ o.status }}</span><div v-if="o.jadwal_berikut && !o.diselesaikan_pada" class="text-muted">ulang {{ fmt(o.jadwal_berikut) }}</div>
+                            <div v-if="o.diselesaikan_pada" class="text-success">selesai ({{ o.catatan_selesai }})<div class="text-muted">{{ o.diselesaikan_oleh }} · {{ fmt(o.diselesaikan_pada) }}</div></div></td>
                         <td class="text-end">{{ o.diterima ?? '-' }} / {{ o.ditolak ?? '-' }}</td><td>{{ o.percobaan }}</td>
                         <td class="text-break" style="max-width:24rem">{{ o.galat_terakhir }}</td>
-                        <td><button v-if="o.status !== 'terkirim'" class="btn btn-sm btn-outline-primary" @click="post(`/integrasi/outbox/${o.id}/ulang`)">Kirim ulang</button></td>
+                        <td class="text-nowrap">
+                            <button v-if="o.status !== 'terkirim' && !o.diselesaikan_pada" class="btn btn-sm btn-outline-primary me-1" @click="post(`/integrasi/outbox/${o.id}/ulang`)">Kirim ulang</button>
+                            <button v-if="['sebagian', 'gagal'].includes(o.status) && !o.diselesaikan_pada" class="btn btn-sm btn-outline-success" title="Tutup peringatan tanpa menghapus atau mengirim ulang" @click="bukaSelesai(o)">Tandai selesai</button>
+                        </td>
                     </tr>
+                    <tr v-if="tandai === o.id" class="table-light"><td colspan="9">
+                        <label class="form-label small mb-1">Alasan menandai selesai (wajib, minimal 10 huruf; baris tidak dihapus dan tidak dikirim ulang)</label>
+                        <div class="d-flex gap-2 align-items-start">
+                            <textarea v-model="catatan" rows="2" class="form-control form-control-sm" :class="{ 'is-invalid': galatCatatan }" placeholder="mis. data uji lama; item yang ditolak sudah diperbaiki di sumber"></textarea>
+                            <button class="btn btn-sm btn-success" @click="kirimSelesai(o)">Tandai selesai</button>
+                            <button class="btn btn-sm btn-outline-secondary" @click="tandai = null">Batal</button>
+                        </div>
+                        <div v-if="galatCatatan" class="text-danger small mt-1">{{ galatCatatan }}</div>
+                    </td></tr>
+                    </template>
                     <tr v-if="!outbox.length"><td colspan="9" class="text-center text-muted py-3">Outbox kosong.</td></tr>
                 </tbody>
             </table>
@@ -140,13 +156,21 @@ import SalinanBezetting from '../../Components/SalinanBezetting.vue';
 export default {
     components: { Head, Link, SalinanBezetting },
     props: { koneksi: Object, datasets: Array, outbox: Array, referensi: Array, petaMenunggu: Array, log: Array, retensiHari: Number, filterStatus: String,
-        jamTarik: String, tautan: { type: Object, default: () => ({}) }, salinanBezetting: { type: Array, default: () => [] } },
+        ringkasanOutbox: Object, jamTarik: String, tautan: { type: Object, default: () => ({}) }, salinanBezetting: { type: Array, default: () => [] } },
     setup(props) {
         const page = usePage();
         const flash = computed(() => page.props.flash ?? {});
         const tab = ref(props.filterStatus ? 'outbox' : 'koneksi');
         const tabs = [{ k: 'koneksi', l: 'Koneksi' }, { k: 'dataset', l: 'Dataset kirim' }, { k: 'outbox', l: 'Outbox' }, { k: 'referensi', l: 'Referensi' }, { k: 'log', l: 'Log & pengaturan' }];
-        const warna = { menunggu: 'bg-info', terkirim: 'bg-success', sebagian: 'bg-warning', gagal: 'bg-danger', ditolak: 'bg-dark' };
+        const warna = { menunggu: 'bg-info', terkirim: 'bg-success', sebagian: 'bg-warning', gagal: 'bg-danger', ditolak: 'bg-dark', selesai: 'bg-secondary' };
+        const tandai = ref(null);
+        const catatan = ref('');
+        const galatCatatan = ref('');
+        const bukaSelesai = (o) => { tandai.value = o.id; catatan.value = ''; galatCatatan.value = ''; };
+        const kirimSelesai = (o) => {
+            if (!window.confirm(`Tandai outbox #${o.id} selesai? Peringatannya akan tertutup; baris tetap tersimpan.`)) return;
+            router.post(`/integrasi/outbox/${o.id}/selesai`, { catatan: catatan.value }, { preserveScroll: true, onSuccess: () => { tandai.value = null; }, onError: (e) => { galatCatatan.value = e.catatan ?? 'Gagal menandai selesai.'; } });
+        };
         const fk = useForm({ base_url: props.koneksi?.base_url ?? '', token: '', timeout: props.koneksi?.timeout ?? 15, is_active: props.koneksi?.is_active ?? true });
         const fp = useForm({ retensi_hari: props.retensiHari });
         const fd = ref(null);
@@ -170,7 +194,7 @@ export default {
             fdId.value ? fd.value.transform(({ kode, ...x }) => x).put(`/integrasi/dataset/${fdId.value}`, opts) : fd.value.post('/integrasi/dataset', opts);
         };
 
-        return { router, flash, tab, tabs, warna, fk, fp, fd, fdId, aplikasi, fmt, post, backfill, bukaDataset, simpanDataset, fj, NAMA_MASTER };
+        return { router, tandai, catatan, galatCatatan, bukaSelesai, kirimSelesai, flash, tab, tabs, warna, fk, fp, fd, fdId, aplikasi, fmt, post, backfill, bukaDataset, simpanDataset, fj, NAMA_MASTER };
     },
 };
 </script>

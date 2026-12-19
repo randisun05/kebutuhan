@@ -54,10 +54,17 @@ class IntegrasiController extends Controller
                 'id' => $d->id, 'kode' => $d->kode, 'kelas_sumber' => $d->kelas_sumber, 'aktif' => $d->aktif, 'jadwal_cron' => $d->jadwal_cron,
                 'ukuran_batch' => $d->ukuran_batch, 'kursor' => $d->kursor, 'terakhir_berhasil_pada' => $d->terakhir_berhasil_pada?->toIso8601String(),
                 'terakhir_galat' => $d->terakhir_galat,
-                'outbox' => IntegrasiOutbox::where('dataset', $d->kode)->selectRaw('status, COUNT(*) as n')->groupBy('status')->pluck('n', 'status'),
+                // yang ditandai selesai dipisah (kunci "selesai") agar tidak ikut lencana status bermasalah
+                'outbox' => IntegrasiOutbox::where('dataset', $d->kode)->whereNull('diselesaikan_pada')->selectRaw('status, COUNT(*) as n')->groupBy('status')->pluck('n', 'status')
+                    ->when(IntegrasiOutbox::where('dataset', $d->kode)->whereNotNull('diselesaikan_pada')->count(), fn ($c, $n) => $c->put('selesai', $n)),
             ]),
-            'outbox' => IntegrasiOutbox::when($status, fn ($q) => $q->where('status', $status))->latest('id')->limit(100)
-                ->get(['id', 'dataset', 'idempotency_key', 'jumlah_item', 'status', 'percobaan', 'jadwal_berikut', 'diterima', 'ditolak', 'galat_terakhir', 'terkirim_pada', 'created_at']),
+            // filter status=selesai menampilkan baris yang ditandai selesai (apa pun statusnya)
+            'outbox' => IntegrasiOutbox::when($status === 'selesai', fn ($q) => $q->whereNotNull('diselesaikan_pada'), fn ($q) => $q->when($status, fn ($w) => $w->where('status', $status)))->latest('id')->limit(100)
+                ->get(['id', 'dataset', 'idempotency_key', 'jumlah_item', 'status', 'percobaan', 'jadwal_berikut', 'diterima', 'ditolak', 'galat_terakhir', 'terkirim_pada', 'created_at', 'diselesaikan_pada', 'diselesaikan_oleh', 'catatan_selesai']),
+            'ringkasanOutbox' => [
+                'perlu_perhatian' => IntegrasiOutbox::whereNull('diselesaikan_pada')->whereIn('status', ['sebagian', 'gagal', 'ditolak'])->count(),
+                'ditandai_selesai' => IntegrasiOutbox::whereNotNull('diselesaikan_pada')->count(),
+            ],
             'referensi' => ReferensiJenis::withCount(['items', 'items as aktif_count' => fn ($q) => $q->where('aktif', true)])->orderBy('kode')->get()
                 ->map(fn ($j) => ['kode' => $j->kode, 'nama' => $j->nama, 'versi_data' => $j->versi_data, 'items_count' => $j->items_count,
                     'aktif_count' => $j->aktif_count, 'disinkron_pada' => $j->disinkron_pada?->toIso8601String()]),
@@ -162,6 +169,21 @@ class IntegrasiController extends Controller
         KirimKePusbin::dispatch($outbox->id)->afterCommit();
 
         return back()->with('success', "Outbox #{$outbox->id} diantrekan ulang.");
+    }
+
+    /** DSB-M5: tutup peringatan baris sebagian/gagal dengan catatan alasan. Tidak menghapus, tidak mengubah status, tidak mengirim ulang. */
+    public function tandaiSelesai(Request $request, IntegrasiOutbox $outbox, Outbox $layanan)
+    {
+        $d = $request->validate(['catatan' => ['required', 'string', 'max:500']]);
+        $oleh = $request->user();
+        try {
+            $layanan->tandaiSelesai($outbox, $d['catatan'], (string) ($oleh?->name ?? $oleh?->getAuthIdentifier() ?? 'tidak diketahui'));
+        } catch (\InvalidArgumentException $e) {
+            throw ValidationException::withMessages(['catatan' => $e->getMessage()]);
+        }
+        \Illuminate\Support\Facades\Log::info('Integrasi: outbox ditandai selesai', ['outbox' => $outbox->id, 'dataset' => $outbox->dataset, 'oleh' => $outbox->diselesaikan_oleh]);
+
+        return back()->with('success', "Outbox #{$outbox->id} ditandai selesai. Baris tetap tersimpan sebagai riwayat.");
     }
 
     public function sinkronReferensi(SinkronReferensi $sinkron)

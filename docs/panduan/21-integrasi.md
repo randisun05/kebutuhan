@@ -45,6 +45,8 @@ Tab **Dataset kirim** berisi data yang dikirim SIMONKEB ke Dashboard, beserta ja
 
 Tab **Outbox** menampilkan setiap kiriman beserta statusnya: *menunggu*, *terkirim*, *sebagian* (sebagian item ditolak Dashboard; lihat kolom galat), *gagal* (dicoba ulang otomatis dengan jeda bertahap; termasuk token salah/kedaluwarsa atau izin belum diberikan, *HTTP 401/403*, sehingga kiriman terkirim sendiri setelah token atau izin dibetulkan), atau *ditolak* (alamat salah *HTTP 404*, koneksi nonaktif, *konflik kunci idempoten HTTP 409* karena kunci kiriman yang sama pernah dipakai untuk isi berbeda, atau batas percobaan habis; perbaiki lalu klik **Kirim ulang**, yang selalu memakai kunci baru).
 
+Baris *sebagian* atau *gagal* yang memang tidak perlu dikirim ulang (misalnya data uji lama atau sudah ditangani di sumber) dapat ditutup dengan tombol **Tandai selesai**. Isi alasannya (wajib, minimal 10 huruf) lalu konfirmasi. Baris tetap tersimpan sebagai riwayat dengan status aslinya, tidak dikirim ulang, dan tidak lagi dihitung di lencana merah tab Outbox, di Status Integrasi, maupun di peringatan pengecekan integrasi. Pilih filter **ditandai selesai** untuk melihatnya. Bila kemudian Anda memilih **Kirim ulang**, tanda selesai dibuka kembali.
+
 SIMONKEB mengirim dua dataset:
 
 | Dataset | Isi | Kapan dikirim |
