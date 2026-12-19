@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\IntegrasiDataset;
 use App\Models\IntegrasiOutbox;
+use App\Services\Pusbin\Paket;
 use App\Services\Pusbin\PusbinClient;
 use Illuminate\Console\Command;
 use Throwable;
@@ -24,6 +25,7 @@ class IntegrasiRekonsiliasi extends Command
         $kode = (array) $this->argument('dataset');
         $daftar = IntegrasiDataset::when($kode, fn ($q) => $q->whereIn('kode', $kode), fn ($q) => $q->where('aktif', true))->orderBy('kode')->get();
         $cocok = true;
+        $ringkas = [];
 
         foreach ($daftar as $ds) {
             try {
@@ -31,6 +33,7 @@ class IntegrasiRekonsiliasi extends Command
             } catch (Throwable $e) {
                 $this->warn("{$ds->kode}: status Dashboard tidak dapat dibaca ({$e->getMessage()}).");
                 $cocok = false;
+                $ringkas[] = "{$ds->kode} status DSB tidak terbaca";
 
                 continue;
             }
@@ -48,14 +51,18 @@ class IntegrasiRekonsiliasi extends Command
             }
             if ($catatan === []) {
                 $this->info("{$ds->kode}: cocok ({$diterimaKeb} item diterima).");
+                $ringkas[] = "{$ds->kode} {$diterimaDsb} = {$diterimaKeb}";
 
                 continue;
             }
             $cocok = false;
+            $ringkas[] = "{$ds->kode} DSB {$diterimaDsb} <> KEB {$diterimaKeb}";
             $pesan = 'Rekonsiliasi '.now()->format('Y-m-d').': '.implode('; ', $catatan).'.';
             $ds->forceFill(['terakhir_galat' => mb_substr($pesan, 0, 500)])->save();
             $this->warn("{$ds->kode}: {$pesan}");
         }
+
+        Paket::catatRekonsiliasi($cocok, 'dataset '.($ringkas === [] ? 'tidak ada yang aktif' : implode(', ', $ringkas)));
 
         return $cocok ? self::SUCCESS : self::FAILURE;
     }

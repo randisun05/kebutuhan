@@ -1,0 +1,15 @@
+# Changelog Paket Klien DSB (docs/klien-laravel)
+
+Penomoran semver. Nomor versi terbaca program lewat `App\Services\Pusbin\Paket::VERSI`; `php artisan integrasi:cek` menampilkannya.
+Entri teratas harus sama dengan `Paket::VERSI` (dijaga tes `KlienLaravelCekTest` di DSB).
+Aturan naik: PATCH = perbaikan tanpa perubahan perilaku; MINOR = tambahan yang kompatibel; MAJOR = perubahan yang memaksa aplikasi menyesuaikan.
+`Paket::KONTRAK` = versi `docs/openapi.yaml` DSB yang dikodekan paket; naik bersama openapi.
+
+## [2.1.0] - 2026-12-19
+### Added
+- `Paket` (versi paket, versi kontrak, `catatRekonsiliasi()`/`rekonsiliasiTerakhir()`).
+- Perintah `integrasi:cek [--tanpa-ping] [--koneksi=]`: baca saja; memeriksa koneksi (ping), versi paket dan kontrak, referensi tersalin, outbox (menunggu/gagal/ditolak), rekonsiliasi terakhir. Kode keluar 1 bila ada masalah. Tanpa menampilkan token.
+- Tes `tests/Feature/IntegrasiCekTest.php`.
+
+## [2.0.0] - 2026-12-03
+- Paket Integrasi v2 (outbox, referensi baku, konsol Integrasi; koneksi dari basis data, bukan `.env`). Perubahan setelahnya sebelum penomoran: T-18 (409 konflik kunci idempoten), T-19 (401/403 gagal sementara), ringkas kunci panjang, usulan lepas dari sinkron.

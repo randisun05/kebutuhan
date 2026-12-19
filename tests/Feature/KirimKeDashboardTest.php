@@ -16,6 +16,7 @@ use App\Models\RekomendasiJf;
 use App\Models\RekomendasiJfSurat;
 use App\Models\SumberData;
 use App\Services\KebutuhanFaktaService;
+use App\Services\Pusbin\Paket;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Carbon;
@@ -162,6 +163,7 @@ class KirimKeDashboardTest extends TestCase
         $this->assertSame('terkirim', IntegrasiOutbox::sole()->status);
 
         $this->artisan('integrasi:rekonsiliasi kebutuhan-jf')->expectsOutputToContain('cocok')->assertSuccessful();
+        $this->assertTrue(Paket::rekonsiliasiTerakhir()['cocok']);
         IntegrasiOutbox::query()->update(['diterima' => 0]);
         $this->artisan('integrasi:rekonsiliasi kebutuhan-jf')->assertFailed();
         $this->assertStringContainsString('menurut Dashboard 1', IntegrasiDataset::where('kode', 'kebutuhan-jf')->value('terakhir_galat'));
