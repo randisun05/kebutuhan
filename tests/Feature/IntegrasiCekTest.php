@@ -92,6 +92,21 @@ class IntegrasiCekTest extends TestCase
         $this->artisan('integrasi:cek')->expectsOutputToContain('1 kiriman ditolak')->assertExitCode(1);
     }
 
+    public function test_baris_sebagian_lama_terlihat_dan_tidak_dihitung_terkirim_bersih(): void
+    {
+        $this->referensiSegar();
+        Paket::catatRekonsiliasi(true, 'ok');
+        $this->outbox('terkirim');
+        $s = $this->outbox('sebagian', ['ditolak' => 3]);
+        IntegrasiOutbox::whereKey($s->id)->update(['updated_at' => now()->subDays(30)]);   // seperti uji E2E 30 Nov: sudah lewat 7 hari
+
+        $this->artisan('integrasi:cek')
+            ->expectsOutputToContain('1 terkirim bersih, 1 sebagian (3 item ditolak)')
+            ->expectsOutputToContain('1 kiriman berstatus sebagian lebih lama dari 7 hari')
+            ->expectsOutputToContain('1 peringatan')
+            ->assertExitCode(0);
+    }
+
     public function test_rekonsiliasi_tidak_cocok_masalah_dan_belum_ada_hanya_peringatan(): void
     {
         $this->referensiSegar();

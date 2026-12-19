@@ -58,6 +58,7 @@ class PusbinClient
             $hasil->kiriman++;
             $hasil->diterima += $satu->diterima;
             $hasil->ditolak += $satu->ditolak;
+            $hasil->diabaikan += $satu->diabaikan;
             foreach ($satu->galat as $g) {
                 $g['item'] += $n * $batas;
                 $hasil->galat[] = $g;
@@ -75,6 +76,7 @@ class PusbinClient
         $hasil->kiriman = 1;
         $hasil->diterima = (int) $res->json('accepted', 0);
         $hasil->ditolak = (int) $res->json('rejected', $res->status() === 422 ? count($items) : 0);
+        $hasil->diabaikan = (int) $res->json('ignored', 0);   // 1.8.0; DSB lama tidak mengirimnya = 0
         foreach ((array) $res->json('errors', []) as $e) {
             $hasil->galat[] = ['item' => (int) ($e['item'] ?? 0), 'field' => (string) ($e['field'] ?? ''), 'message' => (string) ($e['message'] ?? '')];
         }

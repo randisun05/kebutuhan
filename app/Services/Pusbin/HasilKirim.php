@@ -11,6 +11,9 @@ class HasilKirim
 
     public int $ditolak = 0;
 
+    /** Item yang diabaikan DSB karena versi lebih lama/kalah dalam kiriman yang sama (idempotensi, bukan penolakan; kontrak 1.8.0). */
+    public int $diabaikan = 0;
+
     /** @var array<int, array{item:int, field:string, message:string}> nomor item global (mulai 1) */
     public array $galat = [];
 

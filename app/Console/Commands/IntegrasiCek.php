@@ -99,12 +99,19 @@ class IntegrasiCek extends Command
         $per = IntegrasiOutbox::query()->select('status', DB::raw('count(*) as n'))->groupBy('status')->pluck('n', 'status');
         $menunggu = (int) ($per['menunggu'] ?? 0);
         $gagal = (int) ($per['gagal'] ?? 0);
-        $this->line("Outbox: {$menunggu} menunggu, {$gagal} gagal (diulang otomatis), ".(int) ($per['terkirim'] ?? 0).' terkirim.');
+        $sebagian = (int) ($per['sebagian'] ?? 0);
+        $itemDitolak = $sebagian ? (int) IntegrasiOutbox::where('status', 'sebagian')->sum('ditolak') : 0;
+        // 'sebagian' = sebagian item ditolak DSB: BUKAN terkirim bersih, jadi dipisahkan dari hitungan terkirim.
+        $this->line("Outbox: {$menunggu} menunggu, {$gagal} gagal (diulang otomatis), ".(int) ($per['terkirim'] ?? 0)." terkirim bersih, {$sebagian} sebagian (".$itemDitolak.' item ditolak).');
         if ($gagal > 0) {
             $this->masalah[] = "{$gagal} kiriman gagal dan sedang dijadwal ulang. Periksa koneksi/token DSB, lalu lihat menu Integrasi → Outbox.";
         }
         // Ditolak/sebagian hanya dihitung 7 hari terakhir agar riwayat lama yang sudah ditangani tidak terus memunculkan masalah.
         $baru = IntegrasiOutbox::whereIn('status', ['ditolak', 'sebagian'])->where('updated_at', '>=', now()->subDays(7))->count();
+        $sebagianBaru = IntegrasiOutbox::where('status', 'sebagian')->where('updated_at', '>=', now()->subDays(7))->count();
+        if ($sebagian - $sebagianBaru > 0) {                       // yang lama tetap terlihat: peringatan, bukan masalah baru
+            $this->peringatan[] = ($sebagian - $sebagianBaru).' kiriman berstatus sebagian lebih lama dari 7 hari (sebagian item ditolak DSB, belum diselesaikan). Buka menu Integrasi → Outbox, baca alasan di galat terakhir, perbaiki datanya (naikkan versi) lalu Kirim ulang. Item yang hanya diabaikan karena versi lebih lama tidak lagi dihitung ditolak sejak kontrak DSB 1.8.0.';
+        }
         if ($baru > 0) {
             $this->masalah[] = "{$baru} kiriman ditolak sebagian atau seluruhnya oleh DSB dalam 7 hari terakhir. Lihat alasannya di menu Integrasi → Outbox.";
         }

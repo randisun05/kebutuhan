@@ -15,9 +15,9 @@ use App\Models\Pengaturan;
  */
 class Paket
 {
-    public const VERSI = '2.1.0';
+    public const VERSI = '2.1.2';
 
-    public const KONTRAK = '1.6.0';
+    public const KONTRAK = '1.8.0';
 
     public const KUNCI_REKONSILIASI = 'integrasi.rekonsiliasi_terakhir';
 

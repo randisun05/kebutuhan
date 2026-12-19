@@ -5,6 +5,17 @@ Entri teratas harus sama dengan `Paket::VERSI` (dijaga tes `KlienLaravelCekTest`
 Aturan naik: PATCH = perbaikan tanpa perubahan perilaku; MINOR = tambahan yang kompatibel; MAJOR = perubahan yang memaksa aplikasi menyesuaikan.
 `Paket::KONTRAK` = versi `docs/openapi.yaml` DSB yang dikodekan paket; naik bersama openapi.
 
+## [2.1.2] - 2026-12-19
+### Added
+- `HasilKirim::$diabaikan`: membaca `ignored` dari jawaban DSB (kontrak 1.8.0). Item yang diabaikan karena versi lebih lama bukan penolakan, jadi tidak membuat baris outbox menjadi `sebagian`.
+- `integrasi:cek` memisahkan `terkirim bersih` dari baris `sebagian` (jumlah baris dan item ditolak) dan memberi peringatan untuk baris `sebagian` yang lebih dari 7 hari (sebelumnya hanya yang baru dihitung sehingga baris lama tidak terlihat).
+### Changed
+- `Paket::KONTRAK` 1.8.0.
+
+## [2.1.1] - 2026-12-19
+### Changed
+- `Paket::KONTRAK` 1.7.0: openapi DSB menambah field aditif `tanggal_otomatis` pada `GET /api/v1/ukom/jadwal` (hanya relevan bagi aplikasi yang membaca jadwal ukom, mis. POR/UJK; klien lama boleh mengabaikannya). Tidak ada perubahan perilaku paket.
+
 ## [2.1.0] - 2026-12-19
 ### Added
 - `Paket` (versi paket, versi kontrak, `catatRekonsiliasi()`/`rekonsiliasiTerakhir()`).
