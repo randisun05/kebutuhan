@@ -9,6 +9,13 @@ menu: []
 
 Halaman ini mencatat perubahan aplikasi. Membuka halaman ini menandai pembaruan sebagai sudah dibaca.
 
+## v1.4.0 — 2026-12-23
+
+- **Tutorial lengkap** baru: satu contoh dari menambah unit kerja sampai formasi terisi, dengan gambar bernomor di setiap langkah.
+- **Panduan integrasi** baru: SIASN, SSO, API JF Pembina, ujikom-pusbin, Excel, dan email, termasuk cara menguji dan mengatasi kendala.
+- Semua halaman panduan dilengkapi gambar bernomor dan penjelasan kolom impor Excel.
+- Penjelasan sinkron SIASN diperbaiki: tanpa daftar NIP, yang diperbarui hanya PNS yang **sudah tercatat** di SIMONKEB.
+
 ## v1.3.2 — 2026-11-08
 
 - **Perbaikan:** pada form **Tambah Unit Kerja**, **Tambah Pegawai**, dan **Tambah ABK** yang dibuka tanpa instansi terpilih, pilihan **Instansi** tidak lagi hilang setelah daftar unit/jabatan dimuat ulang.

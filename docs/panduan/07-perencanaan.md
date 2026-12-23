@@ -22,3 +22,7 @@ Rekap per tahun juga menampilkan **estimasi tambahan belanja pegawai** bila esti
 ## Redistribusi pegawai
 
 Sebelum mengusulkan formasi baru, periksa **Redistribusi Pegawai**: aplikasi memasangkan unit yang **kelebihan** dengan unit yang **kekurangan** pada **jabatan yang sama** di instansi yang sama, dimulai dari selisih terbesar. Bagian **Kekurangan yang tersisa** adalah kekurangan yang tidak dapat ditutup dari dalam — inilah yang perlu diusulkan formasinya.
+
+![Saran redistribusi](/img/panduan/redistribusi.png)
+
+Saran ini hanya bahan pertimbangan; aplikasi tidak memindahkan siapa pun. Setelah SK mutasi terbit, ubah unit kerja pegawainya di **Data Pegawai (Existing)**.

@@ -7,6 +7,8 @@ peran: [semua]
 menu: [/usulan]
 ---
 
+Contoh lengkap satu usulan dengan gambar setiap layar ada di [tutorial](/panduan/00-tutorial).
+
 ## Alur dan status
 
 {{ status_usulan }}
@@ -24,13 +26,19 @@ Semua tindakan tercatat di **Riwayat** usulan beserta catatan dan pelakunya. Pih
 3. Sesuaikan **jumlah**, **prioritas**, kualifikasi pendidikan, dan keterangan; tambah jabatan manual bila perlu. Klik **Simpan rincian**. Angka yang melebihi kekurangan + pensiun ditandai kuning.
 4. Klik **Ajukan Usulan**.
 
+![Rincian usulan](/img/panduan/usulan-rincian.png)
+
+> **Tarik dari ABK** tidak mengurangi formasi yang sudah ditetapkan tetapi belum terisi. Periksa dulu **Pengisian Formasi** atau **Proyeksi 5 Tahun** agar kebutuhan yang sama tidak diusulkan dua kali.
+
+> Menarik ulang akan **menimpa** jumlah, prioritas, dan kualifikasi pada jabatan yang sudah ada di rincian.
+
 Prioritas yang tersedia:
 
 {{ prioritas_usulan }}
 
-Bila usulan **dikembalikan**, perbaiki sesuai catatan lalu ajukan lagi.
+Bila usulan **dikembalikan**, perbaiki sesuai catatan **(1)** lalu ajukan lagi **(2)**.
 
-![Detail usulan](/img/panduan/usulan.png)
+![Usulan dikembalikan](/img/panduan/usulan-dikembalikan.png)
 
 ## Verifikator BKN
 
@@ -38,10 +46,18 @@ Bila usulan **dikembalikan**, perbaiki sesuai catatan lalu ajukan lagi.
 2. Isi kolom **Rekomendasi BKN** per jabatan (tidak boleh melebihi jumlah usul).
 3. Klik **Beri Pertimbangan Teknis**, atau **Kembalikan untuk Perbaikan** / **Tolak Usulan** dengan catatan wajib.
 
+![Layar verifikator BKN](/img/panduan/usulan-bkn.png)
+
+![Dialog pengembalian dengan catatan](/img/panduan/usulan-kembalikan.png)
+
 ## Validator KemenPANRB
 
 1. Klik **Mulai Validasi**.
 2. Isi kolom **Ditetapkan** per jabatan (tidak boleh melebihi rekomendasi BKN).
 3. Isi **nomor SK, tanggal SK**, unggah berkas SK (PDF), lalu klik **Tetapkan Kebutuhan**.
 
+![Layar penetapan](/img/panduan/usulan-tetapkan.png)
+
 Estimasi belanja pegawai (diusulkan, rekomendasi, ditetapkan) tampil di sisi kanan sebagai bahan pertimbangan anggaran.
+
+![Usulan yang sudah ditetapkan](/img/panduan/usulan.png)

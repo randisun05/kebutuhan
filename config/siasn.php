@@ -54,7 +54,7 @@ return [
     /*
     | Login SSO SIASN (OpenID Connect, Keycloak realm public-siasn).
     | Aplikasi harus didaftarkan sebagai client ke BKN (client_id, client_secret, redirect URI).
-    | User SIMONKEB dicocokkan berdasarkan NIP (users.nip) lalu email.
+    | User SIMONKEB dicocokkan HANYA berdasarkan NIP (users.nip).
     */
     'oidc' => [
         'enabled' => (bool) env('SIASN_SSO_LOGIN', false),

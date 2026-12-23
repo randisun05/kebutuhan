@@ -27,4 +27,16 @@ Satuan perhitungan adalah **posisi** (unit kerja × jabatan). Kekurangan dan kel
 
 Semua halaman monitoring diperbarui otomatis setiap 30 detik dan bisa difilter jenis jabatan, kondisi, dan nama jabatan. **Export Excel** mengunduh rincian per posisi.
 
+### Per instansi
+
 ![Monitoring per instansi](/img/panduan/monitoring.png)
+
+### Per unit kerja
+
+![Monitoring per unit kerja](/img/panduan/monitoring-instansi.png)
+
+### Per jabatan
+
+![Monitoring per jabatan](/img/panduan/monitoring-unit.png)
+
+> Kolom **Formasi ditetapkan** berisi formasi yang sudah ditetapkan tetapi **belum terisi**.

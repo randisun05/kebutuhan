@@ -34,3 +34,15 @@ Usulan harus memiliki minimal satu rincian dengan jumlah > 0, dan perubahan rinc
 ### Bagaimana mengusulkan ulang usulan yang dikembalikan?
 
 Buka usulan, perbaiki sesuai catatan terakhir (terlihat di bagian atas dan di riwayat), simpan, lalu klik **Ajukan Usulan** lagi.
+
+### Formasi sudah diisi tetapi existing tidak bertambah?
+
+Kolom *Terisi* hanya mencatat realisasi formasi. Tambahkan pegawai barunya di **Data Pegawai (Existing)**.
+
+### Pegawai baru tidak muncul setelah sinkron SIASN?
+
+Sinkron dengan kolom NIP kosong hanya memperbarui PNS yang sudah tercatat. Tempel NIP pegawai baru pada kolom NIP ([caranya](/panduan/05-siasn)).
+
+### Apakah aplikasi lain bisa mengambil data SIMONKEB?
+
+Saat ini lewat unduhan Excel/PDF; API belum tersedia. Lihat [Integrasi dengan aplikasi lain](/panduan/17-integrasi).

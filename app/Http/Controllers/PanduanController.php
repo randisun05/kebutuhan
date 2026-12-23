@@ -49,6 +49,12 @@ class PanduanController extends Controller
     /** Seluruh panduan dalam satu PDF (selalu sesuai versi aplikasi yang berjalan). */
     public function pdf()
     {
+        // puluhan gambar dalam satu PDF mendekati batas bawaan PHP (128 MB); naikkan hanya bila lebih kecil
+        $batas = ini_parse_quantity((string) ini_get('memory_limit'));
+        if ($batas > 0 && $batas < 256 * 1024 * 1024) {
+            ini_set('memory_limit', '256M');
+        }
+
         $halaman = $this->panduan->daftar()->map(fn ($p) => $this->panduan->halaman($p['slug']));
 
         return Pdf::loadView('pdf.panduan', ['halaman' => $halaman, 'versi' => $this->panduan->versiTerbaru()])

@@ -5,7 +5,8 @@
     "scripts": {
         "build": "vite build",
         "dev": "vite",
-        "panduan:gambar": "node scripts/panduan-gambar.mjs"
+        "panduan:gambar": "node scripts/panduan-gambar.mjs",
+        "bkn:tiruan": "node scripts/bkn-tiruan.mjs"
     },
     "devDependencies": {
         "@vitejs/plugin-vue": "^6.0.9",

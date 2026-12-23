@@ -48,12 +48,46 @@ Penanda baru ditambahkan di `App\Services\PanduanService::blokDinamis()`.
 2. Tambahkan entri di **atas** `docs/panduan/perubahan.md` dengan versi baru (`## vX.Y.Z — YYYY-MM-DD`).
    Pengguna yang belum membacanya akan melihat pemberitahuan "Ada pembaruan aplikasi".
    Naikkan versi: *patch* untuk perbaikan, *minor* untuk fitur baru, *major* untuk perubahan alur besar.
-3. Bila tampilan berubah, perbarui tangkapan layar:
+3. Bila tampilan berubah, perbarui semua gambar (sekitar 1,5 menit).
+   **Skrip ini mengubah data**, jadi pakai hanya database demo:
 
    ```bash
-   php artisan migrate:fresh --seed && php artisan serve
-   APP_URL=http://127.0.0.1:8000 npm run panduan:gambar
+   php artisan migrate:fresh --seed     # menghapus seluruh isi database!
+   npm run bkn:tiruan                   # terminal lain: server tiruan BKN
+   php artisan serve                    # terminal lain
+   npm run panduan:gambar
    ```
 
-   Daftar gambar ada di `scripts/panduan-gambar.mjs`.
+   Daftar gambar, contoh tutorial, dan nomor penanda ada di `scripts/panduan-gambar.mjs`; diagram di
+   `scripts/panduan-diagram.mjs`. Bila urutan nomor diubah, sesuaikan nomor **(1)**, **(2)** di teks panduan.
 4. Jalankan `php artisan test` sebelum push.
+
+## Server tiruan BKN
+
+`npm run bkn:tiruan` meniru web service SIASN, SSO, dan API JF Pembina dengan data fiktif, untuk mencoba integrasi
+tanpa kredensial. Arahkan `.env` lokal ke sana, lalu jalankan `php artisan config:clear` dan mulai ulang `php artisan serve`:
+
+```ini
+APP_URL=http://127.0.0.1:8000
+QUEUE_CONNECTION=sync
+SIASN_ENABLED=true
+SIASN_BASE_URL=http://127.0.0.1:9100
+SIASN_APIM_URL=http://127.0.0.1:9100/oauth2/token
+SIASN_APIM_USERNAME=tiruan
+SIASN_APIM_PASSWORD=tiruan
+SIASN_SSO_URL=http://127.0.0.1:9100/auth/realms/public-siasn/protocol/openid-connect/token
+SIASN_SSO_CLIENT_ID=tiruan
+SIASN_SSO_USERNAME=tiruan
+SIASN_SSO_PASSWORD=tiruan
+SIASN_SSO_LOGIN=true
+SIASN_OIDC_URL=http://127.0.0.1:9100/auth/realms/public-siasn
+SIASN_OIDC_CLIENT_ID=tiruan
+JFPEMBINA_ENABLED=true
+JFPEMBINA_BASE_URL=http://127.0.0.1:9100
+JFPEMBINA_APIM_URL=http://127.0.0.1:9100/oauth2/token
+JFPEMBINA_SSO_URL=http://127.0.0.1:9100/auth/realms/public-siasn/protocol/openid-connect/token
+```
+
+Hapus baris `JFPEMBINA_CLIENT_ID`, `JFPEMBINA_CLIENT_SECRET`, dan `JFPEMBINA_AUTH_TOKEN` yang kosong agar nilai `SIASN_*` terpakai.
+ID instansi pada data tiruan adalah `INST-CONTOH-01`. Untuk mencoba SSO, isi NIP salah satu pengguna dengan
+`199001012015031001`, atau jalankan server dengan `SSO_NIP=<NIP pengguna>`. Jangan dipakai di produksi.

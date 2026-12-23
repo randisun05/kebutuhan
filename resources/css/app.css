@@ -111,5 +111,7 @@ body { background: var(--page-bg); color: var(--ink); font-size: .92rem; }
 .panduan-isi blockquote { border-left: 4px solid var(--brand-2); background: #f3f7ff; padding: .5rem .9rem; margin: .75rem 0; border-radius: 0 .4rem .4rem 0; }
 .panduan-isi blockquote p:last-child { margin-bottom: 0; }
 .panduan-isi img { max-width: 100%; border: 1px solid #e5e7eb; border-radius: .5rem; box-shadow: 0 1px 4px rgba(0,0,0,.06); margin: .5rem 0 1rem; }
+.panduan-isi pre { background: #f6f8fb; border: 1px solid #e5e7eb; border-radius: .5rem; padding: .75rem 1rem; overflow-x: auto; font-size: .85rem; }
 .panduan-isi code { color: #0b3d91; background: #eef3fb; padding: .05rem .3rem; border-radius: .25rem; }
+.panduan-isi pre code { color: inherit; background: none; padding: 0; }
 .panduan-isi ol li, .panduan-isi ul li { margin-bottom: .25rem; }

@@ -9,12 +9,14 @@ menu: [/dashboard, /login]
 
 SIMONKEB (Sistem Informasi Monitoring Penyusunan Kebutuhan ASN) mengelola penyusunan kebutuhan ASN **dari hulu ke hilir**: data organisasi dan pegawai existing → Analisis Jabatan & Analisis Beban Kerja (ABK) → proyeksi → usulan instansi → pertimbangan teknis BKN → penetapan KemenPANRB → pengisian formasi, lalu memonitor kondisi kebutuhan vs existing secara real-time.
 
+> Baru pertama kali memakai SIMONKEB? Ikuti [tutorial lengkap](/panduan/00-tutorial) yang mengerjakan satu contoh dari awal sampai penetapan.
+
 ## Masuk ke aplikasi
 
 Ada dua cara masuk, dan administrator menentukan mana yang aktif:
 
-1. **SSO SIASN** — klik **Masuk dengan SSO SIASN**, masuk dengan akun SIASN Anda di halaman BKN, lalu Anda otomatis kembali ke SIMONKEB. Tombol ini hanya muncul bila SSO sudah diaktifkan.
-2. **Email dan password** — isi email dan password akun SIMONKEB, lalu klik **Masuk**. Lupa password? Klik **Lupa password?** dan ikuti tautan yang dikirim ke email. Cara ini bisa **dimatikan** administrator (misalnya hanya dipakai untuk pengujian); bila dimatikan, form email/password dan menu lupa password tidak tampil.
+1. **SSO SIASN** — klik **Masuk dengan SSO SIASN (3)**, masuk dengan akun SIASN Anda di halaman BKN, lalu Anda otomatis kembali ke SIMONKEB. Tombol ini hanya muncul bila SSO sudah diaktifkan.
+2. **Email dan password** — isi email dan password akun SIMONKEB, lalu klik **Masuk (1)**. Lupa password? Klik **Lupa password? (2)** dan ikuti tautan yang dikirim ke email. Cara ini bisa **dimatikan** administrator (misalnya hanya dipakai untuk pengujian); bila dimatikan, form email/password dan menu lupa password tidak tampil.
 
 > Login SSO dicocokkan **hanya berdasarkan NIP**. Login berhasil bila NIP Anda sudah terdaftar dan aktif sebagai pengguna SIMONKEB; email akun SIASN tidak dipakai. Bila muncul pesan "NIP … belum terdaftar", minta administrator menambahkan akun dengan NIP Anda.
 
@@ -37,13 +39,13 @@ Angka di dashboard diperbarui otomatis setiap 30 detik (lihat tanda *Real-time �
 
 ## Menu dan navigasi
 
-Menu di sisi kiri dikelompokkan sesuai alur kerja: **Monitoring**, **Hulu: Organisasi & Data**, **Hulu: ABK & Perencanaan**, **Hilir: Usulan s.d. Penetapan**, dan **Referensi**. Menu yang tampil menyesuaikan peran Anda — lihat [Peran dan hak akses](/panduan/02-peran).
+Menu di sisi kiri **(1)** dikelompokkan sesuai alur kerja: **Monitoring**, **Hulu: Organisasi & Data**, **Hulu: ABK & Perencanaan**, **Hilir: Usulan s.d. Penetapan**, dan **Referensi**. Menu yang tampil menyesuaikan peran Anda — lihat [Peran dan hak akses](/panduan/02-peran).
 
-Di pojok kanan atas:
+Di pojok kanan atas (nomor sesuai gambar dashboard di atas):
 
-- **Bantuan (?)** — membuka bagian panduan yang sesuai dengan halaman yang sedang Anda buka.
-- **Lonceng** — notifikasi (usulan yang perlu tindakan, peringatan penting). Klik notifikasi untuk langsung membuka halamannya.
-- **Nama Anda** — keamanan akun (ganti password, 2FA) dan **Keluar**.
+- **Bantuan (2)** — membuka bagian panduan yang sesuai dengan halaman yang sedang Anda buka.
+- **Lonceng (3)** — notifikasi (usulan yang perlu tindakan, peringatan penting). Klik notifikasi untuk langsung membuka halamannya.
+- **Nama Anda (4)** — keamanan akun (ganti password, 2FA) dan **Keluar**.
 
 Badge angka di menu **Usulan Kebutuhan** menunjukkan usulan yang menunggu tindakan Anda, dan badge merah di **Peringatan Dini** menunjukkan peringatan kritis/tinggi yang masih aktif.
 

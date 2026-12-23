@@ -32,9 +32,11 @@ Peringatan kritis/tinggi yang baru dikirim sebagai **notifikasi** ke administrat
 
 ## Menindaklanjuti
 
-1. Klik kartu tingkat atau jenis peringatan di kiri untuk memfilter.
-2. Klik **Buka** untuk menuju halaman terkait (monitoring unit, histori, usulan, dll.).
-3. Klik **Tindak lanjut** dan tulis apa yang sudah dilakukan (misalnya "sudah diusulkan formasi 2027"). Status berubah menjadi *ditindaklanjuti*.
+1. Klik kartu tingkat **(1)** atau jenis peringatan **(2)** untuk memfilter.
+2. Klik **Buka (3)** untuk menuju halaman terkait (monitoring unit, histori, usulan, dll.).
+3. Klik **Tindak lanjut (4)** dan tulis apa yang sudah dilakukan (misalnya "sudah diusulkan formasi 2027"). Status berubah menjadi *ditindaklanjuti*.
 4. Setelah kondisinya teratasi, deteksi berikutnya menandai peringatan **selesai**.
+
+![Mencatat tindak lanjut](/img/panduan/peringatan-tindak.png)
 
 Administrator dapat menjalankan deteksi kapan saja dengan tombol **Deteksi sekarang**.

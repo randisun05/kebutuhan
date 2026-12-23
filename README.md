@@ -46,6 +46,7 @@ Bootstrap 5, Font Awesome, SweetAlert2, Chart.js, maatwebsite/excel.
 Panduan ada di dalam aplikasi (menu **Panduan Pengguna**, tombol **Bantuan** di setiap halaman, unduh PDF),
 bersumber dari `docs/panduan/*.md`. Tabel peran, akses menu, status usulan, jenis peringatan, ambang batas,
 jenis laporan, dan rumus ABK dibangkitkan otomatis dari kode. CI gagal bila ada menu tanpa panduan.
+Mulai dari **Tutorial lengkap** (`docs/panduan/00-tutorial.md`); integrasi dengan aplikasi lain ada di `docs/panduan/17-integrasi.md`.
 Tata cara pembaruan: `docs/CARA-MEMPERBARUI-PANDUAN.md`.
 
 ## Alur (hulu → hilir)

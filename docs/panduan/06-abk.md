@@ -17,6 +17,10 @@ Untuk setiap uraian tugas: **beban kerja = volume per tahun × norma waktu** (me
 
 Volume boleh diisi per bulan/minggu/hari; aplikasi mengalikannya dengan pengali di atas agar setara per tahun.
 
+![Daftar ABK](/img/panduan/abk-daftar.png)
+
+Tombol pada daftar: **Tambah ABK (1)**, **Impor (2)**, **Salin Tahun (3)**, **Export (4)**, serta gembok **(5)** untuk memfinalkan atau membuka kembali.
+
 ## Menyusun ABK baru
 
 1. Buka **Manajemen ABK** → **Tambah ABK**.
@@ -29,16 +33,36 @@ Volume boleh diisi per bulan/minggu/hari; aplikasi mengalikannya dengan pengali 
 5. **Tab 3 — Waktu Kerja & Proyeksi**: ubah waktu kerja efektif bila perlu (ada kalkulator hari × jam) dan isi **perkiraan pertumbuhan beban kerja per tahun (%)** untuk proyeksi 5 tahun.
 6. Simpan sebagai **Draft**, periksa, lalu **Finalkan**.
 
-![Form ABK](/img/panduan/abk-form.png)
+### Tab 1: uraian tugas
+
+Isi tahun **(1)**, tambahkan baris **(2)**, lengkapi tabel **(3)**, dan periksa hasilnya **(4)**. Contoh hitungannya dijelaskan di [tutorial](/panduan/00-tutorial).
+
+![Form ABK, tab uraian tugas](/img/panduan/abk-form.png)
+
+### Tab 2: informasi jabatan
+
+Isi ikhtisar **(1)** dan unsur lainnya **(2)**. Isi ini tercetak pada dokumen PDF, tetapi tidak memengaruhi hitungan.
+
+![Form ABK, tab informasi jabatan](/img/panduan/abk-info.png)
+
+### Tab 3: waktu kerja dan proyeksi
+
+Ubah waktu kerja efektif **(1)** hanya bila instansi memakai hari atau jam kerja berbeda. Isi pertumbuhan **(2)**, misalnya 5 bila beban kerja diperkirakan naik 5% per tahun, lalu **Simpan (3)**.
+
+![Form ABK, tab waktu kerja](/img/panduan/abk-waktu.png)
 
 ## Memfinalkan dan membuka kembali
 
 Klik ikon gembok (atau tombol **Finalkan** di halaman detail). ABK final mencatat siapa dan kapan memfinalkan. Klik lagi untuk mengembalikan ke draft — ABK draft dikeluarkan dari perhitungan kebutuhan.
 
+![Detail ABK final](/img/panduan/abk-detail.png)
+
 ## Menyalin ke tahun berikutnya
 
 - Satu ABK: buka detail → **Salin ke tahun…**.
-- Seluruh instansi: di daftar ABK klik **Salin Tahun**, pilih tahun asal (ABK final) dan tahun tujuan.
+- Seluruh instansi: di daftar ABK klik **Salin Tahun**, pilih tahun asal **(1)** (hanya ABK final yang disalin) dan tahun tujuan **(2)**, lalu **Salin semua (3)**.
+
+![Panel salin tahun](/img/panduan/abk-salin.png)
 
 Salinan dibuat sebagai **draft** agar volume beban kerja bisa disesuaikan sebelum difinalkan.
 
@@ -51,6 +75,8 @@ Salinan dibuat sebagai **draft** agar volume beban kerja bisa disesuaikan sebelu
 ## Efektivitas jabatan dan unit
 
 **EJ** = beban kerja ÷ (pegawai existing × waktu kerja efektif), dikategorikan menjadi **PEJ**. Menu **Efektivitas Unit** menghitung **EU/PEU** per unit dari ABK final.
+
+![Efektivitas unit](/img/panduan/efektivitas.png)
 
 {{ kategori_pej }}
 

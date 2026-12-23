@@ -12,8 +12,9 @@
     th, td { border: 1px solid #999; padding: 3px 5px; text-align: left; }
     th { background: #e8edf5; }
     code { background: #f1f1f1; padding: 0 2px; }
+    pre { background: #f1f1f1; padding: 6px 8px; white-space: pre-wrap; word-wrap: break-word; }
     blockquote { border-left: 3px solid #0d6efd; margin: 6px 0; padding: 2px 8px; background: #f3f7ff; }
-    img { max-width: 100%; }
+    img { max-width: 100%; max-height: 330px; border: 1px solid #ccc; margin: 4px 0; }
     .sampul { text-align: center; padding-top: 180px; }
 </style>
 </head>
