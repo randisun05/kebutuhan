@@ -94,7 +94,7 @@ const regulasi = [
 const alur = [
     { judul: 'Struktur organisasi & data existing', pelaku: 'Operator instansi', isi: 'Memutakhirkan unit kerja dan data pegawai (bezetting), termasuk tanggal lahir untuk proyeksi pensiun. Bisa impor Excel.' },
     { judul: 'Anjab & ABK', pelaku: 'Operator instansi', isi: 'Menyusun uraian tugas, volume, dan norma waktu per jabatan per unit. ABK yang difinalkan menjadi angka kebutuhan resmi.' },
-    { judul: 'Penyusunan usulan', pelaku: 'Operator instansi', isi: 'Rincian ditarik otomatis dari ABK (kekurangan + proyeksi pensiun) lalu disesuaikan, dilengkapi surat pengantar, kemudian diajukan.' },
+    { judul: 'Penyusunan usulan', pelaku: 'Operator instansi', isi: 'Rincian ditarik otomatis dari ABK (kekurangan + proyeksi pensiun − formasi belum terisi) lalu disesuaikan, dilengkapi surat pengantar, kemudian diajukan.' },
     { judul: 'Verifikasi & pertimbangan teknis', pelaku: 'BKN', isi: 'Memverifikasi usulan, mengisi jumlah rekomendasi per jabatan, atau mengembalikan/menolak dengan catatan.' },
     { judul: 'Validasi & penetapan', pelaku: 'KemenPANRB', isi: 'Memvalidasi rekomendasi BKN, menetapkan jumlah per jabatan beserta nomor dan tanggal SK. Lampiran penetapan dapat dicetak.' },
     { judul: 'Monitoring real-time', pelaku: 'Semua peran', isi: 'Dashboard membandingkan kebutuhan ABK dengan existing per instansi, per unit kerja, dan per jabatan, dan diperbarui otomatis setiap 30 detik.' },

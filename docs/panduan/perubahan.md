@@ -9,6 +9,10 @@ menu: []
 
 Halaman ini mencatat perubahan aplikasi. Membuka halaman ini menandai pembaruan sebagai sudah dibaca.
 
+## v1.4.1 — 2026-12-23
+
+- **Perbaikan:** **Tarik dari ABK** pada usulan kini mengurangi formasi yang sudah ditetapkan tetapi belum terisi, sehingga kebutuhan yang sama tidak diusulkan dua kali. Usulan draft yang rinciannya sudah ditarik sebelumnya perlu ditarik ulang agar angkanya diperbarui.
+
 ## v1.4.0 — 2026-12-23
 
 - **Tutorial lengkap** baru: satu contoh dari menambah unit kerja sampai formasi terisi, dengan gambar bernomor di setiap langkah.

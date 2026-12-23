@@ -100,7 +100,7 @@ Kartu di atas menunjukkan kebutuhan **3**, existing **1**, selisih **−2**.
 ## Langkah 6: isi rincian lalu ajukan
 
 1. Klik **Tarik dari ABK (1)**, lalu **Ya, tarik**. Aplikasi menambahkan **semua** jabatan instansi yang kekurangan. Hapus baris yang tidak ingin diusulkan dengan tanda silang merah; pada contoh ini tersisa satu.
-2. Periksa kolom **Diusulkan (2)**. Isinya: kebutuhan 3 − existing 1 + pensiun 0 = **2**.
+2. Periksa kolom **Diusulkan (2)**. Isinya: kebutuhan 3 − existing 1 + pensiun 0 − formasi belum terisi 0 = **2**.
 3. Bila mengubah rincian, klik **Simpan rincian (3)**.
 4. Jabatan lain dapat ditambah manual lewat formulir di bawah tabel **(4)**.
 5. Klik **Ajukan Usulan (5)**.

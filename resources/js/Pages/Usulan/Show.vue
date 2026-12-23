@@ -270,7 +270,7 @@ const simpanRincian = () => router.put(`/usulan/${props.data.id}/details`, {
 }, { preserveScroll: true, onSuccess: () => (dirty.value = false) });
 
 const tarikAbk = async () => {
-    const ok = await Swal.fire({ icon: 'question', title: 'Tarik rincian dari ABK?', text: 'Jabatan yang kekurangan pegawai akan ditambahkan/diperbarui dengan jumlah = kekurangan + proyeksi pensiun 5 tahun.', showCancelButton: true, confirmButtonText: 'Ya, tarik', cancelButtonText: 'Batal' });
+    const ok = await Swal.fire({ icon: 'question', title: 'Tarik rincian dari ABK?', text: 'Jabatan yang kekurangan pegawai akan ditambahkan/diperbarui dengan jumlah = kekurangan + proyeksi pensiun 5 tahun − formasi yang sudah ditetapkan tetapi belum terisi.', showCancelButton: true, confirmButtonText: 'Ya, tarik', cancelButtonText: 'Batal' });
     if (ok.isConfirmed) router.post(`/usulan/${props.data.id}/tarik-abk`, {}, { preserveScroll: true });
 };
 

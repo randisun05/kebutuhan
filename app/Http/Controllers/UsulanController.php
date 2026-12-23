@@ -150,7 +150,8 @@ class UsulanController extends Controller
 
     /**
      * Tarik rincian otomatis dari hasil ABK final: untuk setiap jabatan yang
-     * kekurangan pegawai, jumlah usul = kekurangan + proyeksi pensiun 5 tahun.
+     * kekurangan pegawai, jumlah usul = kekurangan + proyeksi pensiun 5 tahun
+     * − formasi yang sudah ditetapkan tetapi belum terisi (agar tidak diusulkan dua kali).
      */
     public function tarikAbk(Usulan $usulan, MonitoringService $monitoring)
     {
@@ -162,12 +163,22 @@ class UsulanController extends Controller
             ->map(fn ($p) => $monitoring->decoratePosition((array) $p));
 
         $count = 0;
-        DB::transaction(function () use ($positions, $usulan, &$count) {
+        $dikurangi = 0; // posisi yang usulnya berkurang karena formasi belum terisi
+        $tercukupi = []; // posisi yang seluruh kekurangannya sudah tertutup formasi
+        DB::transaction(function () use ($positions, $usulan, &$count, &$dikurangi, &$tercukupi) {
             foreach ($positions as $p) {
-                $usul = max(0, $p['kebutuhan'] - $p['existing'] + $p['pensiun']);
-                if ($usul < 1) {
+                $kekurangan = max(0, $p['kebutuhan'] - $p['existing'] + $p['pensiun']);
+                if ($kekurangan < 1) {
                     continue;
                 }
+
+                $usul = max(0, $kekurangan - $p['formasi']);
+                if ($usul < 1) {
+                    $tercukupi[] = $p['unit_kerja_id'].'-'.$p['jabatan_id'];
+
+                    continue;
+                }
+                $dikurangi += $p['formasi'] > 0 ? 1 : 0;
 
                 $usulan->details()->updateOrCreate(
                     ['unit_kerja_id' => $p['unit_kerja_id'], 'jabatan_id' => $p['jabatan_id']],
@@ -185,9 +196,26 @@ class UsulanController extends Controller
             }
         });
 
-        return back()->with($count ? 'success' : 'info', $count
-            ? "{$count} rincian jabatan ditarik dari hasil ABK."
-            : 'Tidak ada jabatan yang kekurangan pegawai berdasarkan ABK final.');
+        $pesan = [match (true) {
+            $count > 0 => "{$count} rincian jabatan ditarik dari hasil ABK.",
+            $tercukupi !== [] => 'Tidak ada rincian yang ditarik.',
+            default => 'Tidak ada jabatan yang kekurangan pegawai berdasarkan ABK final.',
+        }];
+        if ($dikurangi) {
+            $pesan[] = "{$dikurangi} di antaranya dikurangi formasi yang sudah ditetapkan tetapi belum terisi.";
+        }
+        if ($tercukupi) {
+            $pesan[] = count($tercukupi).' jabatan dilewati karena kekurangannya sudah tertutup formasi tersebut.';
+
+            // rincian lama tidak dihapus otomatis karena bisa jadi diisi manual oleh operator
+            $lama = $usulan->details()->get(['unit_kerja_id', 'jabatan_id'])
+                ->filter(fn ($d) => in_array($d->unit_kerja_id.'-'.$d->jabatan_id, $tercukupi, true))->count();
+            if ($lama) {
+                $pesan[] = "{$lama} di antaranya masih ada di rincian usulan ini; periksa dan hapus bila tidak diperlukan.";
+            }
+        }
+
+        return back()->with($count ? 'success' : 'info', implode(' ', $pesan));
     }
 
     public function storeDetail(Request $request, Usulan $usulan, MonitoringService $monitoring)

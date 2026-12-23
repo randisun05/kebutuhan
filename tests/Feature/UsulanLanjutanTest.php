@@ -44,6 +44,34 @@ class UsulanLanjutanTest extends TestCase
         $this->actingAs($this->user(Role::VerifikatorBkn))->put('/formasi', ['items' => [['id' => $detail->id, 'jumlah_terisi' => 5]]])->assertForbidden();
     }
 
+    public function test_tarik_abk_mengurangi_formasi_yang_belum_terisi(): void
+    {
+        $instansi = $this->instansi();
+        $unit = $this->unit($instansi, 'U');
+        $jab = $this->jabatan('JF');
+        $this->abk($unit, $jab, 5);
+        $this->pegawai($unit, $jab, 2);
+        $lama = $this->usulanDitetapkan($instansi, $unit, $jab, 2)->details()->first();
+
+        $usulan = Usulan::create(['instansi_id' => $instansi->id, 'tahun' => 2028, 'perihal' => 'Y', 'status' => UsulanStatus::Draft]);
+        $this->actingAs($this->user(Role::OperatorInstansi, $instansi));
+
+        // kekurangan 3, formasi belum terisi 2
+        $this->post("/usulan/{$usulan->id}/tarik-abk")->assertSessionHas('success', fn ($p) => str_contains($p, 'dikurangi formasi'));
+        $this->assertSame(1, (int) $usulan->details()->sole()->jumlah_usul);
+
+        // satu formasi terisi dan pegawainya dicatat: hasilnya tetap
+        $lama->update(['jumlah_terisi' => 1]);
+        $this->pegawai($unit, $jab);
+        $this->post("/usulan/{$usulan->id}/tarik-abk");
+        $this->assertSame(1, (int) $usulan->details()->sole()->jumlah_usul);
+
+        // kekurangan tertutup penuh: dilewati, rincian lama tidak dihapus tetapi diberitahukan
+        $lama->update(['jumlah_ditetapkan' => 4]);
+        $this->post("/usulan/{$usulan->id}/tarik-abk")->assertSessionHas('info', fn ($p) => str_contains($p, 'masih ada di rincian'));
+        $this->assertSame(1, $usulan->details()->count());
+    }
+
     public function test_pdf_penetapan_dapat_diunduh(): void
     {
         $instansi = $this->instansi();
