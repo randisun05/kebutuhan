@@ -84,6 +84,7 @@ class KirimKeDashboardTest extends TestCase
 
         // tidak ada perubahan: kosong; nilai berubah: terkirim lagi dengan versi lebih besar; dicabut semua: null
         $this->assertSame([], app(KebutuhanJf::class)->ambilPerubahan($h->kursor, 500)->items);
+        $this->travel(1)->minutes();   // versi berdetik; pengiriman berjalan tiap menit
         $this->fakta($a, 'rekom_bkn', 'muda', 10);
         $h2 = app(KebutuhanJf::class)->ambilPerubahan($h->kursor, 500);
         $this->assertSame(13, $h2->items[0]['nilai']);
@@ -113,6 +114,7 @@ class KirimKeDashboardTest extends TestCase
         $h2 = app(KebutuhanJf::class)->ambilPerubahan(null, 500);
         $this->assertSame(7, $h2->items[0]['nilai']);
         $this->assertGreaterThan($h->items[0]['versi'], $h2->items[0]['versi']);
+        $this->assertLessThanOrEqual(4294967295, $h2->items[0]['versi'], 'kolom versi DSB unsignedInteger');
         Carbon::setTestNow();
     }
 

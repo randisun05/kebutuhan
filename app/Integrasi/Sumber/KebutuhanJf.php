@@ -14,7 +14,8 @@ use Illuminate\Support\Facades\DB;
  * - Kursor = id fakta terakhir yang dipindai. Setiap perubahan angka membuat baris fakta baru (id naik), sehingga ikut terkirim.
  * - Beberapa alias yang menuju instansi yang sama digabung: nilai = jumlah nilai terbaru (null bila semuanya dicabut),
  *   tanggal_data = tanggal terbaru.
- * - versi = waktu perubahan terakhir (fakta atau rekomendasinya, detik epoch) x 1.000.000 + id fakta. Melepas atau memindah alias
+ * - versi = waktu perubahan terakhir (fakta atau rekomendasinya), detik epoch; kolom versi DSB unsignedInteger (maks 4.294.967.295),
+ *   jadi jangan dikalikan. Melepas atau memindah alias
  *   menyentuh rekomendasinya (InstansiAlias::tandaiKodeBerubah), jadi versi tetap naik walau fakta terbaru ikut pergi bersama alias.
  * - Baris tanpa kode baku (alias, jabatan, jenjang, atau sumber belum ditautkan) tidak dikirim; setelah ditautkan, pakai Backfill.
  */
@@ -51,8 +52,7 @@ class KebutuhanJf implements SumberDataset
                 'jenjang_kode' => $acuan->jenjang_kode, 'sumber_kebutuhan_kode' => $acuan->sumber_kebutuhan_kode,
                 'nilai' => $nilai->isEmpty() ? null : (int) $nilai->sum(),
                 'tanggal_data' => $baris->map(fn ($r) => substr((string) ($r->tanggal_data ?: $r->created_at), 0, 10))->max(),
-                'versi' => $baris->max(fn ($r) => max((int) strtotime((string) $r->created_at), (int) strtotime((string) $r->rekom_diubah))) * 1_000_000
-                    + (int) $baris->max('id') % 1_000_000,
+                'versi' => $baris->max(fn ($r) => max((int) strtotime((string) $r->created_at), (int) strtotime((string) $r->rekom_diubah))),
             ];
         })->values()->all();
 
