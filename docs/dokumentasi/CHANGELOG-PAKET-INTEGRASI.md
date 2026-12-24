@@ -13,7 +13,7 @@ Aturan naik: PATCH = perbaikan tanpa perubahan perilaku; MINOR = tambahan yang k
   menganggap selisih bila DSB mencatat lebih sedikit daripada outbox. Kirim ulang dan pemangkasan log tidak lagi menjadi peringatan palsu.
 - `integrasi:kirim` membaca jadwal dataset pada `app.schedule_timezone` bila diisi (bawaan: `app.timezone`, tidak berubah).
 ### Added
-- `Paket::KONTRAK` 1.9.0: item penghapusan `{kunci, versi, dihapus: true}` untuk `kegiatan-pembinaan`, `peserta-pembinaan`, `konsultasi` (dipakai Portal).
+- `Paket::KONTRAK` 1.9.0: item penghapusan `{kunci, versi, dihapus: true}` untuk `kegiatan-pembinaan`, `peserta-pembinaan`, `konsultasi`, `survei-kepuasan` (Portal), `rekomendasi-jf` (SIMONKEB), dan `skor-kompetensi` (OLCT).
 ### Perlu disalin ke tiap aplikasi
 - `app/Services/Pusbin/{Outbox,Paket,Rekonsiliasi}.php`, `app/Console/Commands/IntegrasiKirim.php`, `CHANGELOG.md`, `tests/Feature/IntegrasiPusbinTest.php`. Tanpa migrasi. DSB diperbarui lebih dulu.
 

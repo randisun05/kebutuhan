@@ -59,6 +59,17 @@ class KebutuhanJf implements SumberDataset
         return new HasilSumber($items, (string) $pindai->last()->id);
     }
 
+    /**
+     * Kunci (huruf kecil) yang saat ini masih dihasilkan untuk satu instansi, dari alias mana pun.
+     *
+     * @return list<string>
+     */
+    public function kunciAktif(string $kodeInstansi): array
+    {
+        return $this->dasar()->where(DB::raw('LOWER(a.instansi_siasn_id)'), mb_strtolower($kodeInstansi))->get(['a.instansi_siasn_id', 'j.kel_jabatan_siasn_id', 'g.jenjang_kode', 's.sumber_kebutuhan_kode'])
+            ->map(fn ($r) => mb_strtolower($this->kunci($r)))->unique()->values()->all();
+    }
+
     /** Fakta terbaru tingkat instansi yang dapat dikirim: sumber dicentang dan semua kode baku tersedia. */
     private function dasar(): Builder
     {

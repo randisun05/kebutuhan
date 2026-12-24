@@ -9,6 +9,10 @@ menu: []
 
 Halaman ini mencatat perubahan aplikasi. Membuka halaman ini menandai pembaruan sebagai sudah dibaca.
 
+## v1.18.1 — 2026-12-24
+
+- Bila **alias instansi dilepas atau dipindah** sehingga sebuah instansi tidak punya alias lagi, angka kebutuhan dan rekomendasinya kini ikut ditarik dari Dashboard. Sebelumnya data lama tertinggal di sana. Bila aliasnya ditautkan kembali, datanya terkirim lagi.
+
 ## v1.18.0 — 2026-12-24
 
 - **Jam dan tanggal mengikuti WIB.** Tanggal di laporan dan nama berkas unduhan, tahun dan bulan berjalan, serta semua jadwal otomatis kini memakai WIB. Sebelumnya jadwal berjalan 7 jam lebih lambat dari yang tertulis: tarik bezetting "02.30" sebenarnya berjalan pukul 09.30 WIB, dan deteksi peringatan "pagi" berjalan pukul 13.00 WIB. Data yang tersimpan tidak berubah.

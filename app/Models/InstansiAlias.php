@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Integrasi\PenarikanInstansi;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -38,7 +39,7 @@ class InstansiAlias extends Model
 
     /**
      * Kode instansi sebuah alias berubah: rekomendasi milik alias itu dan milik instansi lama/baru disentuh (versi kiriman naik), dan
-     * kursor kebutuhan-jf dikosongkan agar angka gabungan yang ikut berubah disusun ulang. Tidak mengubah angka kebutuhan.
+     * kursor kebutuhan-jf dikosongkan agar angka gabungan yang ikut berubah disusun ulang. Data yang tidak lagi dihasilkan alias mana pun ditarik dari Dashboard. Tidak mengubah angka kebutuhan.
      *
      * @param  array<int, string|null>  $kode
      * @param  array<int, int>  $aliasIds
@@ -49,6 +50,9 @@ class InstansiAlias extends Model
         $alias = DB::table('instansi_alias')->whereIn('id', $aliasIds)->orWhereIn(DB::raw('LOWER(instansi_siasn_id)'), $kode)->select('id');
         if (DB::table('rekomendasi_jf')->whereIn('alias_id', $alias)->update(['updated_at' => now()])) {
             DB::table('integrasi_dataset')->where('kode', 'kebutuhan-jf')->update(['kursor' => null]);
+        }
+        foreach ($kode as $k) {
+            rescue(fn () => app(PenarikanInstansi::class)->tarik($k));     // gagal mencatat tidak menggagalkan perubahan alias (masuk log)
         }
     }
 

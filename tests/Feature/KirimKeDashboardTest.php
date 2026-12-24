@@ -16,6 +16,7 @@ use App\Models\RekomendasiJf;
 use App\Models\RekomendasiJfSurat;
 use App\Models\SumberData;
 use App\Services\KebutuhanFaktaService;
+use App\Services\Pusbin\Outbox;
 use App\Services\Pusbin\Paket;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpRequest;
@@ -115,6 +116,48 @@ class KirimKeDashboardTest extends TestCase
         $this->assertSame(7, $h2->items[0]['nilai']);
         $this->assertGreaterThan($h->items[0]['versi'], $h2->items[0]['versi']);
         $this->assertLessThanOrEqual(4294967295, $h2->items[0]['versi'], 'kolom versi DSB unsignedInteger');
+        Carbon::setTestNow();
+    }
+
+    /** KEB-M9: kode instansi yang tidak dipakai alias mana pun lagi: angkanya dicabut dan rekomendasinya dihapus di DSB. */
+    public function test_instansi_tanpa_alias_ditarik_dari_dashboard(): void
+    {
+        Carbon::setTestNow('2026-11-01 08:00:00');
+        $a = $this->rekom('Kementerian Contoh');
+        $b = $this->rekom('Kemen Contoh', strtolower(self::INSTANSI));
+        $this->fakta($a, 'rekom_bkn', 'muda', 7);
+        $this->fakta($b, 'rekom_bkn', 'madya', 5);
+        $antre = function () {
+            foreach (IntegrasiDataset::whereIn('kode', ['kebutuhan-jf', 'rekomendasi-jf'])->get() as $ds) {
+                app(Outbox::class)->antrekan($ds);
+            }
+        };
+        $tarikan = fn () => IntegrasiOutbox::orderBy('id')->get()->flatMap(fn ($o) => collect($o->payload['items'])->map(fn ($i) => $i + ['_ds' => $o->dataset]))
+            ->filter(fn ($i) => ! empty($i['dihapus']) || (array_key_exists('nilai', $i) && $i['nilai'] === null))->values();
+
+        $a->alias->update(['instansi_siasn_id' => null]);
+        $this->assertSame(0, IntegrasiOutbox::count(), 'belum pernah dikirim: tidak ada yang ditarik');
+        $a->alias->update(['instansi_siasn_id' => self::INSTANSI]);
+        $antre();
+
+        // satu alias pergi: hanya angka yang tidak disediakan alias lain yang dicabut
+        Carbon::setTestNow('2026-11-02 08:00:00');
+        $a->alias->update(['instansi_siasn_id' => null]);
+        $this->assertSame([['kebutuhan-jf', 'MU', now()->getTimestamp()]], $tarikan()->map(fn ($i) => [$i['_ds'], $i['jenjang_kode'], $i['versi']])->all());
+        $antre();
+
+        // alias terakhir pergi: sisanya dicabut, rekomendasinya dihapus
+        Carbon::setTestNow('2026-11-03 08:00:00');
+        $b->alias->update(['instansi_siasn_id' => null]);
+        $this->assertSame([['kebutuhan-jf', 'MA'], ['rekomendasi-jf', null]], $tarikan()->slice(1)->map(fn ($i) => [$i['_ds'], $i['jenjang_kode'] ?? null])->values()->all());
+        $this->assertSame(['bkn', true], [$tarikan()->last()['instansi_pembina_kode'], $tarikan()->last()['dihapus']]);
+
+        // ditautkan lagi: versi lebih baru daripada penarikannya
+        Carbon::setTestNow('2026-11-04 08:00:00');
+        $b->alias->update(['instansi_siasn_id' => self::INSTANSI]);
+        $this->assertCount(3, $tarikan());
+        $h = app(KebutuhanJf::class)->ambilPerubahan(null, 500);
+        $this->assertSame([5, now()->getTimestamp()], [$h->items[0]['nilai'], $h->items[0]['versi']]);
         Carbon::setTestNow();
     }
 

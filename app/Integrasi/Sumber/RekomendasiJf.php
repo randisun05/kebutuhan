@@ -57,6 +57,17 @@ class RekomendasiJf implements SumberDataset
         return new HasilSumber($items, $akhir->updated_at.'|'.$akhir->id);
     }
 
+    /**
+     * Kunci (huruf kecil) yang saat ini masih dihasilkan untuk satu instansi, dari alias mana pun.
+     *
+     * @return list<string>
+     */
+    public function kunciAktif(string $kodeInstansi): array
+    {
+        return $this->dasar()->where(DB::raw('LOWER(a.instansi_siasn_id)'), mb_strtolower($kodeInstansi))->get(['a.instansi_siasn_id', 'j.kel_jabatan_siasn_id', 'p.kode_baku'])
+            ->map(fn ($r) => $this->kunci($r))->unique()->values()->all();
+    }
+
     /** Rekomendasi yang dapat dikirim: semua kode baku tersedia dan status rekomendasi terisi. */
     private function dasar(): Builder
     {

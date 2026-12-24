@@ -61,6 +61,7 @@ Menu **Alias Instansi** memuat nama instansi sebagaimana tertulis di sumber data
 - **Ubah** untuk memilih referensi instansi (ketik nama lalu pilih dari daftar), serta mengisi pokja dan wilayah kerja yang bersifat opsional.
 - **Tambah alias** untuk mendaftarkan nama lama atau penulisan lain sebelum impor berikutnya. Nama yang sama setelah dinormalkan ditolak.
 - Alias yang sudah dipakai data rekomendasi tidak dapat dihapus.
+- Bila pemetaan alias dilepas atau dipindah dan tidak ada alias lain untuk instansi itu, angka kebutuhan dan rekomendasinya ikut ditarik dari Dashboard. Menautkannya kembali mengirim ulang datanya.
 - Kolom **Kode baku (INSTANSI_ID)** terisi otomatis dari referensi instansi yang dipilih. Kartu **Tertaut kode baku** menunjukkan persentase alias yang sudah memiliki kode itu.
 
 ![Alias Instansi](/img/panduan/alias-instansi.png)
