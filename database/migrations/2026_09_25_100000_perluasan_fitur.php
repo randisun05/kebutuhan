@@ -58,11 +58,12 @@ return new class extends Migration
         });
 
         // ABK kini disusun per tahun: satu posisi dapat memiliki ABK beberapa tahun
+        // Indeks baru dibuat sebelum yang lama dilepas: di MySQL kunci asing unit_kerja_id memerlukan salah satunya.
+        Schema::table('anjab_abks', fn (Blueprint $table) => $table->unique(['unit_kerja_id', 'jabatan_id', 'tahun']));
         Schema::table('anjab_abks', function (Blueprint $table) {
             $table->dropUnique(['unit_kerja_id', 'jabatan_id']);
         });
         Schema::table('anjab_abks', function (Blueprint $table) {
-            $table->unique(['unit_kerja_id', 'jabatan_id', 'tahun']);
             // informasi jabatan lengkap (kualifikasi, bahan/perangkat kerja, tanggung jawab, wewenang,
             // korelasi, lingkungan kerja, risiko bahaya, syarat jabatan, prestasi yang diharapkan)
             $table->json('informasi')->nullable()->after('ikhtisar_jabatan');
@@ -110,9 +111,9 @@ return new class extends Migration
         Schema::table('anjab_uraian_tugas', fn (Blueprint $t) => $t->dropColumn('satuan_periode'));
         Schema::table('anjab_abks', function (Blueprint $table) {
             $table->dropConstrainedForeignId('finalized_by');
+            $table->unique(['unit_kerja_id', 'jabatan_id']);
             $table->dropUnique(['unit_kerja_id', 'jabatan_id', 'tahun']);
             $table->dropColumn(['informasi', 'kelas_jabatan', 'pertumbuhan_beban', 'finalized_at']);
-            $table->unique(['unit_kerja_id', 'jabatan_id']);
         });
         Schema::dropIfExists('pegawai_riwayats');
         Schema::table('pegawais', fn (Blueprint $t) => $t->dropColumn(['siasn_id', 'sumber', 'siasn_synced_at']));
