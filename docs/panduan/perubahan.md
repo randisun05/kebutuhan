@@ -9,6 +9,12 @@ menu: []
 
 Halaman ini mencatat perubahan aplikasi. Membuka halaman ini menandai pembaruan sebagai sudah dibaca.
 
+## v1.17.5 — 2026-12-24
+
+- **Angka rekap yang disamarkan Dashboard tidak lagi tampil sebagai 0.** Bila Dashboard menyembunyikan angka kecil, kartu *Uji kompetensi dan pembinaan*, kartu *Dari ekosistem*, dan kolom *Konteks Dashboard* menulis **disamarkan**, atau **≥ angka** bila sebagian periode saja yang disamarkan. Persentase kelulusan tidak ditampilkan karena tidak bisa dihitung. Rekap lama dikosongkan dan terisi lagi pada penyalinan berikutnya.
+- Kiriman kebutuhan ke Dashboard ikut diperbarui otomatis bila **alias instansi dilepas atau dipindah**. Dua alias untuk satu instansi kini mengirim satu rekomendasi (yang terakhir diubah).
+- Penarikan **JF per unit kerja** tidak lagi menyimpan 0 untuk angka kecil yang disamarkan. Bila klien SIMONKEB belum punya izin `jf-agregat-unit` di Dashboard, penarikan instansi itu gagal dengan pesan yang jelas dan salinan lama tetap dipakai.
+
 ## v1.17.4 — 2026-12-19
 
 - **Lanjutan → Outbox**: kiriman berstatus *sebagian* atau *gagal* kini punya tombol **Tandai selesai**. Isi alasannya (wajib, minimal 10 huruf) lalu konfirmasi. Baris tidak dihapus, statusnya tidak berubah, dan tidak dikirim ulang. Baris yang ditandai tidak lagi dihitung di lencana merah, di Status Integrasi, maupun di peringatan pengecekan integrasi. Alasan, pelaku, dan waktunya tersimpan; filter status **ditandai selesai** menampilkannya. Kirim ulang membuka kembali baris itu.

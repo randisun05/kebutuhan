@@ -13,7 +13,9 @@ use Illuminate\Support\Facades\DB;
  *
  * - Kursor = id fakta terakhir yang dipindai. Setiap perubahan angka membuat baris fakta baru (id naik), sehingga ikut terkirim.
  * - Beberapa alias yang menuju instansi yang sama digabung: nilai = jumlah nilai terbaru (null bila semuanya dicabut),
- *   versi = id fakta terbaru terbesar, tanggal_data = tanggal terbaru.
+ *   tanggal_data = tanggal terbaru.
+ * - versi = waktu perubahan terakhir (fakta atau rekomendasinya, detik epoch) x 1.000.000 + id fakta. Melepas atau memindah alias
+ *   menyentuh rekomendasinya (InstansiAlias::tandaiKodeBerubah), jadi versi tetap naik walau fakta terbaru ikut pergi bersama alias.
  * - Baris tanpa kode baku (alias, jabatan, jenjang, atau sumber belum ditautkan) tidak dikirim; setelah ditautkan, pakai Backfill.
  */
 class KebutuhanJf implements SumberDataset
@@ -36,7 +38,7 @@ class KebutuhanJf implements SumberDataset
 
         // semua fakta terbaru instansi tersebut, lalu dikelompokkan per kunci (menggabungkan alias yang menuju instansi sama)
         $grup = $this->dasar()->whereIn(DB::raw('LOWER(a.instansi_siasn_id)'), $instansi)
-            ->get(['f.id', 'f.nilai', 'f.tanggal_data', 'f.created_at', 'a.instansi_siasn_id', 'j.kel_jabatan_siasn_id', 'g.jenjang_kode', 's.sumber_kebutuhan_kode'])
+            ->get(['f.id', 'f.nilai', 'f.tanggal_data', 'f.created_at', 'r.updated_at as rekom_diubah', 'a.instansi_siasn_id', 'j.kel_jabatan_siasn_id', 'g.jenjang_kode', 's.sumber_kebutuhan_kode'])
             ->groupBy(fn ($r) => $this->kunci($r));
 
         $items = $kunci->map(function ($k) use ($grup) {
@@ -49,7 +51,8 @@ class KebutuhanJf implements SumberDataset
                 'jenjang_kode' => $acuan->jenjang_kode, 'sumber_kebutuhan_kode' => $acuan->sumber_kebutuhan_kode,
                 'nilai' => $nilai->isEmpty() ? null : (int) $nilai->sum(),
                 'tanggal_data' => $baris->map(fn ($r) => substr((string) ($r->tanggal_data ?: $r->created_at), 0, 10))->max(),
-                'versi' => (int) $baris->max('id'),
+                'versi' => $baris->max(fn ($r) => max((int) strtotime((string) $r->created_at), (int) strtotime((string) $r->rekom_diubah))) * 1_000_000
+                    + (int) $baris->max('id') % 1_000_000,
             ];
         })->values()->all();
 

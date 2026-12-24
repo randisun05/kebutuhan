@@ -44,7 +44,7 @@ Setelah rekap dari Dashboard pernah disalin, tabel memiliki dua kolom tambahan *
 - **Lulus ukom**: jumlah lulus / hadir uji kompetensi instansi itu di semua periode yang tercatat di Dashboard, beserta persentasenya.
 - **Pembinaan**: jumlah kegiatan pembinaan yang diikuti instansi itu dan tanggal terakhir dibina.
 
-Kedua kolom hanya sebagai **konteks** untuk menilai kesiapan instansi (misalnya sebagai dasar sasaran penataan), **tidak mengubah angka kebutuhan** apa pun. Angkanya per instansi, sehingga sama untuk semua jabatan pada instansi yang sama. Tanda "–" berarti Dashboard belum mencatat data untuk instansi itu, atau alias instansi belum memiliki kode baku. Rekap disalin ulang setiap malam (lihat [Integrasi](/panduan/21-integrasi)).
+Kedua kolom hanya sebagai **konteks** untuk menilai kesiapan instansi (misalnya sebagai dasar sasaran penataan), **tidak mengubah angka kebutuhan** apa pun. Angkanya per instansi, sehingga sama untuk semua jabatan pada instansi yang sama. Tulisan "disamarkan" berarti Dashboard menyembunyikan angka kecil untuk melindungi perorangan (bukan nol), dan tanda "≥" berarti jumlah sebenarnya lebih besar karena sebagian disamarkan. Tanda "–" berarti Dashboard belum mencatat data untuk instansi itu, atau alias instansi belum memiliki kode baku. Rekap disalin ulang setiap malam (lihat [Integrasi](/panduan/21-integrasi)).
 
 ## Menghubungkan bezetting dari API Dashboard
 

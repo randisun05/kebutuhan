@@ -6,6 +6,9 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/) dan ve
 
 ## [Belum dirilis]
 
+### Fixed
+- **KEB-M7 (24 Des 2026):** rekap yang disamarkan Dashboard disimpan null (kolom `rekap_ukom`/`rekap_pembinaan` nullable + `disamarkan`, migrasi `2026_12_24_000100`), ringkasan membawa `minimal`; `versi` `kebutuhan-jf` = waktu perubahan x 1.000.000 + id fakta dan ikut naik saat alias berpindah (`InstansiAlias::tandaiKodeBerubah`); `rekomendasi-jf` satu item per instansi walau punya beberapa alias; penarikan per unit (`integrasi:tarik-unit`) gagal dengan pesan jelas bila Dashboard menyamarkan angka kecil (klien belum punya izin `jf-agregat-unit`), sebelumnya angka itu tersimpan 0; pesan tarikan JF membedakan "disamarkan" dari "jumlah kosong"; paket klien 2.2.1. Keterbatasan: instansi yang kehilangan semua aliasnya tidak dikirimi pencabutan, angka lamanya tetap di Dashboard. Panduan v1.17.5.
+
 ### Removed
 - **Penghapusan data per orang** (7 Des 2026, ADR-0006): tabel `pegawais`/`pegawai_riwayats`/tabel sinkron SIASN dan seluruh layar, layanan, perintah, dan peringatan yang memakainya (Pegawai, Kualitas Data, Histori, Integrasi SIASN, `siasn:sync`, `eksisting:sumber`). Pengganti: agregat Dashboard. Panduan v1.17.0.
 - **KEB-05 final** (7 Des 2026): jalur JF lama dihapus: `jf:sync`, `jf:impor-ujikom`, `JfAsnSyncService`, `JfPembinaClient`, job sinkron, model `JfAsn*`, saklar "Sinkron JF lama" di Integrasi, konfigurasi `jfpembina`, koneksi basis data `ujikom`, dan variabel `.env` terkait. Migrasi `2026_12_07_000000_hapus_jf_asn_data_pribadi` menghapus tabel `jf_asn`, `jf_asn_sync_runs`, `jf_asn_sync_items` dan kolom hitungan sinkron `ref_instansi_bkn` (**belum dijalankan**; menunggu aba-aba induk).

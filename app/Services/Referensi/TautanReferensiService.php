@@ -2,6 +2,7 @@
 
 namespace App\Services\Referensi;
 
+use App\Models\InstansiAlias;
 use App\Services\Pusbin\Referensi;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -73,6 +74,7 @@ class TautanReferensiService
                 foreach ($baris as $b) {
                     if (filled($ref[$b->ref_instansi_id] ?? null)) {
                         $n += DB::table('instansi_alias')->where('id', $b->id)->update(['instansi_siasn_id' => $ref[$b->ref_instansi_id]]);
+                        InstansiAlias::tandaiKodeBerubah([$ref[$b->ref_instansi_id]], [$b->id]);
                     }
                 }
             });
@@ -102,6 +104,9 @@ class TautanReferensiService
                     $kode = $kamus[self::normal($b->nama)] ?? null;
                     if ($kode) {
                         $hasil[$master] += DB::table($m['tabel'])->where('id', $b->id)->update([$m['kolom'] => $kode]);
+                        if ($master === 'instansi_alias') {
+                            InstansiAlias::tandaiKodeBerubah([$kode], [$b->id]);
+                        }
                         // antrean yang dulu menunggu kini terpetakan (mis. setelah alias disetujui di Dashboard)
                         DB::table('referensi_peta_lokal')->where('jenis_id', $jenisId)->where('nilai_normal', self::normal($b->nama))->update([
                             'status' => 'terpetakan', 'updated_at' => now(),

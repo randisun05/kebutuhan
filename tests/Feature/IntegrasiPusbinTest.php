@@ -121,6 +121,20 @@ class IntegrasiPusbinTest extends TestCase
         $this->assertSame(3, IntegrasiOutbox::count());
     }
 
+    /** 2.2.1: isi yang kembali ke nilai lama adalah perubahan baru dan harus dikirim lagi. */
+    public function test_isi_yang_kembali_ke_nilai_lama_dikirim_lagi(): void
+    {
+        $this->terimaSemua();
+        $ds = IntegrasiDataset::create(['kode' => 'judul', 'kelas_sumber' => SumberJudul::class, 'aktif' => true, 'ukuran_batch' => 10]);
+        $outbox = app(Outbox::class);
+        foreach (['A', 'B', 'A'] as $n => $judul) {
+            SumberJudul::$keadaan = [$judul, (string) ($n + 1)];
+            $this->assertSame(1, $outbox->antrekan($ds->fresh()), "perubahan ke-{$n} ({$judul})");
+        }
+        $outbox->jatuhTempo()->get()->each(fn ($b) => $outbox->kirim($b));
+        $this->assertSame(['A', 'B', 'A'], array_map(fn ($r) => $r['items'][0]['nama'], $this->permintaan));
+    }
+
     public function test_gagal_sementara_dijadwal_ulang_permanen_berhenti_dan_sebagian_dicatat(): void
     {
         $outbox = app(Outbox::class);
@@ -360,5 +374,24 @@ class SumberContoh implements SumberDataset
         $items = array_slice(self::$data, $mulai, $batas);
 
         return new HasilSumber($items, (string) ($mulai + count($items)));
+    }
+}
+
+/** Sumber tiruan satu butir tanpa `versi` (seperti jadwal-ukom): kursor = waktu ubah. */
+class SumberJudul implements SumberDataset
+{
+    /** @var array{0:string,1:string} [judul, waktu ubah] */
+    public static array $keadaan = ['', '0'];
+
+    public function kode(): string
+    {
+        return 'judul';
+    }
+
+    public function ambilPerubahan(?string $kursor, int $batas): HasilSumber
+    {
+        [$judul, $waktu] = self::$keadaan;
+
+        return $kursor === $waktu ? new HasilSumber([], $kursor) : new HasilSumber([['periode_ref' => 'P1', 'nama' => $judul]], $waktu);
     }
 }

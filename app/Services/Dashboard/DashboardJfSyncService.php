@@ -86,7 +86,7 @@ class DashboardJfSyncService
                 $jen = null;
             }
             if ($r['jumlah'] === null) {
-                $catat('jumlah kosong', $r['instansi_siasn_id'], $r['instansi_nama']);
+                $catat(empty($r['disamarkan']) ? 'jumlah kosong' : 'disamarkan Dashboard (angka kecil, 1–4 orang)', $r['instansi_siasn_id'], $r['instansi_nama']);
                 if ($jab && $jen) {
                     $tertahan[mb_strtolower($r['instansi_siasn_id']).'|'.$jab->id.'|'.$jen->id] = true;
                 }

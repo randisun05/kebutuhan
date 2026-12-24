@@ -8,6 +8,7 @@ use App\Models\Instansi;
 use App\Models\InstansiAlias;
 use App\Models\JfJabatanPokok;
 use App\Models\RekomendasiJf;
+use App\Services\Dashboard\RekapDashboardService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\DB;
@@ -87,9 +88,28 @@ class RekapDashboardTest extends TestCase
 
         $this->artisan('integrasi:tarik-rekap')->assertSuccessful();
         $this->actingAs($admin)->get('/perbandingan-jf')->assertOk()->assertInertia(fn ($p) => $p
-            ->where('datas.data.0.konteks.ukom', ['hadir' => 10, 'lulus' => 7, 'periode' => 2, 'tingkat' => 70])
+            ->where('datas.data.0.konteks.ukom', ['hadir' => 10, 'lulus' => 7, 'periode' => 2, 'tingkat' => 70, 'minimal' => false])
             ->where('datas.data.0.konteks.pembinaan.kegiatan', 3)
             ->where('datas.data.0.konteks.pembinaan.terakhir', '2026-11-02'));
+    }
+
+    /** KEB-M7: angka yang disamarkan Dashboard (null) tidak boleh menjadi 0. */
+    public function test_angka_disamarkan_disimpan_null_dan_ditandai_minimal(): void
+    {
+        $samar = ['daftar' => null, 'batal' => null, 'hadir' => null, 'lulus' => null, 'tidak_lulus' => null, 'tingkat_lulus' => null, 'disamarkan' => true];
+        $this->ukom[1] = $samar + $this->ukom[1];
+        $this->pembinaan[0] = ['kegiatan_diikuti' => null, 'peserta_hadir' => null, 'peserta_terdaftar' => null, 'konsultasi' => null, 'disamarkan' => true] + $this->pembinaan[0];
+        $this->artisan('integrasi:tarik-rekap')->assertSuccessful();
+
+        $baris = DB::table('rekap_ukom')->where('periode_ref', 'P-2026-10')->whereNotNull('instansi_siasn_id')->sole();
+        $this->assertNull($baris->hadir);
+        $this->assertNull($baris->lulus);
+        $this->assertSame(1, (int) $baris->disamarkan);
+        $k = app(RekapDashboardService::class)->konteks()[mb_strtolower(self::INSTANSI)];
+        $this->assertSame(['hadir' => 5, 'lulus' => 3, 'periode' => 2, 'tingkat' => null, 'minimal' => true], $k['ukom']);
+        $this->assertTrue($k['pembinaan']['minimal']);
+        $agregat = app(RekapDashboardService::class)->agregat();
+        $this->assertSame([true, null, true], [$agregat['ukom']['minimal'], $agregat['ukom']['tingkat'], $agregat['pembinaan']['minimal']]);
     }
 
     public function test_rekap_instansi_tampil_di_monitoring_dan_operator_dibatasi(): void

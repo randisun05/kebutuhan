@@ -46,8 +46,8 @@
                     <td v-for="(s, i) in kebutuhan" :key="s.kode" class="num" :class="[i === 0 ? 'border-start' : '', d.berjauhan.kebutuhan ? 'table-warning' : '']">{{ n(d.nilai[s.kode]) }}</td>
                     <td v-for="(s, i) in bezetting" :key="s.kode" class="num" :class="[i === 0 ? 'border-start' : '', d.berjauhan.bezetting ? 'table-danger' : '']">{{ n(d.nilai[s.kode]) }}</td>
                     <template v-if="adaRekap">
-                        <td class="small border-start text-nowrap"><template v-if="d.konteks?.ukom">{{ n(d.konteks.ukom.lulus) }}/{{ n(d.konteks.ukom.hadir) }}<span v-if="d.konteks.ukom.tingkat !== null" class="text-muted"> ({{ d.konteks.ukom.tingkat }}%)</span></template><span v-else class="text-muted">–</span></td>
-                        <td class="small text-nowrap"><template v-if="d.konteks?.pembinaan">{{ d.konteks.pembinaan.kegiatan }} kegiatan<div class="text-muted">{{ d.konteks.pembinaan.terakhir ? 'terakhir ' + tanggal(d.konteks.pembinaan.terakhir) : '' }}</div></template><span v-else class="text-muted">–</span></td>
+                        <td class="small border-start text-nowrap"><template v-if="d.konteks?.ukom">{{ minimal(d.konteks.ukom.lulus, d.konteks.ukom.minimal) }}/{{ minimal(d.konteks.ukom.hadir, d.konteks.ukom.minimal) }}<span v-if="d.konteks.ukom.tingkat !== null" class="text-muted"> ({{ d.konteks.ukom.tingkat }}%)</span></template><span v-else class="text-muted">–</span></td>
+                        <td class="small text-nowrap"><template v-if="d.konteks?.pembinaan">{{ minimal(d.konteks.pembinaan.kegiatan, d.konteks.pembinaan.minimal) }} kegiatan<div class="text-muted">{{ d.konteks.pembinaan.terakhir ? 'terakhir ' + tanggal(d.konteks.pembinaan.terakhir) : '' }}</div></template><span v-else class="text-muted">–</span></td>
                     </template>
                     <td class="text-end"><Link :href="`/perbandingan-jf/${d.id}`" class="btn btn-sm btn-light">Rincian <i class="fa fa-angle-right"></i></Link></td>
                 </tr>
@@ -64,7 +64,7 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import StatCard from '../../Components/StatCard.vue';
 import SalinanBezetting from '../../Components/SalinanBezetting.vue';
 import Pagination from '../../Components/Pagination.vue';
-import { num, tanggal } from '../../utils';
+import { minimal, num, tanggal } from '../../utils';
 
 const props = defineProps({ datas: Object, sumber: Array, pembinaOptions: Array, pembinaId: Number, filters: Object, jabatanOptions: Array, ringkasan: Object, ambang: Number, rekapDisalin: { type: Object, default: () => ({}) }, salinanBezetting: Object });
 const adaRekap = computed(() => Object.values(props.rekapDisalin || {}).some(Boolean));

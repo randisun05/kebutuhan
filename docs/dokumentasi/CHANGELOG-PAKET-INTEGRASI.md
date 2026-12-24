@@ -5,6 +5,14 @@ Entri teratas harus sama dengan `Paket::VERSI` (dijaga tes `KlienLaravelCekTest`
 Aturan naik: PATCH = perbaikan tanpa perubahan perilaku; MINOR = tambahan yang kompatibel; MAJOR = perubahan yang memaksa aplikasi menyesuaikan.
 `Paket::KONTRAK` = versi `docs/openapi.yaml` DSB yang dikodekan paket; naik bersama openapi.
 
+## [2.2.1] - 2026-12-24
+### Fixed
+- Nilai yang kembali ke isi lama (mis. judul jadwal A, lalu B, lalu A) kini terkirim lagi. Sebelumnya kunci outbox hanya dari isi, sehingga
+  kiriman ketiga dianggap sama dengan yang pertama dan DSB tetap menampilkan B. Kunci kini memuat kursor sumber; Backfill tanpa perubahan
+  tetap tidak menggandakan baris. Backfill pertama setelah pembaruan ini dapat membuat baris baru satu kali (aman, DSB menyaring lewat `versi`).
+### Perlu disalin ke tiap aplikasi
+- `app/Services/Pusbin/Outbox.php`, `app/Services/Pusbin/Paket.php`, `CHANGELOG.md`, `tests/Feature/IntegrasiPusbinTest.php`. Tanpa migrasi.
+
 ## [2.1.2] - 2026-12-19
 ### Added
 - `HasilKirim::$diabaikan`: membaca `ignored` dari jawaban DSB (kontrak 1.8.0). Item yang diabaikan karena versi lebih lama bukan penolakan, jadi tidak membuat baris outbox menjadi `sebagian`.

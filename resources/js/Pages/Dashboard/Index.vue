@@ -48,10 +48,10 @@
             <div v-else class="row g-2">
                 <template v-for="r in [ekosistem.lingkup === 'instansi' ? ekosistem.rekap.data : ekosistem.rekap]" :key="1">
                     <div class="col-md-6"><span class="fw-semibold">Uji kompetensi:</span>
-                        <span v-if="r.ukom"> {{ num(r.ukom.hadir) }} hadir, {{ num(r.ukom.lulus) }} lulus<span v-if="r.ukom.tingkat !== null"> ({{ pct(r.ukom.tingkat) }})</span>, {{ r.ukom.periode }} periode<span v-if="r.ukom.instansi"> · {{ r.ukom.instansi }} instansi</span></span>
+                        <span v-if="r.ukom"> {{ minimal(r.ukom.hadir, r.ukom.minimal) }} hadir, {{ minimal(r.ukom.lulus, r.ukom.minimal) }} lulus<span v-if="r.ukom.tingkat !== null"> ({{ pct(r.ukom.tingkat) }})</span>, {{ r.ukom.periode }} periode<span v-if="r.ukom.instansi"> · {{ r.ukom.instansi }} instansi</span></span>
                         <span v-else class="text-muted"> belum ada catatan</span></div>
                     <div class="col-md-6"><span class="fw-semibold">Pembinaan:</span>
-                        <span v-if="r.pembinaan"> {{ num(r.pembinaan.kegiatan) }} kegiatan, {{ num(r.pembinaan.peserta) }} peserta hadir, {{ num(r.pembinaan.konsultasi) }} konsultasi<span v-if="r.pembinaan.instansi"> · {{ r.pembinaan.instansi }} instansi</span></span>
+                        <span v-if="r.pembinaan"> {{ minimal(r.pembinaan.kegiatan, r.pembinaan.minimal) }} kegiatan, {{ minimal(r.pembinaan.peserta, r.pembinaan.minimal) }} peserta hadir, {{ minimal(r.pembinaan.konsultasi, r.pembinaan.minimal) }} konsultasi<span v-if="r.pembinaan.instansi"> · {{ r.pembinaan.instansi }} instansi</span></span>
                         <span v-else class="text-muted"> belum ada catatan</span></div>
                 </template>
             </div>
@@ -173,7 +173,7 @@ import StatCard from '../../Components/StatCard.vue';
 import BarChart from '../../Components/BarChart.vue';
 import Kondisi from '../../Components/Kondisi.vue';
 import LiveBadge from '../../Components/LiveBadge.vue';
-import { num, pct, tanggal, waktu, barClass, COLORS } from '../../utils';
+import { minimal, num, pct, tanggal, waktu, barClass, COLORS } from '../../utils';
 
 const props = defineProps({
     filters: Object, instansiOptions: Array, jenisOptions: Array, summary: Object,

@@ -140,12 +140,12 @@
             <div v-else class="row g-2">
                 <div class="col-md-6">
                     <span class="fw-semibold">Uji kompetensi:</span>
-                    <span v-if="rekapDashboard.data.ukom"> {{ num(rekapDashboard.data.ukom.hadir) }} hadir, {{ num(rekapDashboard.data.ukom.lulus) }} lulus<span v-if="rekapDashboard.data.ukom.tingkat !== null"> ({{ pct(rekapDashboard.data.ukom.tingkat) }})</span>, {{ rekapDashboard.data.ukom.periode }} periode</span>
+                    <span v-if="rekapDashboard.data.ukom"> {{ minimal(rekapDashboard.data.ukom.hadir, rekapDashboard.data.ukom.minimal) }} hadir, {{ minimal(rekapDashboard.data.ukom.lulus, rekapDashboard.data.ukom.minimal) }} lulus<span v-if="rekapDashboard.data.ukom.tingkat !== null"> ({{ pct(rekapDashboard.data.ukom.tingkat) }})</span>, {{ rekapDashboard.data.ukom.periode }} periode</span>
                     <span v-else class="text-muted"> belum ada catatan</span>
                 </div>
                 <div class="col-md-6">
                     <span class="fw-semibold">Pembinaan:</span>
-                    <span v-if="rekapDashboard.data.pembinaan"> {{ num(rekapDashboard.data.pembinaan.kegiatan) }} kegiatan, {{ num(rekapDashboard.data.pembinaan.peserta) }} peserta hadir, {{ num(rekapDashboard.data.pembinaan.konsultasi) }} konsultasi<span v-if="rekapDashboard.data.pembinaan.terakhir">; terakhir {{ tanggal(rekapDashboard.data.pembinaan.terakhir) }}</span></span>
+                    <span v-if="rekapDashboard.data.pembinaan"> {{ minimal(rekapDashboard.data.pembinaan.kegiatan, rekapDashboard.data.pembinaan.minimal) }} kegiatan, {{ minimal(rekapDashboard.data.pembinaan.peserta, rekapDashboard.data.pembinaan.minimal) }} peserta hadir, {{ minimal(rekapDashboard.data.pembinaan.konsultasi, rekapDashboard.data.pembinaan.minimal) }} konsultasi<span v-if="rekapDashboard.data.pembinaan.terakhir">; terakhir {{ tanggal(rekapDashboard.data.pembinaan.terakhir) }}</span></span>
                     <span v-else class="text-muted"> belum ada catatan</span>
                 </div>
             </div>
@@ -260,7 +260,7 @@ import Kondisi from '../../Components/Kondisi.vue';
 import LiveBadge from '../../Components/LiveBadge.vue';
 import MonitoringFilter from '../../Components/MonitoringFilter.vue';
 import { infoRiwayat } from '../../ai';
-import { num, pct, tanggal, waktu, barClass, COLORS } from '../../utils';
+import { minimal, num, pct, tanggal, waktu, barClass, COLORS } from '../../utils';
 
 const props = defineProps({ instansi: Object, filters: Object, jenisOptions: Array, summary: Object, units: Array, perJenis: Array, updatedAt: String, analisisAi: Object, kesiapan: Object, bolehAtur: Boolean, rekapDashboard: Object, bezettingDashboard: Object, bandingJf: Object, pensiunDashboard: Object, batchTerakhir: Object, menunggu: { type: Array, default: () => [] } });
 

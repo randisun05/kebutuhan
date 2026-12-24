@@ -8,14 +8,15 @@ use Illuminate\Support\Facades\DB;
 /**
  * KEB-06: salin rekap ukom dan pembinaan dari Dashboard (GET /api/v1/ukom/rekap, /api/v1/pembinaan/rekap; kontrak DSB-07).
  * Rekap dihitung ulang Dashboard sehingga diambil penuh (kursor after_id) lalu menggantikan salinan dalam satu transaksi.
+ * Angka yang disamarkan Dashboard (null, disamarkan = true) disimpan null, bukan 0; ringkasan memberi `minimal` = true bila ada bagian seperti itu.
  * Bila penarikan gagal di tengah, salinan lama dipertahankan. Kode instansi tidak dikenal tetap disimpan apa adanya.
  */
 class RekapDashboardService
 {
     /** jenis => [endpoint, tabel, kolom yang disalin] */
     public const JENIS = [
-        'ukom' => ['/api/v1/ukom/rekap', 'rekap_ukom', ['instansi_siasn_id', 'instansi_nama', 'periode_ref', 'jenis_ujian_kode', 'daftar', 'batal', 'hadir', 'lulus', 'tidak_lulus', 'tingkat_lulus', 'terpetakan']],
-        'pembinaan' => ['/api/v1/pembinaan/rekap', 'rekap_pembinaan', ['instansi_siasn_id', 'instansi_nama', 'kegiatan_diikuti', 'peserta_hadir', 'peserta_terdaftar', 'konsultasi', 'terakhir_dibina', 'terpetakan']],
+        'ukom' => ['/api/v1/ukom/rekap', 'rekap_ukom', ['instansi_siasn_id', 'instansi_nama', 'periode_ref', 'jenis_ujian_kode', 'daftar', 'batal', 'hadir', 'lulus', 'tidak_lulus', 'tingkat_lulus', 'disamarkan', 'terpetakan']],
+        'pembinaan' => ['/api/v1/pembinaan/rekap', 'rekap_pembinaan', ['instansi_siasn_id', 'instansi_nama', 'kegiatan_diikuti', 'peserta_hadir', 'peserta_terdaftar', 'konsultasi', 'terakhir_dibina', 'disamarkan', 'terpetakan']],
     ];
 
     /** Salinan tambahan (tidak ikut kartu rekap): agregat bezetting JF. jumlah null = disamarkan Dashboard, bukan nol. */
@@ -63,7 +64,7 @@ class RekapDashboardService
     public function konteks(): array
     {
         $ukom = DB::table('rekap_ukom')->whereNotNull('instansi_siasn_id')
-            ->selectRaw('LOWER(instansi_siasn_id) as k, SUM(hadir) as hadir, SUM(lulus) as lulus, COUNT(DISTINCT periode_ref) as periode')
+            ->selectRaw('LOWER(instansi_siasn_id) as k, SUM(hadir) as hadir, SUM(lulus) as lulus, COUNT(DISTINCT periode_ref) as periode, MAX(CASE WHEN hadir IS NULL OR lulus IS NULL THEN 1 ELSE 0 END) as samar')
             ->groupBy(DB::raw('LOWER(instansi_siasn_id)'))->get()->keyBy('k');
         $bina = DB::table('rekap_pembinaan')->whereNotNull('instansi_siasn_id')->get()->keyBy(fn ($r) => mb_strtolower($r->instansi_siasn_id));
 
@@ -73,9 +74,9 @@ class RekapDashboardService
             $b = $bina->get($k);
             $hasil[$k] = [
                 'ukom' => $u ? ['hadir' => (int) $u->hadir, 'lulus' => (int) $u->lulus, 'periode' => (int) $u->periode,
-                    'tingkat' => $u->hadir > 0 ? round($u->lulus * 100 / $u->hadir, 1) : null] : null,
+                    'tingkat' => $u->hadir > 0 && ! $u->samar ? round($u->lulus * 100 / $u->hadir, 1) : null, 'minimal' => (bool) $u->samar] : null,
                 'pembinaan' => $b ? ['kegiatan' => (int) $b->kegiatan_diikuti, 'peserta' => (int) $b->peserta_hadir, 'konsultasi' => (int) $b->konsultasi,
-                    'terakhir' => $b->terakhir_dibina] : null,
+                    'terakhir' => $b->terakhir_dibina, 'minimal' => $b->kegiatan_diikuti === null || $b->peserta_hadir === null || $b->konsultasi === null] : null,
             ];
         }
 
@@ -104,13 +105,13 @@ class RekapDashboardService
         if (! array_filter($disalin)) {
             return null;
         }
-        $u = DB::table('rekap_ukom')->selectRaw('COALESCE(SUM(hadir),0) as hadir, COALESCE(SUM(lulus),0) as lulus, COUNT(DISTINCT periode_ref) as periode, COUNT(DISTINCT instansi_nama) as instansi')->first();
-        $b = DB::table('rekap_pembinaan')->selectRaw('COALESCE(SUM(kegiatan_diikuti),0) as kegiatan, COALESCE(SUM(peserta_hadir),0) as peserta, COALESCE(SUM(konsultasi),0) as konsultasi, COUNT(*) as instansi')->first();
+        $u = DB::table('rekap_ukom')->selectRaw('COALESCE(SUM(hadir),0) as hadir, COALESCE(SUM(lulus),0) as lulus, COUNT(DISTINCT periode_ref) as periode, COUNT(DISTINCT instansi_nama) as instansi, MAX(CASE WHEN hadir IS NULL OR lulus IS NULL THEN 1 ELSE 0 END) as samar')->first();
+        $b = DB::table('rekap_pembinaan')->selectRaw('COALESCE(SUM(kegiatan_diikuti),0) as kegiatan, COALESCE(SUM(peserta_hadir),0) as peserta, COALESCE(SUM(konsultasi),0) as konsultasi, COUNT(*) as instansi, MAX(CASE WHEN kegiatan_diikuti IS NULL OR peserta_hadir IS NULL OR konsultasi IS NULL THEN 1 ELSE 0 END) as samar')->first();
 
         return [
             'ukom' => ['hadir' => (int) $u->hadir, 'lulus' => (int) $u->lulus, 'periode' => (int) $u->periode, 'instansi' => (int) $u->instansi,
-                'tingkat' => $u->hadir > 0 ? round($u->lulus * 100 / $u->hadir, 1) : null],
-            'pembinaan' => ['kegiatan' => (int) $b->kegiatan, 'peserta' => (int) $b->peserta, 'konsultasi' => (int) $b->konsultasi, 'instansi' => (int) $b->instansi],
+                'tingkat' => $u->hadir > 0 && ! $u->samar ? round($u->lulus * 100 / $u->hadir, 1) : null, 'minimal' => (bool) $u->samar],
+            'pembinaan' => ['kegiatan' => (int) $b->kegiatan, 'peserta' => (int) $b->peserta, 'konsultasi' => (int) $b->konsultasi, 'instansi' => (int) $b->instansi, 'minimal' => (bool) $b->samar],
             'disalin' => $disalin,
         ];
     }
@@ -215,7 +216,7 @@ class RekapDashboardService
             'tingkat_lulus' => is_numeric($v) ? (float) $v : null,
             'terakhir_dibina' => is_string($v) && preg_match('/^\d{4}-\d{2}-\d{2}/', $v) ? substr($v, 0, 10) : null,
             'instansi_siasn_id', 'instansi_nama', 'periode_ref', 'jenis_ujian_kode', 'kel_jabatan_siasn_id', 'kel_jabatan_nama', 'jabatan_siasn_id', 'jenjang_kode', 'jenjang_nama', 'jenis_asn' => $v === null || $v === '' ? null : mb_substr((string) $v, 0, 255),
-            default => is_numeric($v) ? max(0, (int) $v) : 0,
+            default => is_numeric($v) ? max(0, (int) $v) : null,         // null = disamarkan Dashboard, tidak pernah diubah menjadi 0
         };
     }
 }

@@ -94,6 +94,42 @@ class KirimKeDashboardTest extends TestCase
         $this->assertNull($h3->items[0]['nilai']);
     }
 
+    /** KEB-M7: alias dilepas → nilai gabungan turun, versi HARUS naik (bila tidak, DSB mengabaikannya) dan kursor diulang. */
+    public function test_alias_dilepas_menaikkan_versi_dan_mengulang_kursor(): void
+    {
+        Carbon::setTestNow('2026-11-01 08:00:00');
+        $a = $this->rekom('Kementerian Contoh');
+        $b = $this->rekom('Kemen Contoh');
+        $this->fakta($a, 'rekom_bkn', 'muda', 7);
+        $this->fakta($b, 'rekom_bkn', 'muda', 5);
+        $h = app(KebutuhanJf::class)->ambilPerubahan(null, 500);
+        $this->assertSame(12, $h->items[0]['nilai']);
+        IntegrasiDataset::where('kode', 'kebutuhan-jf')->update(['kursor' => $h->kursor]);
+
+        Carbon::setTestNow('2026-11-02 08:00:00');
+        $b->alias->update(['instansi_siasn_id' => null]);
+
+        $this->assertNull(IntegrasiDataset::where('kode', 'kebutuhan-jf')->value('kursor'));
+        $h2 = app(KebutuhanJf::class)->ambilPerubahan(null, 500);
+        $this->assertSame(7, $h2->items[0]['nilai']);
+        $this->assertGreaterThan($h->items[0]['versi'], $h2->items[0]['versi']);
+        Carbon::setTestNow();
+    }
+
+    /** KEB-M7: dua alias satu instansi = satu item (yang terakhir diubah), bukan dua item berversi sama yang salah satunya ditolak DSB. */
+    public function test_rekomendasi_dua_alias_satu_instansi_dikirim_sekali(): void
+    {
+        Carbon::setTestNow('2026-11-01 08:00:00');
+        $this->rekom('Kementerian Contoh', self::INSTANSI, ['status_rekom' => 'Lama']);
+        $this->rekom('Kemen Contoh', strtolower(self::INSTANSI), ['status_rekom' => 'Baru']);
+
+        $h = app(SumberRekomendasi::class)->ambilPerubahan(null, 500);
+
+        $this->assertSame(['Baru'], array_column($h->items, 'status_rekom'));
+        $this->assertSame([], app(SumberRekomendasi::class)->ambilPerubahan($h->kursor, 500)->items);
+        Carbon::setTestNow();
+    }
+
     public function test_kebutuhan_jf_kursor_maju_walau_satu_halaman_berisi_kunci_berulang(): void
     {
         $a = $this->rekom('Kementerian Contoh');

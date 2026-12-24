@@ -43,7 +43,7 @@ class Outbox
             DB::transaction(function () use ($ds, $hasil, $batas, &$baru) {
                 foreach (array_chunk(array_values($hasil->items), $batas) as $potongan) {
                     $baris = IntegrasiOutbox::firstOrCreate(
-                        ['idempotency_key' => PusbinClient::ringkasKunci($ds->kode.':'.sha1((string) json_encode($potongan)))],      // isi sama = kiriman sama
+                        ['idempotency_key' => PusbinClient::ringkasKunci($ds->kode.':'.sha1(json_encode($potongan).'|'.$hasil->kursor))],   // isi dan kursor sama = kiriman sama; isi yang KEMBALI ke nilai lama (A, B, A) punya kursor baru = dikirim lagi
                         ['dataset' => $ds->kode, 'payload' => ['items' => $potongan], 'jumlah_item' => count($potongan), 'status' => 'menunggu'],
                     );
                     $baru += (int) $baris->wasRecentlyCreated;

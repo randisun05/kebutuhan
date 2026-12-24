@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\ApiConnection;
 use App\Models\Instansi;
+use App\Services\Dashboard\BezettingUnitService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\DB;
@@ -68,6 +69,18 @@ class BezettingUnitTest extends TestCase
         $this->artisan('integrasi:tarik-unit --instansi='.Instansi::where('kode', 'A')->value('id'))->assertSuccessful();
         $this->assertSame(2, DB::table('bezetting_unit_dashboard')->where('instansi_siasn_id', 'INS-A')->count());
         $this->assertSame(1, DB::table('bezetting_unit_dashboard')->where('instansi_siasn_id', 'INS-B')->count());
+    }
+
+    /** KEB-M7: tanpa izin jf-agregat-unit Dashboard menyamarkan sel kecil; jangan disimpan sebagai 0. */
+    public function test_angka_unit_disamarkan_menggagalkan_tarikan_dan_salinan_lama_tetap(): void
+    {
+        $this->artisan('integrasi:tarik-unit')->assertSuccessful();
+        $sebelum = DB::table('bezetting_unit_dashboard')->sum('jumlah');
+        $this->data = array_map(fn ($b) => array_map(fn ($r) => ['jumlah' => null, 'disamarkan' => true] + $r, $b), $this->data);
+        $hasil = app(BezettingUnitService::class)->tarik();
+
+        $this->assertStringContainsString('jf-agregat-unit', implode(' ', $hasil['gagal']));
+        $this->assertEquals($sebelum, DB::table('bezetting_unit_dashboard')->sum('jumlah'));
     }
 
     public function test_gagal_satu_instansi_mempertahankan_salinan_lama_dan_laju_menghentikan_putaran(): void

@@ -83,7 +83,7 @@ class DashboardJfClient
                     'kel_jabatan_siasn_id' => $this->teks($r['kel_jabatan_siasn_id'] ?? null), 'kel_jabatan_nama' => $this->teks($r['kel_jabatan_nama'] ?? null),
                     'jenjang_kode' => $this->teks($r['jenjang_kode'] ?? null), 'jenjang_nama' => $this->teks($r['jenjang_nama'] ?? null),
                     'jenis_asn' => $this->teks($r['jenis_asn'] ?? null), 'jumlah' => is_numeric($jumlah) ? (int) round((float) $jumlah) : null,
-                    'terpetakan' => (bool) ($r['terpetakan'] ?? true),
+                    'disamarkan' => (bool) ($r['disamarkan'] ?? false), 'terpetakan' => (bool) ($r['terpetakan'] ?? true),
                 ];
             }
 

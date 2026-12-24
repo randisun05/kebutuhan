@@ -5,13 +5,14 @@ namespace App\Services\Dashboard;
 use App\Models\Instansi;
 use App\Services\Pusbin\PusbinClient;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 use Throwable;
 
 /**
  * Salin agregat bezetting JF per unit kerja SIASN dari Dashboard (GET /api/v1/jf/bezetting-unit, scope jf-agregat-unit).
  * Hanya angka agregat (instansi, unor, jabatan, jenjang, jumlah); tanpa NIP/nama (ADR-0005). Dashboard mewajibkan instansi_siasn_id,
  * jadi penarikan per instansi KEB yang ber-ID SIASN. Satu instansi diganti dalam satu transaksi hanya bila SELURUH halamannya berhasil
- * ditarik; gagal sebagian mempertahankan salinan lama instansi itu. Batas laju (429) menghentikan putaran; sisanya tetap salinan lama.
+ * ditarik; angka yang disamarkan (izin hanya jf-agregat) menggagalkan penarikan, tidak dijadikan 0; gagal sebagian mempertahankan salinan lama instansi itu. Batas laju (429) menghentikan putaran; sisanya tetap salinan lama.
  */
 class BezettingUnitService
 {
@@ -56,6 +57,9 @@ class BezettingUnitService
             $json = $this->client->ambil(self::ENDPOINT, array_filter(['instansi_siasn_id' => $siasnId, 'after_id' => $afterId, 'limit' => 500], fn ($v) => $v !== null));
             foreach ((array) ($json['data'] ?? []) as $r) {
                 $r = (array) $r;
+                if (! empty($r['disamarkan'])) {
+                    throw new RuntimeException('Dashboard menyamarkan angka kecil per unit; beri klien SIMONKEB izin baca jf-agregat-unit');
+                }
                 $baris[] = [
                     'instansi_siasn_id' => $siasnId,
                     'unor_id' => $this->teks($r['unor_id'] ?? null, 64),

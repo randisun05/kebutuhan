@@ -2,6 +2,9 @@ export const num = (v) => (v === null || v === undefined ? '-' : Number(v).toLoc
 
 export const pct = (v) => (v === null || v === undefined ? '-' : Number(v).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + '%');
 
+/** Angka rekap Dashboard: bila sebagian disamarkan (`samar`), angka yang diketahui adalah batas bawah; tanpa angka = "disamarkan", bukan 0. */
+export const minimal = (v, samar) => (!samar ? num(v) : v ? `≥ ${num(v)}` : 'disamarkan');
+
 export const tanggal = (v) => (v ? new Date(v).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '-');
 
 export const waktu = (v) => (v ? new Date(v).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-');
