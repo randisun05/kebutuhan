@@ -1,0 +1,63 @@
+# SIMONKEB di Docker: web, antrean, jadwal, dan basis datanya sendiri. Panduan: docker/README.md
+name: jfmasn-kebutuhan
+
+x-aplikasi: &aplikasi
+  image: jfmasn/kebutuhan
+  env_file: .env.docker
+  init: true
+  restart: unless-stopped
+  volumes:
+    - berkas:/app/storage
+  networks: [default, jfmasn]
+
+services:
+  kebutuhan:
+    <<: *aplikasi
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      args:
+        COMPOSER_DEV: ${COMPOSER_DEV:-0}
+    environment: {PERAN: web}
+    ports: ["127.0.0.1:${PORT_KEBUTUHAN:-8003}:80"]
+    depends_on:
+      db: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost/login"]
+      interval: 10s
+      timeout: 10s
+      retries: 6
+      start_period: 180s
+
+  antrean:
+    <<: *aplikasi
+    environment: {PERAN: antrean}
+    depends_on:
+      kebutuhan: {condition: service_healthy}
+
+  jadwal:
+    <<: *aplikasi
+    environment: {PERAN: jadwal}
+    depends_on:
+      kebutuhan: {condition: service_healthy}
+
+  db:
+    image: mariadb:10.11
+    env_file: .env.docker.db
+    restart: unless-stopped
+    volumes:
+      - data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  berkas:
+  data:
+
+networks:
+  # Jaringan bersama antar-aplikasi: http://dashboard, http://ujikom, http://kebutuhan, http://portal, http://kbbkn
+  jfmasn:
+    external: true
