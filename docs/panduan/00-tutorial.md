@@ -163,6 +163,7 @@ Tambahkan pegawai baru, dan angka existing naik menjadi 2 pada pembaruan berikut
 
 ## Selanjutnya
 
+- Ingin berlatih dengan berkas contoh yang lebih lengkap? Minta **paket uji coba** kepada administrator ([keterangan](/panduan/16-administrasi)).
 - Banyak data? Pelajari [impor Excel pegawai](/panduan/04-pegawai) dan [impor ABK](/panduan/06-abk).
 - Hubungkan dengan sistem lain: [Integrasi dengan aplikasi lain](/panduan/17-integrasi).
 - Ada kendala? Lihat [Pertanyaan umum](/panduan/90-faq).

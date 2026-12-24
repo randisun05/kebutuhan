@@ -1,13 +1,13 @@
 # Laporan Pengujian Manual SIMONKEB
 
-> Dokumen ini dibuat otomatis oleh `scripts/pengujian-manual.mjs` pada 8 November 2026. Setiap langkah dijalankan di peramban sungguhan (bukan simulasi) dan tangkapan layar diambil setelah langkah selesai.
+> Dokumen ini dibuat otomatis oleh `scripts/pengujian-manual.mjs` pada 24 Desember 2026. Setiap langkah dijalankan di peramban sungguhan (bukan simulasi) dan tangkapan layar diambil setelah langkah selesai.
 
 ## Ringkasan
 
 | Item | Nilai |
 | --- | --- |
 | Aplikasi | SIMONKEB (Laravel 12, PHP 8.3, Inertia v2, Vue 3) |
-| Lingkungan | Lokal, SQLite khusus uji, http://127.0.0.1:8123 |
+| Lingkungan | Lokal, SQLite khusus uji, http://127.0.0.1:8125 |
 | Data awal | `php artisan migrate:fresh --seed` (8 akun, 4 instansi, 68 unit, 21 jabatan, ±1.080 pegawai, 380 ABK, 4 usulan) |
 | Jumlah skenario | 70 |
 | Lulus | 70 |
@@ -66,12 +66,14 @@ Pengujian mengikuti alur kerja nyata aplikasi, dari kiri ke kanan: A → B → C
 4. **[Rendah] Login yang dibatasi menampilkan halaman 429 mentah berbahasa Inggris** — *Sudah diperbaiki.* Ditemukan pada skenario 69. Setelah 5 kegagalan per menit, percobaan berikutnya hanya menampilkan "429 TOO MANY REQUESTS" di jendela galat tanpa penjelasan, karena pembatas login menjawab dengan abort 429. Perbaikan: pembatas login kini menjawab dengan pesan di formulir ("Terlalu banyak percobaan masuk. Coba lagi dalam N detik."); diuji di `LoginThrottleTest`.
 5. **[Info] PDF laporan/ABK membutuhkan memori PHP lebih dari 128 MB** — *Catatan.* Dengan `memory_limit=128M` bawaan, PDF ABK gagal (500, memori dompdf habis). Pengujian ini memakai 768 MB dan seluruh 18 unduhan laporan serta PDF ABK berhasil. Pastikan server produksi memakai `memory_limit` ≥ 512 MB, atau optimalkan kueri/tampilan PDF.
 6. **[Info] Menghapus instansi menghapus unit dan pegawainya** — *Catatan.* Satu-satunya penjaga adalah usulan: instansi yang sudah punya usulan ditolak ("tidak dapat dihapus, nonaktifkan saja"), sedangkan instansi tanpa usulan terhapus bersama unit dan pegawai di bawahnya (terverifikasi pada skenario 53). Perilaku ini sesuai kode, namun penghapusan bersifat permanen. Pertimbangkan teks konfirmasi yang menyebut jumlah unit/pegawai yang ikut terhapus.
+7. **[Menengah] Penolakan jumlah pada usulan dan pengisian formasi tidak menampilkan alasan** — *Sudah diperbaiki.* Ditemukan pada paket uji coba (langkah 7.5 dan 10.1). Rekomendasi, penetapan, atau jumlah terisi yang melebihi batas ditolak server, tetapi di Pengisian Formasi tidak muncul pesan apa pun dan di usulan hanya kolomnya yang memerah. Pesan yang sama dua kali berturut-turut juga hanya tampil sekali. Perbaikan: `FlashMessages.vue` menampilkan alasan penolakan setiap kali aksi dijalankan.
+8. **[Rendah] Batas permintaan per menit dihitung gabungan antarfitur** — *Sudah diperbaiki.* Ditemukan pada `SkenarioUjiCobaTest`. Pengguna yang memproses 10 tindakan usulan dalam semenit mendapat galat 429 saat mengimpor rekomendasi JF, menyinkron SIASN, atau mendeteksi peringatan, karena semua rute memakai satu penghitung. Perbaikan: setiap rute memakai penghitung sendiri di `routes/web.php`.
 
 ## Batas cakupan pengujian
 
 Hal berikut sengaja tidak atau belum diuji penuh:
 
-- Impor Excel pegawai: yang diuji hanya berkas salah tipe dan baris tidak valid (skenario 64). Impor berkas yang benar tidak diuji karena menambah banyak data.
+- Impor Excel dengan berkas yang benar, menu Rekomendasi JF MASN, dan usulan lanjutan setelah penetapan tidak ada di laporan ini; ketiganya diuji di `docs/pengujian/uji-coba/SKENARIO.md`.
 - Integrasi SIASN dan SSO: hanya halaman dan perlindungan aksesnya. Sinkronisasi dan login SSO sungguhan membutuhkan akun SIASN dan tidak dijalankan.
 - Autentikasi dua langkah (2FA): hanya tampilan pada Akun pribadi. Alur mengaktifkan dan memakai kode TOTP tidak diuji.
 - Pengiriman email nyata: pengirim surat diatur `log`, sehingga yang terbukti hanya aplikasi menerima dan menjawab permintaan reset password.
@@ -224,7 +226,7 @@ Memastikan hanya pengguna sah yang masuk, dan setiap peran melihat menu yang ses
 1. Pertama, masuk sebagai `admin@simonkeb.test`.
 2. Terakhir, perhatikan kartu ringkasan dan sidebar.
 
-**Hasil pengujian:** ✅ LULUS — Dashboard tampil, 26 tautan menu.
+**Hasil pengujian:** ✅ LULUS — Dashboard tampil, 27 tautan menu.
 
 ![Dashboard admin dan menu lengkap](gambar/04-menu-admin.png)
 
@@ -576,7 +578,7 @@ Rumus PermenPANRB 1/2020: kebutuhan = Σ(volume disetahunkan × norma waktu) ÷ 
 1. Pertama, buka ABK yang baru dibuat dari daftar.
 2. Terakhir, klik **PDF**.
 
-**Hasil pengujian:** ✅ LULUS — Detail tampil. PDF: HTTP 200, application/pdf, 879.435 byte
+**Hasil pengujian:** ✅ LULUS — Detail tampil. PDF: HTTP 200, application/pdf, 879.433 byte
 
 ![Detail ABK, ubah status dan PDF](gambar/23-abk-detail.png)
 
@@ -611,7 +613,7 @@ Rumus PermenPANRB 1/2020: kebutuhan = Σ(volume disetahunkan × norma waktu) ÷ 
 2. Kemudian, unduh templat impor.
 3. Terakhir, buka **Efektivitas Unit**.
 
-**Hasil pengujian:** ✅ LULUS — Ekspor: HTTP 200, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, 28.163 byte. Templat: HTTP 200, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, 6.622 byte. Rekap unit tampil.
+**Hasil pengujian:** ✅ LULUS — Ekspor: HTTP 200, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, 28.181 byte. Templat: HTTP 200, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, 6.622 byte. Rekap unit tampil.
 
 ![Ekspor ABK, templat impor, rekap unit](gambar/25-abk-ekspor.png)
 
@@ -653,7 +655,7 @@ Proyeksi lima tahun, redistribusi pegawai, dan formasi.
 1. Pertama, menu **Proyeksi 5 Th** → pilih instansi.
 2. Terakhir, klik **Export Excel**.
 
-**Hasil pengujian:** ✅ LULUS — Proyeksi tampil. Ekspor: HTTP 200, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, 13.106 byte
+**Hasil pengujian:** ✅ LULUS — Proyeksi tampil. Ekspor: HTTP 200, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, 13.080 byte
 
 ![Proyeksi 5 tahun dan ekspor](gambar/27-proyeksi.png)
 
@@ -749,7 +751,7 @@ draft → diajukan → verifikasi BKN → pertimbangan teknis → validasi Kemen
 3. Selanjutnya, klik **Simpan rincian** bila aktif.
 4. Terakhir, klik **Ajukan Usulan** pada panel Tindakan dan konfirmasi.
 
-**Hasil pengujian:** ✅ LULUS — 61 baris rincian; status sekarang: Diajukan Instansi.
+**Hasil pengujian:** ✅ LULUS — 60 baris rincian; status sekarang: Diajukan Instansi.
 
 ![Isi rincian jabatan (tarik dari ABK) dan ajukan](gambar/32-usulan-rincian.png)
 
@@ -818,7 +820,7 @@ draft → diajukan → verifikasi BKN → pertimbangan teknis → validasi Kemen
 2. Kemudian, klik **Tetapkan Kebutuhan** dan konfirmasi.
 3. Terakhir, buka **Lampiran penetapan**.
 
-**Hasil pengujian:** ✅ LULUS — Ditetapkan. Lampiran: HTTP 200, application/pdf, 886.948 byte
+**Hasil pengujian:** ✅ LULUS — Ditetapkan. Lampiran: HTTP 200, application/pdf, 886.825 byte
 
 ![Penetapan kebutuhan dengan nomor SK](gambar/36-wf-tetapkan.png)
 
@@ -915,7 +917,7 @@ Pemantauan kebutuhan vs existing dan keluaran pelaporan.
 2. Kemudian, klik salah satu instansi untuk drill-down.
 3. Terakhir, klik **Export Excel**.
 
-**Hasil pengujian:** ✅ LULUS — Drill-down OK. Ekspor: HTTP 200, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, 23.285 byte
+**Hasil pengujian:** ✅ LULUS — Drill-down OK. Ekspor: HTTP 200, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, 23.065 byte
 
 ![Monitoring kebutuhan vs existing](gambar/41-monitoring.png)
 
@@ -949,7 +951,7 @@ Pemantauan kebutuhan vs existing dan keluaran pelaporan.
 2. Kemudian, pilih rentang **6 bln**, filter **Hanya yang diam**.
 3. Terakhir, klik **Export analisis**.
 
-**Hasil pengujian:** ✅ LULUS — Histori tampil. Ekspor: HTTP 200, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, 6.920 byte
+**Hasil pengujian:** ✅ LULUS — Histori tampil. Ekspor: HTTP 200, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, 7.022 byte
 
 ![Histori existing dan unit tanpa pergerakan](gambar/43-histori.png)
 
@@ -984,7 +986,7 @@ Pemantauan kebutuhan vs existing dan keluaran pelaporan.
 1. Pertama, menu **Laporan**, pilih jenis di panel kiri.
 2. Terakhir, klik **Excel** dan **PDF** untuk tiap jenis.
 
-**Hasil pengujian:** ✅ LULUS — 9 jenis × 2 format berhasil. rekap_instansi: xlsx 6.948 byte, pdf 880.508 byte | rekap_unit: xlsx 6.540 byte, pdf 879.078 byte | rekap_jabatan: xlsx 7.745 byte, pdf 883.767 byte | posisi_bermasalah: xlsx 16.491 byte, pdf 956.268 byte | usulan_penetapan: xlsx 6.873 byte, pdf 880.036 byte | pensiun: xlsx 17.523 byte, pdf 932.086 byte | abk: xlsx 21.997 byte, pdf 986.017 byte | tidak_bergerak: xlsx 6.455 byte, pdf 878.523 byte | peringatan: xlsx 11.961 byte, pdf 917.821 byte
+**Hasil pengujian:** ✅ LULUS — 9 jenis × 2 format berhasil. rekap_instansi: xlsx 6.946 byte, pdf 880.516 byte | rekap_unit: xlsx 6.541 byte, pdf 879.078 byte | rekap_jabatan: xlsx 7.759 byte, pdf 883.765 byte | posisi_bermasalah: xlsx 16.255 byte, pdf 954.519 byte | usulan_penetapan: xlsx 6.871 byte, pdf 880.036 byte | pensiun: xlsx 17.486 byte, pdf 931.822 byte | abk: xlsx 22.001 byte, pdf 986.021 byte | tidak_bergerak: xlsx 6.456 byte, pdf 878.521 byte | peringatan: xlsx 12.138 byte, pdf 918.721 byte
 
 ![Laporan: seluruh jenis (Excel + PDF)](gambar/45-laporan-semua.png)
 
@@ -1096,7 +1098,7 @@ Manajemen pengguna, akun pribadi, notifikasi, audit, panduan.
 2. Kemudian, cari kata `usulan`.
 3. Terakhir, unduh PDF.
 
-**Hasil pengujian:** ✅ LULUS — Panduan tampil. PDF: HTTP 200, application/pdf, 1.331.488 byte
+**Hasil pengujian:** ✅ LULUS — Panduan tampil. PDF: HTTP 200, application/pdf, 11.551.430 byte
 
 ![Panduan pengguna dan unduh PDF](gambar/51-panduan.png)
 

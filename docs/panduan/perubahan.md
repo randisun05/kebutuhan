@@ -9,6 +9,14 @@ menu: []
 
 Halaman ini mencatat perubahan aplikasi. Membuka halaman ini menandai pembaruan sebagai sudah dibaca.
 
+## v1.6.1 — 2026-12-24
+
+- **Perbaikan:** bila jumlah **Rekomendasi BKN**, **Ditetapkan**, atau **Terisi** melebihi batas, aplikasi kini menampilkan alasannya. Sebelumnya isian ditolak tanpa penjelasan, terutama di **Pengisian Formasi**.
+- **Perbaikan:** pesan hasil yang sama kini tetap muncul bila tindakannya diulang.
+- **Perbaikan:** memproses banyak usulan dalam satu menit tidak lagi membuat impor Rekomendasi JF, sinkron SIASN, atau deteksi peringatan tertolak.
+- **Paket uji coba** baru: berkas impor contoh, akun, dan skenario dari instansi kosong sampai formasi terisi. Lihat [Administrasi sistem](/panduan/16-administrasi).
+- Panduan menjelaskan **urutan pengisian data** dan hubungannya; lihat [Administrasi sistem](/panduan/16-administrasi).
+
 ## v1.6.0 — 2026-12-24
 
 - **Rekomendasi JF MASN** kini dapat **ditambah, diubah, dan dihapus lewat form**. Impor Excel menjadi salah satu cara input.

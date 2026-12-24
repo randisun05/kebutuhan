@@ -53,7 +53,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/histori', [HistoriController::class, 'index'])->name('histori.index');
     Route::get('/histori/export', [HistoriController::class, 'export'])->name('histori.export');
     Route::get('/peringatan', [PeringatanController::class, 'index'])->name('peringatan.index');
-    Route::post('/peringatan/deteksi', [PeringatanController::class, 'deteksi'])->middleware('throttle:5,1')->name('peringatan.deteksi');
+    // argumen ketiga throttle memisahkan penghitung; tanpanya semua rute berbagi satu penghitung per pengguna
+    Route::post('/peringatan/deteksi', [PeringatanController::class, 'deteksi'])->middleware('throttle:5,1,peringatan')->name('peringatan.deteksi');
     Route::post('/peringatan/{peringatan}/tindak-lanjut', [PeringatanController::class, 'tindakLanjut'])->name('peringatan.tindak-lanjut');
     Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan.index');
     Route::get('/laporan/unduh/{format}', [LaporanController::class, 'unduh'])->name('laporan.unduh');
@@ -85,7 +86,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/usulan/{usulan}/details', [UsulanController::class, 'storeDetail'])->name('usulan.details.store');
     Route::put('/usulan/{usulan}/details', [UsulanController::class, 'updateDetails'])->name('usulan.details.update');
     Route::delete('/usulan/{usulan}/details/{detail}', [UsulanController::class, 'destroyDetail'])->name('usulan.details.destroy');
-    Route::post('/usulan/{usulan}/aksi', [UsulanController::class, 'action'])->middleware('throttle:30,1')->name('usulan.action');
+    Route::post('/usulan/{usulan}/aksi', [UsulanController::class, 'action'])->middleware('throttle:30,1,usulan')->name('usulan.action');
     Route::get('/usulan/{usulan}/berkas/{jenis}', [UsulanController::class, 'berkas'])->name('usulan.berkas');
     Route::post('/usulan/{usulan}', [UsulanController::class, 'update'])->name('usulan.update.multipart');
     Route::resource('usulan', UsulanController::class);
@@ -101,7 +102,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/rekom-jf/unduh', [RekomJfController::class, 'export'])->name('rekom-jf.export');
     Route::middleware('role:admin,verifikator_bkn')->group(function () {
         Route::get('/rekom-jf/template', [RekomJfController::class, 'template'])->name('rekom-jf.template');
-        Route::post('/rekom-jf/impor', [RekomJfController::class, 'import'])->middleware('throttle:10,1')->name('rekom-jf.import');
+        Route::post('/rekom-jf/impor', [RekomJfController::class, 'import'])->middleware('throttle:10,1,rekom-jf')->name('rekom-jf.import');
         Route::get('/rekom-jf/create', [RekomJfController::class, 'create'])->name('rekom-jf.create');
         Route::post('/rekom-jf', [RekomJfController::class, 'store'])->name('rekom-jf.store');
         Route::delete('/rekom-jf/{rekomJf}', [RekomJfController::class, 'destroy'])->name('rekom-jf.destroy');
@@ -124,7 +125,7 @@ Route::middleware('auth')->group(function () {
         Route::resource('unit-kerja', UnitKerjaController::class)->except('show')->parameters(['unit-kerja' => 'unitKerja']);
 
         Route::get('/siasn', [SiasnController::class, 'index'])->name('siasn.index');
-        Route::post('/siasn/sync', [SiasnController::class, 'sync'])->middleware('throttle:10,1')->name('siasn.sync');
+        Route::post('/siasn/sync', [SiasnController::class, 'sync'])->middleware('throttle:10,1,siasn')->name('siasn.sync');
         Route::post('/siasn/test', [SiasnController::class, 'test'])->name('siasn.test');
     });
 

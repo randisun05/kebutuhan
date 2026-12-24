@@ -10,7 +10,9 @@ menyertakan pembaruan panduan pada commit/PR yang sama:
 1. Perbarui atau tambah berkas di `docs/panduan/` (lihat `docs/CARA-MEMPERBARUI-PANDUAN.md`).
 2. Tambah entri versi baru di atas `docs/panduan/perubahan.md`.
 3. Bila tampilan berubah, jalankan `npm run panduan:gambar` (aplikasi harus berjalan dengan data demo).
-4. `tests/Feature/PanduanTest.php` harus lulus; test ini gagal bila menu baru belum punya panduan.
+4. Bila alur, format impor, atau rumus berubah, perbarui juga `docs/pengujian/uji-coba/SKENARIO.md` dan berkasnya
+   (`php scripts/buat-berkas-uji.php`); `SkenarioUjiCobaTest` menjaga angkanya.
+5. `tests/Feature/PanduanTest.php` harus lulus; test ini gagal bila menu baru belum punya panduan.
 
 Jangan menulis manual isi yang tersedia sebagai penanda dinamis (`{{ tabel_peran }}`, `{{ aturan_peringatan }}`, dst.).
 

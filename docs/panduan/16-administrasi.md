@@ -15,6 +15,35 @@ menu: [/instansi, /jabatan, /users, /audit, /pedoman]
 4. Bila diperlukan, pasang [integrasi SIASN dan SSO](/panduan/17-integrasi).
 5. Minta operator mulai mengisi data sesuai [tutorial](/panduan/00-tutorial).
 
+### Urutan pengisian data
+
+Data saling bergantung, jadi isi dari atas ke bawah. Bila urutannya terbalik, impor menolak barisnya.
+
+| Urutan | Data | Membutuhkan | Cara mengisi |
+| --- | --- | --- | --- |
+| 1 | Instansi, jabatan | - | Form (administrator) |
+| 2 | Unit kerja | Instansi | Form, Excel, atau SIASN |
+| 3 | Pegawai (existing) | Unit kerja, jabatan | Form, Excel, atau SIASN |
+| 4 | ABK, lalu difinalkan | Unit kerja, jabatan | Form atau Excel |
+| 5 | Usulan | ABK final; pegawai agar kekurangannya benar | **Tarik dari ABK** atau form |
+| 6 | Rekomendasi BKN, penetapan | Usulan yang diajukan | Diisi BKN dan KemenPANRB pada usulan |
+| 7 | Pengisian formasi | Penetapan | Form |
+
+Pegawai dan ABK (3 dan 4) boleh ditukar. [Rekomendasi JF MASN](/panduan/18-rekom-jf) berdiri sendiri dan boleh diisi kapan saja.
+
+## Uji coba dan pelatihan
+
+Tersedia **paket uji coba** di folder `docs/pengujian/uji-coba/` pada kode aplikasi *(server)*:
+
+- berkas Excel siap impor, termasuk yang sengaja salah;
+- daftar akun untuk setiap peran;
+- skenario langkah demi langkah dengan angka yang harus muncul;
+- lembar periksa Excel untuk mencatat hasil.
+
+Jalankan di server uji coba dengan database terpisah.
+
+> Akun demo memakai password yang diketahui umum. Jangan mengisi data demo di server sungguhan.
+
 ## Instansi
 
 Tambah/ubah instansi (kode, nama, jenis, provinsi) dan **ID Instansi/Satuan Kerja SIASN**. Ikon struktur pada baris instansi membuka manajemen organisasinya.
@@ -41,7 +70,7 @@ Tambah pengguna dengan nama, **NIP**, email, password awal, peran, dan instansi 
 
 ## Log audit
 
-**Log Audit** mencatat perubahan data master, organisasi, pegawai, ABK, pengguna, serta login SSO: siapa, kapan, data apa, dan nilai lama → baru. Perubahan status usulan tidak ada di sini, melainkan di **Riwayat** masing-masing usulan.
+**Log Audit** mencatat perubahan data master, organisasi, pegawai, ABK, rekomendasi JF MASN, pengguna, serta login SSO: siapa, kapan, data apa, dan nilai lama → baru. Perubahan status usulan tidak ada di sini, melainkan di **Riwayat** masing-masing usulan.
 
 ![Log audit](/img/panduan/audit.png)
 

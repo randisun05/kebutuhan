@@ -43,6 +43,14 @@ Kolom *Terisi* hanya mencatat realisasi formasi. Tambahkan pegawai barunya di **
 
 Sinkron dengan kolom NIP kosong hanya memperbarui PNS yang sudah tercatat. Tempel NIP pegawai baru pada kolom NIP ([caranya](/panduan/05-siasn)).
 
+### Impor pegawai atau ABK gagal karena kode unit atau jabatan tidak valid?
+
+Unit kerja dan jabatan harus sudah ada sebelum pegawai dan ABK diimpor. Lihat [urutan pengisian data](/panduan/16-administrasi).
+
+### Angka Rekomendasi JF MASN tidak muncul di monitoring?
+
+Memang terpisah. Monitoring menghitung dari ABK final dan data pegawai; [Rekomendasi JF MASN](/panduan/18-rekom-jf) hanya catatan bezetting, rekomendasi, dan penetapan.
+
 ### Apakah aplikasi lain bisa mengambil data SIMONKEB?
 
 Saat ini lewat unduhan Excel/PDF; API belum tersedia. Lihat [Integrasi dengan aplikasi lain](/panduan/17-integrasi).

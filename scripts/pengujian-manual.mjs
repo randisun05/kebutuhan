@@ -993,10 +993,16 @@ const TEMUAN = [
     { tingkat: 'Info', status: 'Catatan', judul: 'Menghapus instansi menghapus unit dan pegawainya',
         uraian: 'Satu-satunya penjaga adalah usulan: instansi yang sudah punya usulan ditolak ("tidak dapat dihapus, nonaktifkan saja"), sedangkan instansi tanpa usulan terhapus bersama unit dan pegawai di bawahnya (terverifikasi pada skenario 53). Perilaku ini sesuai kode, namun penghapusan bersifat permanen.',
         saran: 'Pertimbangkan teks konfirmasi yang menyebut jumlah unit/pegawai yang ikut terhapus.' },
+    { tingkat: 'Menengah', status: 'Sudah diperbaiki', judul: 'Penolakan jumlah pada usulan dan pengisian formasi tidak menampilkan alasan',
+        uraian: 'Ditemukan pada paket uji coba (langkah 7.5 dan 10.1). Rekomendasi, penetapan, atau jumlah terisi yang melebihi batas ditolak server, tetapi di Pengisian Formasi tidak muncul pesan apa pun dan di usulan hanya kolomnya yang memerah. Pesan yang sama dua kali berturut-turut juga hanya tampil sekali.',
+        saran: 'Perbaikan: `FlashMessages.vue` menampilkan alasan penolakan setiap kali aksi dijalankan.' },
+    { tingkat: 'Rendah', status: 'Sudah diperbaiki', judul: 'Batas permintaan per menit dihitung gabungan antarfitur',
+        uraian: 'Ditemukan pada `SkenarioUjiCobaTest`. Pengguna yang memproses 10 tindakan usulan dalam semenit mendapat galat 429 saat mengimpor rekomendasi JF, menyinkron SIASN, atau mendeteksi peringatan, karena semua rute memakai satu penghitung.',
+        saran: 'Perbaikan: setiap rute memakai penghitung sendiri di `routes/web.php`.' },
 ];
 
 const BATAS = [
-    'Impor Excel pegawai: yang diuji hanya berkas salah tipe dan baris tidak valid (skenario 64). Impor berkas yang benar tidak diuji karena menambah banyak data.',
+    'Impor Excel dengan berkas yang benar, menu Rekomendasi JF MASN, dan usulan lanjutan setelah penetapan tidak ada di laporan ini; ketiganya diuji di `docs/pengujian/uji-coba/SKENARIO.md`.',
     'Integrasi SIASN dan SSO: hanya halaman dan perlindungan aksesnya. Sinkronisasi dan login SSO sungguhan membutuhkan akun SIASN dan tidak dijalankan.',
     'Autentikasi dua langkah (2FA): hanya tampilan pada Akun pribadi. Alur mengaktifkan dan memakai kode TOTP tidak diuji.',
     'Pengiriman email nyata: pengirim surat diatur `log`, sehingga yang terbukti hanya aplikasi menerima dan menjawab permintaan reset password.',

@@ -59,7 +59,8 @@ Tata cara pembaruan: `docs/CARA-MEMPERBARUI-PANDUAN.md`.
 | 3 | Usulan: rincian ditarik otomatis dari ABK final (kekurangan + proyeksi pensiun 5 th − formasi belum terisi), lalu **diajukan** | Operator instansi | Usulan Kebutuhan |
 | 4 | Verifikasi & **pertimbangan teknis** (jumlah rekomendasi per jabatan) | Verifikator BKN | Usulan Kebutuhan |
 | 5 | Validasi & **penetapan** (jumlah ditetapkan, nomor/tanggal SK, berkas SK) | Validator KemenPANRB | Usulan Kebutuhan, Penetapan |
-| 6 | Monitoring kebutuhan vs existing, diperbarui otomatis tiap 30 detik | Semua peran | Dashboard, Monitoring |
+| 6 | Pengisian formasi: hasil seleksi dicatat, pegawai baru ditambahkan ke data pegawai | Operator instansi | Pengisian Formasi, Data Pegawai |
+| 7 | Monitoring kebutuhan vs existing, diperbarui otomatis tiap 30 detik | Semua peran | Dashboard, Monitoring |
 
 Status usulan: `draft → diajukan → verifikasi_bkn → pertimbangan_teknis → validasi_kemenpan → ditetapkan`,
 dengan cabang `dikembalikan` (perbaikan, catatan wajib) dan `ditolak`. Transisi dijaga
@@ -143,6 +144,10 @@ usulan di berbagai tahap (draft, diajukan, pertimbangan teknis, ditetapkan).
 ```bash
 php artisan test
 ```
+
+Untuk uji coba oleh pengguna (UAT) atau pelatihan, pakai paket di [`docs/pengujian/uji-coba/`](docs/pengujian/uji-coba/SKENARIO.md):
+berkas impor benar dan salah, akun tiap peran, 55 langkah dari instansi kosong sampai formasi terisi, dan lembar periksa Excel.
+Angka harapannya dijaga `tests/Feature/SkenarioUjiCobaTest.php`. Dokumen pengujian lain: [`docs/pengujian/`](docs/pengujian/README.md).
 
 Test mencakup perhitungan monitoring (kurang/lebih per posisi, akumulasi sub-unit,
 proyeksi pensiun, filter), alur usulan lengkap sampai penetapan, pengembalian,
