@@ -136,7 +136,7 @@ class PerbandinganJfService
         foreach ($this->monitoring->positionsQuery(['instansi_id' => $instansiLokalId])->join('jabatans as jb', 'jb.id', '=', 'p.jabatan_id')
             ->join('unit_kerjas as uk', 'uk.id', '=', 'p.unit_kerja_id')->where('jb.jf_jabatan_pokok_id', $pokokId)
             ->selectRaw('p.unit_kerja_id, uk.nama as unit_nama, jb.nama as jabatan_nama, jb.jf_jenjang_id, p.kebutuhan, p.existing, p.sumber')
-            ->orderBy('uk.nama')->get() as $r) {
+            ->orderBy('uk.nama')->orderBy('jb.id')->get() as $r) {
             $abk = $r->sumber === 'abk' ? (int) $r->kebutuhan : null;
             $peg = (int) $r->existing;
             $j = &$jenjang[$r->jf_jenjang_id];
