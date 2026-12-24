@@ -83,7 +83,9 @@ bezetting, keterangan.
 | Status konversi / pengangkatan | — | Belum ada |
 | Resume per bulan / pokja | `LaporanService` | Perlu laporan per pokja & per bulan rekom |
 
-## 6. Opsi pengembangan (belum diputuskan)
+## 6. Opsi pengembangan
+
+**Diputuskan 24-12-2026: opsi 1** (impor data historis, tabel `rekom_jf`, menu Rekomendasi JF MASN).
 
 1. Impor sebagai data historis rekomendasi & penetapan JF MASN.
 2. Modul baru "Monitoring Rekomendasi JF MASN" dengan alur pokja seperti Excel.

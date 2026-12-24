@@ -394,6 +394,13 @@ if (await tombol(adm, 'Sinkronkan').isDisabled()) {
     await tangkap(adm, 'siasn-hasil', { tinggi: 760, tandai: [[adm.locator('.app-content tbody tr').first(), 1], [adm.locator('.app-content tbody tr').nth(1), 2]] });
 }
 
+await buka(adm, '/rekom-jf');
+await tangkap(adm, 'rekom-jf-impor', { lebar: 1560, tinggi: 420, tandai: [['.app-content input[type=file]', 1], [tombol(adm, 'Impor'), 2]] });
+await buka(bkn, '/rekom-jf');
+await bkn.locator('.app-content tbody button').first().click();
+await bkn.waitForTimeout(300);
+await tangkap(bkn, 'rekom-jf', { lebar: 1700, tinggi: 900, tandai: [['.app-content form', 1], [tombol(bkn, 'Excel'), 2], ['.app-content tbody button', 3]] });
+
 await buka(adm, '/audit');
 await tangkap(adm, 'audit', { tinggi: 640 });
 

@@ -8,6 +8,7 @@ use App\Models\AnjabAbk;
 use App\Models\Instansi;
 use App\Models\Jabatan;
 use App\Models\Pegawai;
+use App\Models\RekomJf;
 use App\Models\UnitKerja;
 use App\Models\User;
 use App\Models\Usulan;
@@ -103,6 +104,7 @@ class DatabaseSeeder extends Seeder
             'nama_jabatan_pimpinan' => 'Kepala '.$u->nama,
         ]));
 
+        $this->rekomJf();
         $this->simulasiHistori($faker);
         app(SnapshotService::class)->ambil();
         app(SnapshotService::class)->rekonstruksi(12);
@@ -192,6 +194,44 @@ class DatabaseSeeder extends Seeder
     }
 
     /** Referensi jabatan (struktural, fungsional, pelaksana). */
+    /** Contoh data historis JF MASN (angka fiktif) untuk halaman Rekomendasi JF MASN. */
+    private function rekomJf(): void
+    {
+        $jenis = ['kabupaten' => 'KAB', 'kota' => 'KOT', 'provinsi' => 'PROV', 'pusat' => 'KEMENT'];
+        $tahun = (int) now()->format('Y');
+
+        foreach (Instansi::orderBy('id')->get() as $i => $instansi) {
+            foreach (['Analis SDM Aparatur', 'Pranata SDM Aparatur', 'Asesor SDM Aparatur'] as $j => $jabatan) {
+                $usul = ($i + $j) % 4 !== 3; // sebagian belum mengusulkan
+                $tetap = $usul && ($i + $j) % 3 !== 2; // sebagian belum ditetapkan
+                $data = [
+                    'instansi_nama' => $instansi->nama, 'instansi_id' => $instansi->id, 'jabatan_nama' => $jabatan,
+                    'jenis_instansi' => $jenis[$instansi->jenis] ?? null, 'pokja' => 'POKJA '.($i + 1), 'wilayah_kerja' => 'BKN Pusat',
+                    'status_rekom' => $usul ? 'DONE' : 'Belum Usul',
+                    'status_menpan' => $tetap ? 'Ditetapkan' : ($usul ? 'On Progress' : 'Tidak ada rekomendasi BKN'),
+                ];
+                foreach ([1 => 12, 2 => 8, 3 => 4, 4 => 0] as $jenjang => $dasar) {
+                    $rekom = $dasar ? $dasar + 2 * $i - $j : 0;
+                    $data["bezetting_{$jenjang}"] = intdiv($rekom, 3);
+                    $data["rekom_{$jenjang}"] = $usul ? $rekom : null;
+                    $data["penetapan_{$jenjang}"] = $tetap ? max(0, $rekom - ($j === 1 && $jenjang === 1 ? 2 : 0)) : null;
+                }
+                foreach (['bezetting' => true, 'rekom' => $usul, 'penetapan' => $tetap] as $blok => $ada) {
+                    $data["{$blok}_total"] = $ada ? $data["{$blok}_1"] + $data["{$blok}_2"] + $data["{$blok}_3"] + $data["{$blok}_4"] : null;
+                }
+                if ($usul) {
+                    $data += ['jenis_rekom' => 'Rekom baru', 'nomor_rekom' => 'CONTOH/'.(100 + $i).'/REKOM/'.($tahun - 1),
+                        'tanggal_rekom' => '10/03/'.($tahun - 1), 'tahun_rekom' => $tahun - 1, 'sesuai_bezetting' => 'Tidak'];
+                }
+                if ($tetap) {
+                    $data += ['nomor_menpan' => 'CONTOH/'.(200 + $i).'/TAP/'.($tahun - 1), 'tanggal_menpan' => '20/08/'.($tahun - 1),
+                        'tahun_menpan' => $tahun - 1, 'penandatangan' => 'Pejabat Contoh'];
+                }
+                RekomJf::create($data);
+            }
+        }
+    }
+
     private function jabatans(): array
     {
         $rows = [

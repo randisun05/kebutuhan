@@ -60,6 +60,7 @@ export default {
                     { label: 'Usulan Kebutuhan', href: '/usulan', icon: 'fa-inbox', roles: ALL, badge: true },
                     { label: 'Penetapan Kebutuhan', href: '/penetapan', icon: 'fa-gavel', roles: ALL },
                     { label: 'Pengisian Formasi', href: '/formasi', icon: 'fa-user-plus', roles: ALL },
+                    { label: 'Rekomendasi JF MASN', href: '/rekom-jf', icon: 'fa-table', roles: ALL },
                 ] },
                 { label: 'Referensi', items: [
                     { label: 'Instansi', href: '/instansi', icon: 'fa-building', roles: ['admin'] },

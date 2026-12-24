@@ -18,6 +18,7 @@ use App\Http\Controllers\PegawaiController;
 use App\Http\Controllers\PenetapanController;
 use App\Http\Controllers\PerencanaanController;
 use App\Http\Controllers\PeringatanController;
+use App\Http\Controllers\RekomJfController;
 use App\Http\Controllers\SiasnController;
 use App\Http\Controllers\SsoSiasnController;
 use App\Http\Controllers\UnitKerjaController;
@@ -94,6 +95,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/penetapan/{penetapan}/pdf', [PenetapanController::class, 'pdf'])->name('penetapan.pdf');
     Route::get('/formasi', [FormasiController::class, 'index'])->name('formasi.index');
     Route::put('/formasi', [FormasiController::class, 'update'])->name('formasi.update');
+
+    // Data historis JF MASN (bezetting, rekomendasi BKN, penetapan MenPAN)
+    Route::get('/rekom-jf', [RekomJfController::class, 'index'])->name('rekom-jf.index');
+    Route::get('/rekom-jf/unduh', [RekomJfController::class, 'export'])->name('rekom-jf.export');
+    Route::post('/rekom-jf/impor', [RekomJfController::class, 'import'])->middleware(['role:admin', 'throttle:10,1'])->name('rekom-jf.import');
 
     // Data existing (bezetting), organisasi, dan integrasi SIASN: admin + operator instansi
     Route::middleware('role:admin,operator_instansi')->group(function () {

@@ -9,6 +9,10 @@ menu: []
 
 Halaman ini mencatat perubahan aplikasi. Membuka halaman ini menandai pembaruan sebagai sudah dibaca.
 
+## v1.5.0 — 2026-12-24
+
+- **Menu baru: Rekomendasi JF MASN.** Rekap Excel tim data (bezetting, rekomendasi BKN, dan penetapan MenPAN per jenjang) dapat diimpor administrator, lalu dilihat, disaring, dan diunduh. Data ini hanya untuk dilihat dan tidak memengaruhi hitungan kebutuhan. Lihat [panduannya](/panduan/18-rekom-jf).
+
 ## v1.4.1 — 2026-12-23
 
 - **Perbaikan:** **Tarik dari ABK** pada usulan kini mengurangi formasi yang sudah ditetapkan tetapi belum terisi, sehingga kebutuhan yang sama tidak diusulkan dua kali. Usulan draft yang rinciannya sudah ditarik sebelumnya perlu ditarik ulang agar angkanya diperbarui.
