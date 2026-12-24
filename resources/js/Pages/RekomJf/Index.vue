@@ -1,17 +1,25 @@
 <template>
     <Head title="Rekomendasi JF MASN" />
-    <div class="page-title">Rekomendasi JF MASN</div>
-    <div class="page-subtitle">
-        Data historis bezetting, rekomendasi BKN, dan penetapan MenPAN untuk jabatan fungsional manajemen ASN. Hanya untuk dilihat; tidak ikut dihitung di ABK, usulan, dan monitoring.
-        <span v-if="diimpor">Diimpor {{ waktu(diimpor) }}.</span>
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+        <div>
+            <div class="page-title">Rekomendasi JF MASN</div>
+            <div class="page-subtitle">
+                Bezetting, rekomendasi BKN, dan penetapan MenPAN untuk jabatan fungsional manajemen ASN, per instansi. Tidak ikut dihitung di ABK, usulan, dan monitoring.
+                <span v-if="diimpor">Impor terakhir {{ waktu(diimpor) }}.</span>
+            </div>
+        </div>
+        <div v-if="canManage" class="d-flex flex-wrap gap-2 mb-3">
+            <button class="btn btn-outline-success" @click="tampilImpor = !tampilImpor"><i class="fa fa-file-excel-o me-1"></i> Impor Excel</button>
+            <Link href="/rekom-jf/create" class="btn btn-primary"><i class="fa fa-plus-circle me-1"></i> Tambah</Link>
+        </div>
     </div>
 
-    <div v-if="canImport" class="card mb-3"><div class="card-body py-2">
+    <div v-if="canManage && tampilImpor" class="card mb-3 border-success"><div class="card-body py-3">
         <form class="d-flex flex-wrap align-items-center gap-2" @submit.prevent="impor">
-            <span class="small fw-semibold">Impor Excel</span>
-            <input ref="berkas" type="file" accept=".xlsx" class="form-control form-control-sm w-auto" @change="unggah.file = $event.target.files[0]">
-            <button class="btn btn-sm btn-primary" :disabled="!unggah.file || unggah.processing"><i class="fa fa-upload me-1"></i> {{ unggah.processing ? 'Mengimpor…' : 'Impor' }}</button>
-            <span class="small text-muted">Rekap Kebutuhan JFMASN (.xlsx). Data lama diganti seluruhnya.</span>
+            <input type="file" accept=".xlsx" class="form-control form-control-sm w-auto" aria-label="Berkas Excel" @change="unggah.file = $event.target.files[0]">
+            <button class="btn btn-sm btn-success" :disabled="!unggah.file || unggah.processing"><i class="fa fa-upload me-1"></i> {{ unggah.processing ? 'Mengimpor…' : 'Impor' }}</button>
+            <a href="/rekom-jf/template" class="btn btn-sm btn-light"><i class="fa fa-download me-1"></i> Template</a>
+            <div class="small text-muted w-100">Pakai template atau Rekap Kebutuhan JFMASN dari tim data (.xlsx). Data baru ditambahkan dan data yang ada diperbarui; tidak ada yang dihapus, dan baris yang pernah diubah manual tidak ditimpa.</div>
             <div v-if="unggah.errors.file" class="text-danger small w-100">{{ unggah.errors.file }}</div>
         </form>
     </div></div>
@@ -35,6 +43,7 @@
                 <option value="">{{ s.label }}</option>
                 <option v-for="o in opsi[s.key]" :key="o" :value="String(o)">{{ s.key === 'jenis' ? jenisLabel[o] || o : s.key === 'status' ? statusRekom(o) : o }}</option>
             </select>
+            <select v-model="f.sumber" class="form-select form-select-sm w-auto" aria-label="Semua sumber" @change="go"><option value="">Semua sumber</option><option value="impor">Dari impor</option><option value="manual">Diisi/diubah manual</option></select>
             <button class="btn btn-sm btn-outline-primary"><i class="fa fa-search"></i></button>
             <a :href="urlUnduh" class="btn btn-sm btn-outline-success ms-auto"><i class="fa fa-file-excel-o me-1"></i> Excel</a>
         </form>
@@ -46,13 +55,13 @@
                 <thead><tr>
                     <th style="width: 36px"></th><th style="min-width: 220px">Instansi</th><th>Jabatan</th><th>Rekomendasi</th>
                     <th class="num">Bezetting</th><th class="num">Rekom BKN</th><th class="num" title="Bezetting − rekomendasi BKN">Bezetting − rekom</th>
-                    <th class="num">Penetapan MenPAN</th><th class="num" title="Penetapan MenPAN − rekomendasi BKN">Penetapan − rekom</th><th>Status MenPAN</th>
+                    <th class="num">Penetapan MenPAN</th><th class="num" title="Penetapan MenPAN − rekomendasi BKN">Penetapan − rekom</th><th>Status MenPAN</th><th v-if="canEdit"></th>
                 </tr></thead>
                 <tbody>
                     <template v-for="d in datas.data" :key="d.id">
                         <tr>
                             <td><button class="btn btn-sm btn-light" :aria-expanded="buka === d.id" title="Rincian jenjang dan surat" @click="buka = buka === d.id ? null : d.id"><i class="fa" :class="buka === d.id ? 'fa-chevron-up' : 'fa-chevron-down'"></i></button></td>
-                            <td>{{ d.instansi_nama }}<div class="small text-muted">{{ [jenisLabel[d.jenis_instansi] || d.jenis_instansi, d.pokja].filter(Boolean).join(' · ') }}</div></td>
+                            <td>{{ d.instansi_nama }}<div class="small text-muted">{{ [jenisLabel[d.jenis_instansi] || d.jenis_instansi, d.pokja].filter(Boolean).join(' · ') }} <span v-if="d.diubah_manual_at" class="badge bg-info text-dark" :title="'Diisi/diubah manual ' + waktu(d.diubah_manual_at) + '; tidak ditimpa impor'">manual</span></div></td>
                             <td class="small">{{ d.jabatan_nama }}</td>
                             <td class="small"><span class="badge" :class="d.status_rekom === 'DONE' ? 'bg-success' : 'bg-secondary'">{{ statusRekom(d.status_rekom) }}</span><div class="text-muted">{{ d.tahun_rekom }}</div></td>
                             <td class="num">{{ num(d.bezetting_total) }}</td>
@@ -61,10 +70,14 @@
                             <td class="num">{{ num(d.penetapan_total) }}</td>
                             <td class="num">{{ selisih(d.penetapan_total, d.rekom_total) }}</td>
                             <td class="small">{{ d.status_menpan || '-' }}</td>
+                            <td v-if="canEdit" class="text-nowrap">
+                                <Link :href="`/rekom-jf/${d.id}/edit`" class="btn btn-sm btn-light" title="Ubah"><i class="fa fa-pencil"></i></Link>
+                                <button v-if="canManage" class="btn btn-sm btn-light text-danger ms-1" title="Hapus" @click="hapus(d)"><i class="fa fa-trash"></i></button>
+                            </td>
                         </tr>
                         <tr v-if="buka === d.id" class="table-light">
                             <td></td>
-                            <td colspan="9">
+                            <td :colspan="canEdit ? 10 : 9">
                                 <div class="row g-3 small py-1">
                                     <div class="col-lg-6">
                                         <table class="table table-sm table-bordered mb-0 bg-white">
@@ -79,7 +92,7 @@
                             </td>
                         </tr>
                     </template>
-                    <tr v-if="!datas.data.length"><td colspan="10" class="text-center text-muted py-4">{{ kosong }}</td></tr>
+                    <tr v-if="!datas.data.length"><td :colspan="canEdit ? 11 : 10" class="text-center text-muted py-4">{{ kosong }}</td></tr>
                 </tbody>
             </table>
         </div>
@@ -89,25 +102,25 @@
 
 <script setup>
 import { computed, reactive, ref } from 'vue';
-import { Head, router, useForm, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import Swal from 'sweetalert2';
 import Pagination from '../../Components/Pagination.vue';
 import StatCard from '../../Components/StatCard.vue';
 import { num, waktu } from '../../utils';
 
-const props = defineProps({ datas: Object, filters: Object, ringkasan: Object, opsi: Object, jenisLabel: Object, jenjang: Object, diimpor: String, canImport: Boolean });
+const props = defineProps({ datas: Object, filters: Object, ringkasan: Object, opsi: Object, jenisLabel: Object, jenjang: Object, statusLabel: Object, diimpor: String, adaData: Boolean, canManage: Boolean, canEdit: Boolean });
 
 const saringan = [
     { key: 'jabatan', label: 'Semua jabatan' }, { key: 'jenis', label: 'Semua jenis instansi' }, { key: 'pokja', label: 'Semua pokja' },
     { key: 'status', label: 'Semua status rekomendasi' }, { key: 'menpan', label: 'Semua status MenPAN' }, { key: 'tahun', label: 'Semua tahun rekom' },
 ];
-const f = reactive(Object.fromEntries(['q', ...saringan.map((s) => s.key)].map((k) => [k, props.filters[k] || ''])));
+const f = reactive(Object.fromEntries(['q', 'sumber', ...saringan.map((s) => s.key)].map((k) => [k, props.filters[k] || ''])));
 const aktif = () => Object.fromEntries(Object.entries(f).filter(([, v]) => v));
 const urlUnduh = computed(() => '/rekom-jf/unduh?' + new URLSearchParams(aktif()));
 const go = () => router.get('/rekom-jf', aktif(), { preserveState: true, replace: true });
 
 const buka = ref(null);
-const statusRekom = (s) => (s === 'DONE' ? 'Selesai' : s || '-');
+const statusRekom = (s) => props.statusLabel[s] || s || '-';
 const selisih = (a, b) => (a === null || b === null ? '-' : (a > b ? '+' : '') + num(a - b));
 const surat = (d) => [
     ['Jenis rekomendasi', d.jenis_rekom], ['No. surat rekom BKN', d.nomor_rekom], ['Tgl. surat rekom BKN', d.tanggal_rekom],
@@ -118,18 +131,17 @@ const surat = (d) => [
 
 const kosong = computed(() => {
     if (Object.keys(aktif()).length) return 'Tidak ada data yang cocok dengan penyaring.';
-    if (!props.diimpor) return 'Belum ada data. ' + (props.canImport ? 'Impor berkas Excel di atas.' : 'Administrator perlu mengimpor berkas rekap.');
+    if (!props.adaData) return 'Belum ada data.' + (props.canManage ? ' Klik Tambah atau Impor Excel.' : '');
     return usePage().props.auth.user?.role === 'operator_instansi'
-        ? 'Instansi Anda belum terhubung dengan data ini. Minta administrator menyamakan nama instansi lalu mengimpor ulang.' : 'Belum ada data.';
+        ? 'Instansi Anda belum terhubung dengan data ini. Minta administrator menyamakan nama instansi lalu menyimpan atau mengimpor ulang datanya.' : 'Belum ada data.';
 });
 
-const berkas = ref(null);
+const tampilImpor = ref(props.canManage && !props.adaData);
 const unggah = useForm({ file: null });
-const impor = async () => {
-    if (props.diimpor) {
-        const ok = await Swal.fire({ icon: 'warning', title: 'Ganti seluruh data?', text: 'Data yang diimpor sebelumnya akan diganti dengan isi berkas ini.', showCancelButton: true, confirmButtonText: 'Ya, ganti', cancelButtonText: 'Batal' });
-        if (!ok.isConfirmed) return;
-    }
-    unggah.post('/rekom-jf/impor', { onSuccess: () => { unggah.reset(); berkas.value.value = ''; } });
+const impor = () => unggah.post('/rekom-jf/impor', { onSuccess: () => { unggah.reset(); tampilImpor.value = false; } });
+
+const hapus = async (d) => {
+    const ok = await Swal.fire({ icon: 'warning', title: 'Hapus data ini?', text: `${d.instansi_nama} – ${d.jabatan_nama}`, showCancelButton: true, confirmButtonText: 'Hapus', cancelButtonText: 'Batal' });
+    if (ok.isConfirmed) router.delete(`/rekom-jf/${d.id}`, { preserveScroll: true });
 };
 </script>

@@ -395,11 +395,16 @@ if (await tombol(adm, 'Sinkronkan').isDisabled()) {
 }
 
 await buka(adm, '/rekom-jf');
-await tangkap(adm, 'rekom-jf-impor', { lebar: 1560, tinggi: 420, tandai: [['.app-content input[type=file]', 1], [tombol(adm, 'Impor'), 2]] });
+await tombol(adm, 'Impor Excel').click();
+await tangkap(adm, 'rekom-jf-impor', { lebar: 1560, tinggi: 460, tandai: [[tombol(adm, 'Template'), 1], ['.app-content input[type=file]', 2], ['.app-content form .btn-success', 3]] });
+await adm.locator('.app-content tbody tr', { hasText: 'Ditetapkan' }).first().locator('a[title=Ubah]').click();
+await tenang(adm);
+await tangkap(adm, 'rekom-jf-form', { tinggi: 1420, tandai: [[isian(adm, 'Nama instansi'), 1], [isian(adm, 'Status rekomendasi'), 2], [isian(adm, 'Nomor surat rekom'), 3], ['.app-content .table-responsive', 4], [isian(adm, 'Nomor surat MenPAN'), 5]] });
 await buka(bkn, '/rekom-jf');
-await bkn.locator('.app-content tbody button').first().click();
+const barisJf = bkn.locator('.app-content tbody tr', { hasText: 'Ditetapkan' }).first().locator('button').first();
+await barisJf.click();
 await bkn.waitForTimeout(300);
-await tangkap(bkn, 'rekom-jf', { lebar: 1700, tinggi: 900, tandai: [['.app-content form', 1], [tombol(bkn, 'Excel'), 2], ['.app-content tbody button', 3]] });
+await tangkap(bkn, 'rekom-jf', { lebar: 1700, tinggi: 900, tandai: [['.app-content form', 1], ['.app-content form a', 2], [barisJf, 3]] });
 
 await buka(adm, '/audit');
 await tangkap(adm, 'audit', { tinggi: 640 });

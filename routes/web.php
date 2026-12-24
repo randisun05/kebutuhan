@@ -96,10 +96,20 @@ Route::middleware('auth')->group(function () {
     Route::get('/formasi', [FormasiController::class, 'index'])->name('formasi.index');
     Route::put('/formasi', [FormasiController::class, 'update'])->name('formasi.update');
 
-    // Data historis JF MASN (bezetting, rekomendasi BKN, penetapan MenPAN)
+    // Rekomendasi JF MASN (bezetting, rekomendasi BKN, penetapan MenPAN)
     Route::get('/rekom-jf', [RekomJfController::class, 'index'])->name('rekom-jf.index');
     Route::get('/rekom-jf/unduh', [RekomJfController::class, 'export'])->name('rekom-jf.export');
-    Route::post('/rekom-jf/impor', [RekomJfController::class, 'import'])->middleware(['role:admin', 'throttle:10,1'])->name('rekom-jf.import');
+    Route::middleware('role:admin,verifikator_bkn')->group(function () {
+        Route::get('/rekom-jf/template', [RekomJfController::class, 'template'])->name('rekom-jf.template');
+        Route::post('/rekom-jf/impor', [RekomJfController::class, 'import'])->middleware('throttle:10,1')->name('rekom-jf.import');
+        Route::get('/rekom-jf/create', [RekomJfController::class, 'create'])->name('rekom-jf.create');
+        Route::post('/rekom-jf', [RekomJfController::class, 'store'])->name('rekom-jf.store');
+        Route::delete('/rekom-jf/{rekomJf}', [RekomJfController::class, 'destroy'])->name('rekom-jf.destroy');
+    });
+    Route::middleware('role:admin,verifikator_bkn,validator_kemenpan')->group(function () {
+        Route::get('/rekom-jf/{rekomJf}/edit', [RekomJfController::class, 'edit'])->name('rekom-jf.edit');
+        Route::put('/rekom-jf/{rekomJf}', [RekomJfController::class, 'update'])->name('rekom-jf.update');
+    });
 
     // Data existing (bezetting), organisasi, dan integrasi SIASN: admin + operator instansi
     Route::middleware('role:admin,operator_instansi')->group(function () {

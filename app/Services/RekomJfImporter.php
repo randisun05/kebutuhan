@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Models\Instansi;
 use App\Models\RekomJf;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -16,10 +15,11 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use RuntimeException;
 
 /**
- * Impor "Rekap Kebutuhan JFMASN.xlsx" (sheet Input Data) ke tabel rekom_jf.
+ * Impor rekomendasi JF MASN ke tabel rekom_jf, dari rekap Excel tim data (sheet Input Data) atau template sederhana.
  *
- * Berkas dianggap sumber lengkap: seluruh isi tabel diganti dalam satu transaksi. Bila susunan kolom
- * tidak dikenali atau tidak ada baris yang sah, impor dibatalkan dan data lama tetap utuh.
+ * Impor adalah salah satu cara input, jadi tidak pernah menghapus: baris dicocokkan lewat instansi + jabatan,
+ * yang baru ditambahkan dan yang ada diperbarui. Baris yang sudah diubah manual tidak ditimpa, tetapi dilaporkan
+ * bila isinya berbeda. Pada rekap sel kosong mengosongkan nilai; pada template sel kosong tidak mengubah nilai lama.
  */
 class RekomJfImporter
 {
@@ -36,65 +36,221 @@ class RekomJfImporter
 
     private const KOLOM_TERAKHIR = 51;
 
-    /** @return array{baris: int, terpetakan: int, instansi: int, instansi_terpetakan: int, peringatan: string[]} */
+    /** Kolom teks pada template (nama kolom sama dengan kolom tabel) => panjang maksimal. */
+    private const TEMPLATE_TEKS = [
+        'jenis_instansi' => 10, 'pokja' => 20, 'wilayah_kerja' => 100, 'status_rekom' => 50, 'jenis_rekom' => 50,
+        'nomor_rekom' => null, 'tanggal_rekom' => null, 'nomor_pengembalian' => null, 'tanggal_pengembalian' => null,
+        'nomor_menpan' => null, 'tanggal_menpan' => null, 'penandatangan' => null, 'sesuai_bezetting' => 10, 'catatan' => null,
+    ];
+
+    private const TEMPLATE_JENJANG = [1 => 'pertama', 2 => 'muda', 3 => 'madya', 4 => 'utama'];
+
+    /** @return string[] judul kolom template */
+    public static function kolomTemplate(): array
+    {
+        $angka = [];
+        foreach (array_keys(RekomJf::BLOK) as $blok) {
+            foreach (self::TEMPLATE_JENJANG as $jenjang) {
+                $angka[] = "{$blok}_{$jenjang}";
+            }
+        }
+
+        return ['instansi', 'jabatan', ...array_keys(self::TEMPLATE_TEKS), ...$angka];
+    }
+
+    /** @return array{baris: int, baru: int, diperbarui: int, tetap: int, manual: int, instansi: int, terpetakan: int, peringatan: string[]} */
     public function impor(string $path): array
     {
-        $sheet = $this->baca($path);
-        $peta = $this->petaInstansi();
+        [$sheet, $rekap] = $this->baca($path);
         $peringatan = [];
-        $rows = [];
+        $rows = $rekap ? $this->barisRekap($sheet, $peringatan) : $this->barisTemplate($sheet, $peringatan);
+        $sheet->getParent()->disconnectWorksheets();
 
+        if (! $rows) {
+            throw new RuntimeException('Tidak ada baris data yang dapat dibaca. Data tidak diubah.'.($peringatan ? ' '.$peringatan[0] : ''));
+        }
+
+        return DB::transaction(fn () => $this->simpan($rows, $rekap, $peringatan));
+    }
+
+    /** Baris rekap tim data, sudah lengkap dengan total. */
+    private function barisRekap(Worksheet $sheet, array &$peringatan): array
+    {
+        $rows = [];
         $awal = $this->barisJudul($sheet) + 1;
         $akhir = $sheet->getHighestDataRow(); // mahal, jangan dipanggil di dalam perulangan
         for ($n = $awal; $n <= $akhir; $n++) {
             $nama = $this->teks($sheet, 4, $n);
             $jabatan = $this->teks($sheet, 5, $n);
-            // baris nomor kolom ("1.", "2.", ...) dan baris kosong di bawah judul
-            if ((! $nama && ! $jabatan) || (is_numeric($nama) && is_numeric($jabatan))) {
+            // baris nomor kolom ("1.", "2.", ...) di bawah judul
+            if (is_numeric($nama) && is_numeric($jabatan)) {
                 continue;
             }
-            if (! $nama || ! $jabatan) {
-                $peringatan[] = "Baris {$n}: nama instansi atau jabatan kosong, dilewati.";
-
-                continue;
+            if ($this->kunciSah($nama, $jabatan, $n, $rows, $peringatan)) {
+                $rows[RekomJf::kunci($nama, $jabatan)] = $this->baris($sheet, $n, $nama, $jabatan, $peringatan);
             }
-
-            $kunci = Str::lower($nama.'|'.$jabatan);
-            if (isset($rows[$kunci])) {
-                $peringatan[] = "Baris {$n}: {$nama} – {$jabatan} muncul lebih dari sekali, yang dipakai baris pertama.";
-
-                continue;
-            }
-            $rows[$kunci] = $this->baris($sheet, $n, $nama, $jabatan, $peta, $peringatan);
         }
 
-        $sheet->getParent()->disconnectWorksheets();
+        return $rows;
+    }
 
-        if (! $rows) {
-            throw new RuntimeException('Tidak ada baris data yang dapat dibaca. Data lama tidak diubah.');
+    /** Baris template: hanya kolom yang terisi yang dibawa. */
+    private function barisTemplate(Worksheet $sheet, array &$peringatan): array
+    {
+        $kolom = [];
+        $kolomAkhir = Coordinate::columnIndexFromString($sheet->getHighestDataColumn());
+        for ($k = 1; $k <= $kolomAkhir; $k++) {
+            $kolom[Str::lower((string) $this->teks($sheet, $k, 1))] = $k;
+        }
+        if (! isset($kolom['instansi'], $kolom['jabatan'])) {
+            throw new RuntimeException('Format berkas tidak dikenali: tidak ada sheet "'.self::SHEET.'" (rekap tim data) maupun kolom "instansi" dan "jabatan" (template). Data tidak diubah.');
         }
 
-        DB::transaction(function () use ($rows) {
-            RekomJf::query()->delete();
-            foreach (array_chunk(array_values($rows), 20) as $chunk) { // kecil agar tidak melewati batas parameter SQLite
-                RekomJf::insert($chunk);
+        $rows = [];
+        $akhir = $sheet->getHighestDataRow();
+        for ($n = 2; $n <= $akhir; $n++) {
+            $nama = $this->teks($sheet, $kolom['instansi'], $n);
+            $jabatan = $this->teks($sheet, $kolom['jabatan'], $n);
+            if (! $this->kunciSah($nama, $jabatan, $n, $rows, $peringatan)) {
+                continue;
             }
-        });
 
-        $semua = collect($rows);
+            $data = ['instansi_nama' => $nama, 'jabatan_nama' => $jabatan];
+            foreach (self::TEMPLATE_TEKS as $nk => $maks) {
+                $nilai = isset($kolom[$nk]) ? (str_starts_with($nk, 'tanggal_') ? $this->tanggal($sheet, $kolom[$nk], $n) : $this->teks($sheet, $kolom[$nk], $n)) : null;
+                if ($nilai === null) {
+                    continue;
+                }
+                $nilai = $this->bakukan($nk, $nilai);
+                if ($nilai === null || ($maks && mb_strlen($nilai) > $maks)) {
+                    $peringatan[] = "Baris {$n}: isi {$nk} tidak dikenali atau terlalu panjang, diabaikan.";
 
-        return [
-            'baris' => $semua->count(),
-            'terpetakan' => $semua->whereNotNull('instansi_id')->count(),
-            'instansi' => $semua->pluck('instansi_nama')->unique()->count(),
-            'instansi_terpetakan' => $semua->pluck('instansi_id')->filter()->unique()->count(),
-            'peringatan' => $peringatan,
+                    continue;
+                }
+                $data[$nk] = $nilai;
+            }
+            foreach (array_keys(RekomJf::BLOK) as $blok) {
+                foreach (self::TEMPLATE_JENJANG as $j => $akhiran) {
+                    $nk = "{$blok}_{$akhiran}";
+                    $nilai = isset($kolom[$nk]) ? $this->nilai($sheet, $kolom[$nk], $n) : null;
+                    if ($nilai === null || $nilai === '') {
+                        continue;
+                    }
+                    if (! is_numeric($nilai) || $nilai < 0 || $nilai > 100000 || (float) $nilai !== floor((float) $nilai)) {
+                        $peringatan[] = "Baris {$n}: {$nk} harus bilangan bulat, diabaikan.";
+
+                        continue;
+                    }
+                    $data["{$blok}_{$j}"] = (int) $nilai;
+                }
+            }
+            $rows[RekomJf::kunci($nama, $jabatan)] = $data;
+        }
+
+        return $rows;
+    }
+
+    /** Samakan penulisan pilihan dengan yang dipakai aplikasi; null bila tidak dikenal. */
+    private function bakukan(string $kolom, string $nilai): ?string
+    {
+        $pilihan = match ($kolom) {
+            'status_rekom' => array_merge(array_combine(array_values(RekomJf::STATUS_REKOM), array_keys(RekomJf::STATUS_REKOM)), array_combine(array_keys(RekomJf::STATUS_REKOM), array_keys(RekomJf::STATUS_REKOM))),
+            'jenis_rekom' => array_combine(RekomJf::JENIS_REKOM, RekomJf::JENIS_REKOM),
+            'jenis_instansi' => array_merge(array_flip(RekomJf::JENIS_INSTANSI), array_combine(array_keys(RekomJf::JENIS_INSTANSI), array_keys(RekomJf::JENIS_INSTANSI))),
+            'sesuai_bezetting' => ['Ya' => 'Ya', 'Tidak' => 'Tidak'],
+            default => null,
+        };
+
+        return $pilihan === null ? $nilai : (array_change_key_case($pilihan)[Str::lower($nilai)] ?? null);
+    }
+
+    private function kunciSah(?string $nama, ?string $jabatan, int $n, array $rows, array &$peringatan): bool
+    {
+        if (! $nama && ! $jabatan) {
+            return false;
+        }
+        $masalah = match (true) {
+            ! $nama || ! $jabatan => 'nama instansi atau jabatan kosong, dilewati.',
+            mb_strlen($nama) > 191 || mb_strlen($jabatan) > 100 => 'nama instansi atau jabatan terlalu panjang, dilewati.',
+            isset($rows[RekomJf::kunci($nama, $jabatan)]) => "{$nama} – {$jabatan} muncul lebih dari sekali, yang dipakai baris pertama.",
+            default => null,
+        };
+        if ($masalah) {
+            $peringatan[] = "Baris {$n}: {$masalah}";
+        }
+
+        return $masalah === null;
+    }
+
+    private function simpan(array $rows, bool $rekap, array $peringatan): array
+    {
+        $peta = RekomJf::petaInstansi();
+        $ada = RekomJf::query()->toBase()->lockForUpdate()->get()->keyBy(fn ($r) => RekomJf::kunci($r->instansi_nama, $r->jabatan_nama));
+        $waktu = now();
+        $baru = [];
+        $hasil = ['baris' => count($rows), 'baru' => 0, 'diperbarui' => 0, 'tetap' => 0, 'manual' => 0];
+        $berbeda = [];
+
+        foreach ($rows as $kunci => $data) {
+            $lama = $ada->get($kunci);
+            foreach (array_filter(self::TEMPLATE_TEKS) + ['status_menpan' => 50] as $k => $maks) {
+                if (isset($data[$k])) {
+                    $data[$k] = mb_substr($data[$k], 0, $maks);
+                }
+            }
+            if (! $rekap) {
+                $data = RekomJf::lengkapi($data, $lama ? (array) $lama : []);
+            }
+
+            if (! $lama) {
+                $baru[] = $data;
+                $hasil['baru']++;
+
+                continue;
+            }
+
+            $ubah = array_filter($data, fn ($v, $k) => (string) $v !== (string) $lama->{$k}, ARRAY_FILTER_USE_BOTH);
+            if ($lama->diubah_manual_at) {
+                $hasil['manual']++;
+                if ($ubah) {
+                    $berbeda[] = "{$lama->instansi_nama} – {$lama->jabatan_nama}: sudah diubah manual, tidak ditimpa (berbeda: ".implode(', ', array_map(fn ($k) => str_replace('_', ' ', $k), array_keys($ubah))).').';
+                }
+
+                continue;
+            }
+
+            DB::table('rekom_jf')->where('id', $lama->id)->update($ubah + ['diimpor_at' => $waktu] + ($ubah ? ['updated_at' => $waktu] : []));
+            $hasil[$ubah ? 'diperbarui' : 'tetap']++;
+        }
+
+        // kolom disamakan karena insert massal menuntut susunan yang sama
+        $kosong = array_fill_keys(array_keys(array_merge(...($baru ?: [[]]))), null);
+        foreach (array_chunk($baru, 20) as $chunk) { // kecil agar tidak melewati batas parameter SQLite
+            DB::table('rekom_jf')->insert(array_map(fn ($r) => array_merge($kosong, $r, ['diimpor_at' => $waktu, 'created_at' => $waktu, 'updated_at' => $waktu]), $chunk));
+        }
+
+        // hubungkan ulang semua baris ke master, termasuk instansi yang baru ditambahkan atau berganti nama
+        $semua = DB::table('rekom_jf')->get(['id', 'instansi_nama', 'instansi_id']);
+        foreach ($semua->groupBy(fn ($r) => $peta[RekomJf::kunciInstansi($r->instansi_nama)] ?? 0) as $id => $grup) {
+            $salah = $grup->filter(fn ($r) => (int) $r->instansi_id !== (int) $id)->pluck('id');
+            foreach ($salah->chunk(500) as $ids) {
+                DB::table('rekom_jf')->whereIn('id', $ids)->update(['instansi_id' => $id ?: null]);
+            }
+        }
+
+        $nama = array_unique(array_map(fn ($r) => RekomJf::kunciInstansi($r['instansi_nama']), $rows));
+
+        return $hasil + [
+            'instansi' => count($nama),
+            'terpetakan' => count(array_intersect_key(array_flip($nama), $peta)),
+            'peringatan' => [...$berbeda, ...$peringatan],
         ];
     }
 
-    private function baca(string $path): Worksheet
+    /** @return array{0: Worksheet, 1: bool} sheet dan apakah berkasnya rekap tim data */
+    private function baca(string $path): array
     {
-        // berkas asli berisi 39 sheet; sekitar 90 MB saat dibaca
+        // rekap asli berisi 39 sheet; sekitar 90 MB saat dibaca
         $batas = ini_parse_quantity((string) ini_get('memory_limit'));
         if ($batas > 0 && $batas < 256 * 1024 * 1024) {
             ini_set('memory_limit', '256M');
@@ -104,12 +260,12 @@ class RekomJfImporter
         if (! is_file($path) || ! $reader->canRead($path)) {
             throw new RuntimeException('Berkas tidak dapat dibaca sebagai Excel (.xlsx).');
         }
-        if (! in_array(self::SHEET, $reader->listWorksheetNames($path), true)) {
-            throw new RuntimeException('Sheet "'.self::SHEET.'" tidak ditemukan di berkas.');
-        }
+        $nama = $reader->listWorksheetNames($path);
+        $rekap = in_array(self::SHEET, $nama, true);
+        $sheet = $rekap ? self::SHEET : $nama[0];
 
         $reader->setReadDataOnly(true);
-        $reader->setLoadSheetsOnly(self::SHEET);
+        $reader->setLoadSheetsOnly($sheet);
         $reader->setReadFilter(new class(self::KOLOM_TERAKHIR) implements IReadFilter
         {
             public function __construct(private int $maks) {}
@@ -120,7 +276,7 @@ class RekomJfImporter
             }
         });
 
-        return $reader->load($path)->getSheetByName(self::SHEET);
+        return [$reader->load($path)->getSheetByName($sheet), $rekap];
     }
 
     private function barisJudul(Worksheet $sheet): int
@@ -132,14 +288,14 @@ class RekomJfImporter
             foreach (self::JUDUL as $kolom => $harus) {
                 if (! str_contains($this->judul($sheet, $kolom, $n), $harus)) {
                     throw new RuntimeException('Susunan kolom berubah: kolom '.Coordinate::stringFromColumnIndex($kolom)
-                        ." seharusnya \"{$harus}\". Data lama tidak diubah.");
+                        ." seharusnya \"{$harus}\". Data tidak diubah.");
                 }
             }
 
             return $n;
         }
 
-        throw new RuntimeException('Baris judul kolom tidak ditemukan. Data lama tidak diubah.');
+        throw new RuntimeException('Baris judul kolom tidak ditemukan. Data tidak diubah.');
     }
 
     private function judul(Worksheet $sheet, int $kolom, int $n): string
@@ -147,7 +303,7 @@ class RekomJfImporter
         return Str::upper(Str::squish((string) $this->nilai($sheet, $kolom, $n)));
     }
 
-    private function baris(Worksheet $sheet, int $n, string $nama, string $jabatan, array $peta, array &$peringatan): array
+    private function baris(Worksheet $sheet, int $n, string $nama, string $jabatan, array &$peringatan): array
     {
         $nomorRekom = $this->teks($sheet, 10, $n);
         $tanggalRekom = $this->tanggal($sheet, 11, $n);
@@ -183,7 +339,6 @@ class RekomJfImporter
 
         return [
             'instansi_nama' => $nama,
-            'instansi_id' => $peta[$this->kunciInstansi($nama)] ?? null,
             'jabatan_nama' => $jabatan,
             'jenis_instansi' => $this->teks($sheet, 6, $n),
             'pokja' => $this->teks($sheet, 7, $n),
@@ -192,19 +347,17 @@ class RekomJfImporter
             'jenis_rekom' => $this->teks($sheet, 15, $n),
             'nomor_rekom' => $nomorRekom,
             'tanggal_rekom' => $tanggalRekom,
-            'tahun_rekom' => $this->tahun($tanggalRekom),
+            'tahun_rekom' => RekomJf::tahun($tanggalRekom),
             'nomor_pengembalian' => $this->teks($sheet, 13, $n),
             'tanggal_pengembalian' => $this->tanggal($sheet, 14, $n),
             'status_menpan' => $this->teks($sheet, 48, $n),
             'nomor_menpan' => $nomorMenpan,
             'tanggal_menpan' => $tanggalMenpan,
-            'tahun_menpan' => $this->tahun($tanggalMenpan),
+            'tahun_menpan' => RekomJf::tahun($tanggalMenpan),
             'penandatangan' => $this->teks($sheet, 45, $n),
             ...$kolom,
             'sesuai_bezetting' => in_array($sesuai, ['Ya', 'Tidak'], true) ? $sesuai : null,
             'catatan' => $catatan ? implode("\n", $catatan) : null,
-            'created_at' => now(),
-            'updated_at' => now(),
         ];
     }
 
@@ -256,32 +409,5 @@ class RekomJfImporter
         return is_numeric($nilai)
             ? Carbon::instance(ExcelDate::excelToDateTimeObject((float) $nilai))->format('d/m/Y')
             : $this->rapikan((string) $nilai);
-    }
-
-    /** Tahun surat terakhir dari teks tanggal. */
-    private function tahun(?string $tanggal): ?int
-    {
-        preg_match_all('/(?<!\d)20\d{2}(?!\d)/', (string) $tanggal, $m);
-
-        return $m[0] ? (int) max($m[0]) : null;
-    }
-
-    /** Peta nama instansi (dinormalkan) => id. Nama yang ambigu tidak dipetakan. */
-    private function petaInstansi(): array
-    {
-        return Instansi::query()->get(['id', 'nama'])
-            ->groupBy(fn ($i) => $this->kunciInstansi($i->nama))
-            ->filter(fn ($grup) => $grup->count() === 1)
-            ->map(fn ($grup) => $grup->first()->id)->all();
-    }
-
-    /** "Pemerintah Kab. Kep. Mentawai" dan "Pemerintah Kabupaten Kepulauan Mentawai" menghasilkan kunci yang sama. */
-    private function kunciInstansi(string $nama): string
-    {
-        $kata = preg_split('/[^a-z0-9]+/', Str::lower(Str::ascii($nama)), -1, PREG_SPLIT_NO_EMPTY);
-        $singkatan = ['kab' => 'kabupaten', 'kep' => 'kepulauan', 'prov' => 'provinsi'];
-        $kata = array_map(fn ($k) => $singkatan[$k] ?? $k, $kata);
-
-        return implode(' ', array_diff($kata, ['pemerintah']));
     }
 }

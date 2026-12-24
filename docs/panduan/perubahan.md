@@ -9,6 +9,13 @@ menu: []
 
 Halaman ini mencatat perubahan aplikasi. Membuka halaman ini menandai pembaruan sebagai sudah dibaca.
 
+## v1.6.0 — 2026-12-24
+
+- **Rekomendasi JF MASN** kini dapat **ditambah, diubah, dan dihapus lewat form**. Impor Excel menjadi salah satu cara input.
+- Impor **tidak lagi mengganti seluruh data**: baris baru ditambahkan, yang ada diperbarui, dan baris yang pernah diubah manual tidak ditimpa.
+- Tersedia **template Excel** sederhana selain rekap tim data.
+- **Verifikator BKN** dapat mengisi dan mengimpor; **Validator KemenPANRB** dapat mengisi bagian penetapan. Lihat [panduannya](/panduan/18-rekom-jf).
+
 ## v1.5.0 — 2026-12-24
 
 - **Menu baru: Rekomendasi JF MASN.** Rekap Excel tim data (bezetting, rekomendasi BKN, dan penetapan MenPAN per jenjang) dapat diimpor administrator, lalu dilihat, disaring, dan diunduh. Data ini hanya untuk dilihat dan tidak memengaruhi hitungan kebutuhan. Lihat [panduannya](/panduan/18-rekom-jf).

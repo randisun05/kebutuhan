@@ -77,9 +77,95 @@ class RekomJfTest extends TestCase
         $this->assertNull($b->penetapan_total);
         $this->assertNull(RekomJf::where('instansi_nama', 'Kementerian Lain')->sole()->instansi_id);
 
-        // impor ulang mengganti, tidak menggandakan
-        $this->post('/rekom-jf/impor', ['file' => $this->berkas(array_slice($this->contoh(), 0, 2))]);
-        $this->assertSame(2, RekomJf::count());
+        // impor ulang tidak menggandakan dan tidak menghapus baris yang tidak ada di berkas
+        $this->post('/rekom-jf/impor', ['file' => $this->berkas(array_slice($this->contoh(), 0, 2))])->assertSessionHas('success');
+        $this->assertSame(3, RekomJf::count());
+    }
+
+    public function test_impor_ulang_memperbarui_tetapi_tidak_menimpa_yang_diubah_manual(): void
+    {
+        $importer = app(RekomJfImporter::class);
+        $importer->impor($this->berkas($this->contoh())->getRealPath());
+        [$a, , $c] = RekomJf::orderBy('id')->get()->all();
+
+        $data = collect($a->getAttributes())->only(['instansi_nama', 'jabatan_nama', 'status_rekom', 'nomor_rekom', 'tanggal_rekom', 'nomor_menpan', 'tanggal_menpan',
+            ...collect(['bezetting', 'rekom', 'penetapan'])->crossJoin([1, 2, 3, 4])->map(fn ($p) => implode('_', $p))])->all();
+        $this->actingAs($this->user(Role::VerifikatorBkn));
+
+        // simpan tanpa perubahan tidak mengunci baris
+        $this->put("/rekom-jf/{$a->id}", $data)->assertSessionHasNoErrors();
+        $this->assertNull($a->fresh()->diubah_manual_at);
+        $this->put("/rekom-jf/{$a->id}", ['rekom_1' => 20] + $data)->assertSessionHasNoErrors();
+        $this->assertSame(42, (int) $a->fresh()->rekom_total);
+
+        $baris = $this->contoh();
+        $baris[2][23] = 9;
+        $hasil = $importer->impor($this->berkas($baris)->getRealPath());
+
+        $this->assertSame([0, 1, 1, 1], [$hasil['baru'], $hasil['diperbarui'], $hasil['tetap'], $hasil['manual']]);
+        $this->assertStringContainsString('tidak ditimpa (berbeda: rekom 1, rekom total)', $hasil['peringatan'][0]);
+        $this->assertSame(42, (int) $a->fresh()->rekom_total);
+        $this->assertSame(9, (int) $c->fresh()->rekom_total);
+    }
+
+    public function test_impor_template_menambah_dan_melengkapi(): void
+    {
+        RekomJf::create(['instansi_nama' => 'Pemerintah Kab. Contoh', 'jabatan_nama' => 'Analis SDM Aparatur', 'bezetting_1' => 3, 'bezetting_total' => 3, 'pokja' => 'POKJA 1']);
+        $kolom = RekomJfImporter::kolomTemplate();
+        $baris = fn (array $isi) => collect($kolom)->mapWithKeys(fn ($k, $i) => [$i + 1 => $isi[$k] ?? null])->filter(fn ($v) => $v !== null)->all();
+
+        $buku = new Spreadsheet;
+        foreach ([array_combine(range(1, count($kolom)), $kolom),
+            $baris(['instansi' => 'Pemerintah Kabupaten Contoh', 'jabatan' => 'Analis SDM Aparatur', 'status_rekom' => 'selesai', 'nomor_rekom' => 'S/1', 'tanggal_rekom' => '05/01/2026', 'rekom_pertama' => 8, 'rekom_muda' => 'x']),
+            $baris(['instansi' => 'Kota Baru', 'jabatan' => 'Asesor SDM Aparatur', 'bezetting_muda' => 2])] as $n => $sel) {
+            foreach ($sel as $k => $v) {
+                $buku->getActiveSheet()->setCellValue([$k, $n + 1], $v);
+            }
+        }
+        $path = tempnam(sys_get_temp_dir(), 'rekom').'.xlsx';
+        (new Xlsx($buku))->save($path);
+        $hasil = app(RekomJfImporter::class)->impor($path);
+
+        $this->assertSame([1, 1], [$hasil['baru'], $hasil['diperbarui']]);
+        $this->assertCount(1, $hasil['peringatan']); // rekom_muda bukan angka
+        $a = RekomJf::where('jabatan_nama', 'Analis SDM Aparatur')->sole();
+        // sel kosong tidak menghapus nilai lama
+        $this->assertSame([3, 8, 'POKJA 1', 'DONE', 'On Progress', 2026], [(int) $a->bezetting_total, (int) $a->rekom_total, $a->pokja, $a->status_rekom, $a->status_menpan, (int) $a->tahun_rekom]);
+    }
+
+    public function test_input_manual_dan_validasinya(): void
+    {
+        $instansi = $this->instansi('KAB');
+        $this->actingAs($this->user(Role::VerifikatorBkn))->get('/rekom-jf/create')->assertOk();
+        $data = ['instansi_nama' => 'Instansi KAB', 'jabatan_nama' => 'Analis SDM Aparatur', 'status_rekom' => 'DONE', 'nomor_rekom' => 'S/1', 'tanggal_rekom' => "05/01/2025\n06/02/2026", 'rekom_1' => 4, 'rekom_2' => 2];
+
+        $this->post('/rekom-jf', ['nomor_rekom' => null] + $data)->assertSessionHasErrors('nomor_rekom');
+        $this->post('/rekom-jf', ['tanggal_rekom' => 'kemarin'] + $data)->assertSessionHasErrors('tanggal_rekom');
+        $this->post('/rekom-jf', ['penetapan_1' => 4] + $data)->assertSessionHasErrors('nomor_menpan');
+        $this->post('/rekom-jf', $data)->assertSessionHasNoErrors();
+        $this->post('/rekom-jf', $data)->assertSessionHasErrors('jabatan_nama'); // ganda
+
+        $r = RekomJf::sole();
+        $this->assertSame([$instansi->id, 6, 2026, 'On Progress'], [(int) $r->instansi_id, (int) $r->rekom_total, (int) $r->tahun_rekom, $r->status_menpan]);
+        $this->assertNotNull($r->diubah_manual_at);
+
+        // KemenPANRB hanya bagian penetapan
+        $this->actingAs($this->user(Role::ValidatorKemenpan))->get("/rekom-jf/{$r->id}/edit")->assertOk();
+        $this->put("/rekom-jf/{$r->id}", ['rekom_1' => 99, 'instansi_nama' => 'Z', 'penetapan_1' => 4, 'penetapan_2' => 1, 'nomor_menpan' => 'B/1', 'tanggal_menpan' => '01/03/2026'])->assertSessionHasNoErrors();
+        $r->refresh();
+        $this->assertSame([6, 5, 'Ditetapkan', 'Instansi KAB'], [(int) $r->rekom_total, (int) $r->penetapan_total, $r->status_menpan, $r->instansi_nama]);
+        $this->post('/rekom-jf', $data)->assertForbidden();
+        $this->delete("/rekom-jf/{$r->id}")->assertForbidden();
+
+        foreach ([$this->user(Role::OperatorInstansi, $instansi), $this->user(Role::Pimpinan)] as $user) {
+            $this->actingAs($user)->get("/rekom-jf/{$r->id}/edit")->assertForbidden();
+            $this->put("/rekom-jf/{$r->id}", ['penetapan_1' => 1])->assertForbidden();
+            $this->post('/rekom-jf/impor')->assertForbidden();
+        }
+
+        $this->actingAs($this->user(Role::Admin))->get('/rekom-jf/template')->assertOk();
+        $this->delete("/rekom-jf/{$r->id}")->assertRedirect();
+        $this->assertSame(0, RekomJf::count());
     }
 
     public function test_berkas_tidak_sesuai_ditolak_dan_data_lama_utuh(): void
@@ -102,10 +188,9 @@ class RekomJfTest extends TestCase
         RekomJf::create(['instansi_nama' => 'B', 'jabatan_nama' => 'Analis', 'pokja' => 'POKJA 2', 'rekom_total' => 7]);
 
         $this->actingAs($this->user(Role::VerifikatorBkn))->get('/rekom-jf')
-            ->assertInertia(fn ($p) => $p->where('ringkasan.rekom', 12)->where('datas.data.0.catatan', 'internal')->where('canImport', false));
+            ->assertInertia(fn ($p) => $p->where('ringkasan.rekom', 12)->where('datas.data.0.catatan', 'internal')->where('canManage', true));
         $this->get('/rekom-jf?pokja=POKJA 2')->assertInertia(fn ($p) => $p->where('ringkasan.rekom', 7)->has('datas.data', 1));
         $this->get('/rekom-jf/unduh')->assertOk();
-        $this->post('/rekom-jf/impor')->assertForbidden();
 
         // operator hanya melihat instansinya, tanpa catatan internal
         $this->actingAs($this->user(Role::OperatorInstansi, $instansi))->get('/rekom-jf')

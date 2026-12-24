@@ -19,7 +19,7 @@ Halaman ini untuk **administrator** dan **pengelola server**. Sebagian langkah m
 | SSO SIASN | Pengalihan login | Halaman login | Masuk memakai akun SIASN |
 | API JF Pembina | BKN → SIMONKEB | Perintah atau jadwal *(server)* | Data ASN jabatan fungsional bidang manajemen ASN |
 | ujikom-pusbin | ujikom → SIMONKEB | Perintah *(server)* | Pengganti API JF Pembina selama belum dapat diakses |
-| Rekap JF MASN | Excel → SIMONKEB | Menu **Rekomendasi JF MASN** atau perintah | Data historis rekomendasi BKN dan penetapan MenPAN |
+| Rekap JF MASN | Excel → SIMONKEB | Menu **Rekomendasi JF MASN** atau perintah | Rekomendasi BKN dan penetapan MenPAN per instansi |
 | Excel/PDF | Dua arah | Tombol impor dan ekspor | Bertukar data dengan aplikasi apa pun |
 | Email (SMTP) | SIMONKEB → email | Otomatis | Reset password dan notifikasi |
 
@@ -219,7 +219,7 @@ Cara ini berlaku untuk aplikasi kepegawaian mana pun yang dapat mengekspor Excel
 | Pegawai | Data Pegawai → Impor Excel | `nip` | [Data pegawai](/panduan/04-pegawai) |
 | ABK | Manajemen ABK → Impor | `kode_unit` + `kode_jabatan` + `tahun` | [ABK](/panduan/06-abk) |
 
-Rekap Kebutuhan JFMASN dari tim data diimpor di menunya sendiri tanpa template. Lihat [Rekomendasi JF MASN](/panduan/18-rekom-jf).
+Rekap Kebutuhan JFMASN dari tim data diimpor di menunya sendiri, langsung atau lewat template. Lihat [Rekomendasi JF MASN](/panduan/18-rekom-jf).
 
 > Format kolom NIP di Excel sebagai **Teks**. Bila berupa angka, Excel mengubah digit terakhir NIP menjadi nol.
 

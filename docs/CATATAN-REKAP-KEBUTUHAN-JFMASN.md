@@ -85,7 +85,7 @@ bezetting, keterangan.
 
 ## 6. Opsi pengembangan
 
-**Diputuskan 24-12-2026: opsi 1** (impor data historis, tabel `rekom_jf`, menu Rekomendasi JF MASN).
+**Diputuskan 24-12-2026: opsi 1** (impor data historis, tabel `rekom_jf`, menu Rekomendasi JF MASN), dilengkapi input manual.
 
 1. Impor sebagai data historis rekomendasi & penetapan JF MASN.
 2. Modul baru "Monitoring Rekomendasi JF MASN" dengan alur pokja seperti Excel.

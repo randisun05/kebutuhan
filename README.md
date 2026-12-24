@@ -28,7 +28,7 @@ Bootstrap 5, Font Awesome, SweetAlert2, Chart.js, maatwebsite/excel.
 - Usulan dengan prioritas per jabatan, estimasi anggaran, verifikasi & pertimbangan teknis BKN, validasi & penetapan KemenPANRB, PDF lampiran penetapan.
 - Pelacakan pengisian formasi (realisasi hasil seleksi); sisa formasi belum terisi tampil di monitoring dan proyeksi.
 - Notifikasi di aplikasi (lonceng) dan opsional email untuk setiap tahap alur.
-- Rekomendasi JF MASN: data historis bezetting, rekomendasi BKN, dan penetapan MenPAN per jenjang dari rekap Excel tim data (impor lewat menu atau `php artisan rekom-jf:impor`; baca-saja, tidak memengaruhi hitungan).
+- Rekomendasi JF MASN: bezetting, rekomendasi BKN, dan penetapan MenPAN per instansi dan jenjang. Diisi lewat form atau impor Excel (template atau rekap tim data, lewat menu atau `php artisan rekom-jf:impor`); impor tidak menghapus dan tidak menimpa baris yang diubah manual. Tidak memengaruhi hitungan kebutuhan.
 
 **Monitoring lanjutan**
 - Dashboard Data: tren 12 bulan kebutuhan vs existing, pergerakan pegawai per bulan, peta panas % pemenuhan (instansi/unit × jenis jabatan), pensiun per tahun, komposisi jenis jabatan, usia, golongan, pendidikan, dan status kepegawaian.
