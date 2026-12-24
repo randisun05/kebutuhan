@@ -8,6 +8,7 @@ use App\Models\UnitKerja;
 use App\Services\ProyeksiService;
 use App\Services\RedistribusiService;
 use App\Support\Referensi;
+use App\Support\Waktu;
 use Maatwebsite\Excel\Facades\Excel;
 
 /**
@@ -51,7 +52,7 @@ class PerencanaanController extends Controller
             return $row;
         }, $hasil['rows']);
 
-        return Excel::download(new ArrayExport($head, $rows), 'proyeksi-kebutuhan-'.now()->format('Ymd').'.xlsx');
+        return Excel::download(new ArrayExport($head, $rows), 'proyeksi-kebutuhan-'.Waktu::kini()->format('Ymd').'.xlsx');
     }
 
     public function redistribusi(RedistribusiService $redistribusi)

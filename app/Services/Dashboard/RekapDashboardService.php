@@ -3,6 +3,7 @@
 namespace App\Services\Dashboard;
 
 use App\Services\Pusbin\PusbinClient;
+use App\Support\Waktu;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -123,7 +124,7 @@ class RekapDashboardService
      */
     public function bezettingUntukInstansi(?string $siasnId): ?array
     {
-        $disalin = DB::table('bezetting_dashboard')->max('disalin_pada');
+        $disalin = Waktu::iso(DB::table('bezetting_dashboard')->max('disalin_pada'));
         if (! $disalin) {
             return null;
         }
@@ -165,7 +166,7 @@ class RekapDashboardService
      */
     public function pensiunUntukInstansi(?string $siasnId): ?array
     {
-        $disalin = DB::table('pensiun_dashboard')->max('disalin_pada');
+        $disalin = Waktu::iso(DB::table('pensiun_dashboard')->max('disalin_pada'));
         if (! $disalin) {
             return null;
         }
@@ -203,7 +204,7 @@ class RekapDashboardService
     /** Waktu salinan terakhir per jenis (null bila belum pernah). */
     public function disalinPada(): array
     {
-        return collect(self::JENIS)->map(fn ($d) => DB::table($d[1])->max('disalin_pada'))->all();
+        return collect(self::JENIS)->map(fn ($d) => Waktu::iso(DB::table($d[1])->max('disalin_pada')))->all();
     }
 
     private function nilai(string $kolom, mixed $v): mixed

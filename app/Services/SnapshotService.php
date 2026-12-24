@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\Waktu;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -16,7 +17,7 @@ class SnapshotService
 
     public function ambil(?Carbon $tanggal = null, ?int $instansiId = null): int
     {
-        $periode = ($tanggal ?? now())->copy()->startOfMonth()->toDateString();
+        $periode = ($tanggal ?? Waktu::kini())->copy()->startOfMonth()->toDateString();
         $filters = $instansiId ? ['instansi_id' => $instansiId] : [];
 
         // posisi yang existing-nya belum diketahui (unit belum dipadankan) tidak direkam sebagai 0
@@ -46,11 +47,11 @@ class SnapshotService
     /** Tren bulanan kebutuhan vs existing (agregat); bulan berjalan dihitung langsung (live). */
     public function tren(array $filters, int $bulan = 12): array
     {
-        $mulai = now()->startOfMonth()->subMonths($bulan - 1);
+        $mulai = Waktu::kini()->startOfMonth()->subMonths($bulan - 1);
 
         $rows = DB::table('bezetting_snapshots')
             ->where('periode', '>=', $mulai->toDateString())
-            ->where('periode', '<', now()->startOfMonth()->toDateString())
+            ->where('periode', '<', Waktu::kini()->startOfMonth()->toDateString())
             ->whereIn('instansi_id', DB::table('instansis')->where('is_active', true)->select('id'))
             ->when($filters['instansi_id'] ?? null, fn ($q, $i) => $q->where('instansi_id', $i))
             ->when($filters['unit_ids'] ?? null, fn ($q, $ids) => $q->whereIn('unit_kerja_id', $ids))
@@ -67,7 +68,7 @@ class SnapshotService
         for ($i = 0; $i < $bulan; $i++) {
             $p = $mulai->copy()->addMonths($i);
             $key = $p->format('Y-m');
-            $row = $key === now()->format('Y-m') ? (object) $live : $rows->get($key);
+            $row = $key === Waktu::kini()->format('Y-m') ? (object) $live : $rows->get($key);
 
             $hasil[] = [
                 'periode' => $key,

@@ -31,7 +31,7 @@ class IntegrasiKirim extends Command
                 return self::FAILURE;
             }
             foreach ($daftar as $ds) {
-                if (! $kode && (! $ds->jadwal_cron || ! (new CronExpression($ds->jadwal_cron))->isDue(now()))) {
+                if (! $kode && (! $ds->jadwal_cron || ! (new CronExpression($ds->jadwal_cron))->isDue(now(config('app.schedule_timezone') ?: config('app.timezone'))))) {
                     continue;
                 }
                 try {

@@ -333,7 +333,7 @@ watch(() => props.data.details, (details) => {
     for (const d of details) jumlah[d.id] = can('tetapkan') ? d.jumlah_rekomendasi : d.jumlah_usul;
 });
 
-const sk = reactive({ nomor_sk: '', tanggal_sk: new Date().toISOString().slice(0, 10), keterangan: '', file_sk: null });
+const sk = reactive({ nomor_sk: '', tanggal_sk: new Date().toLocaleDateString('sv-SE'), keterangan: '', file_sk: null });
 
 const baru = useForm({ unit_kerja_id: '', jabatan_id: '', jumlah_usul: 1, prioritas: 2 });
 

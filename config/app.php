@@ -67,6 +67,10 @@ return [
 
     'timezone' => 'UTC',
 
+    // Penyimpanan tetap UTC. Jadwal otomatis, tanggal laporan, dan nama berkas memakai WIB (App\Support\Waktu).
+    'zona_tampilan' => env('APP_ZONA_TAMPILAN', 'Asia/Jakarta'),
+    'schedule_timezone' => env('APP_ZONA_TAMPILAN', 'Asia/Jakarta'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration

@@ -6,6 +6,7 @@ use App\Enums\UsulanStatus;
 use App\Models\AnjabAbk;
 use App\Models\KebutuhanSementara;
 use App\Support\Referensi;
+use App\Support\Waktu;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -27,7 +28,7 @@ class ProyeksiService
 
     public function tahunRencana(?int $mulai = null): array
     {
-        $mulai ??= (int) now()->format('Y') + 1;
+        $mulai ??= (int) Waktu::kini()->format('Y') + 1;
 
         return range($mulai, $mulai + Referensi::HORIZON_PROYEKSI_TAHUN - 1);
     }
@@ -58,7 +59,7 @@ class ProyeksiService
             ->with(['unitKerja:id,nama', 'jabatan:id,nama,jenis,estimasi_biaya_tahunan'])
             ->get()
             ->map(fn (KebutuhanSementara $k) => (new AnjabAbk([
-                'unit_kerja_id' => $k->unit_kerja_id, 'jabatan_id' => $k->jabatan_id, 'tahun' => (int) now()->format('Y'),
+                'unit_kerja_id' => $k->unit_kerja_id, 'jabatan_id' => $k->jabatan_id, 'tahun' => (int) Waktu::kini()->format('Y'),
                 'waktu_kerja_efektif' => Referensi::WAKTU_KERJA_EFEKTIF, 'pertumbuhan_beban' => 0, 'kebutuhan' => $k->jumlah,
                 'total_beban_kerja' => $k->jumlah * Referensi::WAKTU_KERJA_EFEKTIF,
             ]))->setRelation('unitKerja', $k->unitKerja)->setRelation('jabatan', $k->jabatan));

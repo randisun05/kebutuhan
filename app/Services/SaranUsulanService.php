@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\UsulanStatus;
 use App\Models\Usulan;
+use App\Support\Waktu;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -129,7 +130,7 @@ class SaranUsulanService
      */
     public function kesiapanAbk(int $instansiId): array
     {
-        $minTahun = (int) now()->format('Y') - (int) config('simonkeb.peringatan.abk_maks_umur_tahun');
+        $minTahun = (int) Waktu::kini()->format('Y') - (int) config('simonkeb.peringatan.abk_maks_umur_tahun');
         $tahunAbk = DB::table('anjab_abks')->where('instansi_id', $instansiId)->where('status', 'final')
             ->groupBy('unit_kerja_id', 'jabatan_id')
             ->selectRaw('unit_kerja_id, jabatan_id, MAX(tahun) as tahun')

@@ -7,6 +7,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/) dan ve
 ## [Belum dirilis]
 
 ### Fixed
+- **KEB-M8 (24 Des 2026, v1.18.0):** zona tampilan WIB (`app.zona_tampilan`, `app.schedule_timezone`, `App\Support\Waktu`; penyimpanan tetap UTC): jadwal, laporan, nama berkas, tahun/bulan berjalan; waktu mentah dari basis data dikirim ke peramban sebagai ISO berzona. Paket klien 2.3.0: percobaan ulang harian sesudah 9 kali gagal, rekonsiliasi rentang 30 hari yang sama.
 - **KEB-M7 (24 Des 2026):** rekap yang disamarkan Dashboard disimpan null (kolom `rekap_ukom`/`rekap_pembinaan` nullable + `disamarkan`, migrasi `2026_12_24_000100`), ringkasan membawa `minimal`; `versi` `kebutuhan-jf` = waktu perubahan (detik epoch, muat di kolom versi Dashboard) dan ikut naik saat alias berpindah (`InstansiAlias::tandaiKodeBerubah`); `rekomendasi-jf` satu item per instansi walau punya beberapa alias; penarikan per unit (`integrasi:tarik-unit`) gagal dengan pesan jelas bila Dashboard menyamarkan angka kecil (klien belum punya izin `jf-agregat-unit`), sebelumnya angka itu tersimpan 0; pesan tarikan JF membedakan "disamarkan" dari "jumlah kosong"; paket klien 2.2.1. Keterbatasan: instansi yang kehilangan semua aliasnya tidak dikirimi pencabutan, angka lamanya tetap di Dashboard. Panduan v1.17.5.
 
 ### Removed

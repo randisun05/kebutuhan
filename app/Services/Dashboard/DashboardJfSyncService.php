@@ -12,6 +12,7 @@ use App\Models\RekomendasiJf;
 use App\Models\RekomendasiJfImpor;
 use App\Models\SumberData;
 use App\Services\KebutuhanFaktaService;
+use App\Support\Waktu;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -39,7 +40,7 @@ class DashboardJfSyncService
         }
 
         $hasil = $this->klien->ambil((string) $pembina->kode_baku, $per);
-        $tglData = $this->tanggal($hasil['per']) ?? now()->toDateString();
+        $tglData = $this->tanggal($hasil['per']) ?? Waktu::kini()->toDateString();
 
         $jabatan = JfJabatanPokok::where('pembina_id', $pembina->id)->whereNotNull('kel_jabatan_siasn_id')->with('jenjangs:id')->get()
             ->keyBy(fn ($j) => mb_strtolower($j->kel_jabatan_siasn_id));

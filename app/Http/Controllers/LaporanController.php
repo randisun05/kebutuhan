@@ -6,6 +6,7 @@ use App\Exports\ArrayExport;
 use App\Models\UnitKerja;
 use App\Services\LaporanService;
 use App\Support\Referensi;
+use App\Support\Waktu;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Facades\Excel;
@@ -35,7 +36,7 @@ class LaporanController extends Controller
         abort_unless($params['jenis'], 422, 'Pilih jenis laporan.');
 
         $hasil = $this->laporan->buat($params['jenis'], $params);
-        $nama = 'laporan-'.str_replace('_', '-', $params['jenis']).'-'.now()->format('Ymd-His');
+        $nama = 'laporan-'.str_replace('_', '-', $params['jenis']).'-'.Waktu::kini()->format('Ymd-His');
         $baris = $hasil['total'] ? [...$hasil['baris'], $hasil['total']] : $hasil['baris'];
 
         if ($format === 'xlsx') {

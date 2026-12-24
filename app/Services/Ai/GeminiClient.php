@@ -2,6 +2,7 @@
 
 namespace App\Services\Ai;
 
+use App\Support\Waktu;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
@@ -138,7 +139,7 @@ class GeminiClient
             $pulih = collect($this->status())->pluck('istirahat_sampai')->filter()->min();
 
             throw new AiException('Semua API key AI sedang mencapai batas pemakaian'
-                .($pulih ? ', tersedia lagi sekitar pukul '.CarbonImmutable::parse($pulih)->setTimezone(config('app.timezone'))->format('H:i') : '')
+                .($pulih ? ', tersedia lagi sekitar pukul '.CarbonImmutable::parse($pulih)->setTimezone(Waktu::zona())->format('H:i').' WIB' : '')
                 .'. Silakan coba lagi nanti.');
         }
 

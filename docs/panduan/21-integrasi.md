@@ -27,7 +27,7 @@ Semua pengaturan teknis di bawah ini ada pada tombol **Lanjutan** (alamat `/inte
 
 Bila uji koneksi gagal: *HTTP 401/403* berarti token salah atau kedaluwarsa, atau IP server belum diizinkan di Dashboard; *HTTP 404* berarti alamat dasar salah; *tidak terjangkau* berarti server Dashboard tidak dapat dihubungi dari server SIMONKEB.
 
-Di tab yang sama, isian **Tarik bezetting JF dari Dashboard setiap hari pukul** (bawaan 02.30) menentukan jam penarikan bezetting otomatis (lihat bagian *Bezetting dari Dashboard* di bawah).
+Di tab yang sama, isian **Tarik bezetting JF dari Dashboard setiap hari pukul** (bawaan 02.30 WIB) menentukan jam penarikan bezetting otomatis (lihat bagian *Bezetting dari Dashboard* di bawah).
 
 Jalur lama pengambilan data JF (sinkron API instansi pembina BKN dan salinan database ujikom) sudah **dihapus**, termasuk saklarnya. SIMONKEB tidak lagi menyimpan data pribadi ASN (NIP dan nama) dari jalur JF. Data JF berasal dari Dashboard: agregat bezetting dan pensiun, serta daftar pegawai JF yang dibaca langsung (tanpa disalin) di menu *Daftar pegawai JF*.
 
@@ -43,7 +43,7 @@ Perubahan koneksi dan pengaturan tercatat di [Log Audit](/panduan/16-administras
 
 Tab **Dataset kirim** berisi data yang dikirim SIMONKEB ke Dashboard, beserta jadwal, ukuran kiriman, dan status. **Kirim sekarang** mengirim perubahan terbaru; **Backfill** mengirim ulang semua data dari awal (aman, karena Dashboard mengabaikan data yang tidak lebih baru).
 
-Tab **Outbox** menampilkan setiap kiriman beserta statusnya: *menunggu*, *terkirim*, *sebagian* (sebagian item ditolak Dashboard; lihat kolom galat), *gagal* (dicoba ulang otomatis dengan jeda bertahap; termasuk token salah/kedaluwarsa atau izin belum diberikan, *HTTP 401/403*, sehingga kiriman terkirim sendiri setelah token atau izin dibetulkan), atau *ditolak* (alamat salah *HTTP 404*, koneksi nonaktif, *konflik kunci idempoten HTTP 409* karena kunci kiriman yang sama pernah dipakai untuk isi berbeda, atau batas percobaan habis; perbaiki lalu klik **Kirim ulang**, yang selalu memakai kunci baru).
+Tab **Outbox** menampilkan setiap kiriman beserta statusnya: *menunggu*, *terkirim*, *sebagian* (sebagian item ditolak Dashboard; lihat kolom galat), *gagal* (dicoba ulang otomatis dengan jeda bertahap, lalu sekali sehari sesudah 9 kali gagal; termasuk token salah/kedaluwarsa atau izin belum diberikan, *HTTP 401/403*, sehingga kiriman terkirim sendiri setelah token atau izin dibetulkan), atau *ditolak* (alamat salah *HTTP 404*, koneksi nonaktif, *konflik kunci idempoten HTTP 409* karena kunci kiriman yang sama pernah dipakai untuk isi berbeda, atau batas percobaan habis; perbaiki lalu klik **Kirim ulang**, yang selalu memakai kunci baru).
 
 Baris *sebagian* atau *gagal* yang memang tidak perlu dikirim ulang (misalnya data uji lama atau sudah ditangani di sumber) dapat ditutup dengan tombol **Tandai selesai**. Isi alasannya (wajib, minimal 10 huruf) lalu konfirmasi. Baris tetap tersimpan sebagai riwayat dengan status aslinya, tidak dikirim ulang, dan tidak lagi dihitung di lencana merah tab Outbox, di Status Integrasi, maupun di peringatan pengecekan integrasi. Pilih filter **ditandai selesai** untuk melihatnya. Bila kemudian Anda memilih **Kirim ulang**, tanda selesai dibuka kembali.
 

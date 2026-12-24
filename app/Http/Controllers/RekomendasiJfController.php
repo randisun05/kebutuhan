@@ -14,6 +14,7 @@ use App\Models\SumberData;
 use App\Services\RekomendasiJfImportService;
 use App\Services\WawasanRekomendasiJfService;
 use App\Support\SalinanBezetting;
+use App\Support\Waktu;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -130,7 +131,7 @@ class RekomendasiJfController extends Controller
             default => abort(404),
         };
 
-        return Excel::download(new ArrayExport($kolom, $baris), "wawasan-{$judul}-".now()->format('Ymd').'.xlsx');
+        return Excel::download(new ArrayExport($kolom, $baris), "wawasan-{$judul}-".Waktu::kini()->format('Ymd').'.xlsx');
     }
 
     public function show(RekomendasiJf $rekomendasi)

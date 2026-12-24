@@ -7,6 +7,7 @@ use App\Models\Peringatan;
 use App\Models\UnitKerja;
 use App\Services\Dashboard\RekapDashboardService;
 use App\Support\Referensi;
+use App\Support\Waktu;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -40,7 +41,7 @@ class LaporanService
             'unit_ids' => ! empty($p['unit_kerja_id']) ? UnitKerja::descendantIds((int) $p['unit_kerja_id']) : null,
         ]);
         $cakupan = ! empty($p['instansi_id']) ? DB::table('instansis')->where('id', $p['instansi_id'])->value('nama') : 'Semua instansi';
-        $sub = $cakupan.' · per '.now()->translatedFormat('d F Y H:i');
+        $sub = $cakupan.' · per '.Waktu::kini()->translatedFormat('d F Y H:i');
 
         $hasil = match ($jenis) {
             'rekap_instansi' => $this->rekap(
@@ -126,7 +127,7 @@ class LaporanService
         $instansis = DB::table('instansis')->where('is_active', true)
             ->when($filters['instansi_id'] ?? null, fn ($q, $x) => $q->where('id', $x))->orderBy('nama')->get(['id', 'nama', 'siasn_instansi_id']);
         $svc = app(RekapDashboardService::class);
-        $sampai = (int) now()->format('Y') + $tahun;
+        $sampai = (int) Waktu::kini()->format('Y') + $tahun;
         $baris = [];
         $jumlahTahun = [];
         foreach ($instansis as $i) {

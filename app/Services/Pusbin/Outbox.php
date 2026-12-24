@@ -10,14 +10,18 @@ use Illuminate\Support\Facades\DB;
  * Outbox kiriman ke DSB (A4: setiap kiriman keluar punya jejak, dapat dikirim ulang dari konsol).
  *  - antrekan(dataset): ambil perubahan dari SumberDataset sejak kursor → baris outbox (≤500 item per baris) → kursor maju.
  *  - tambah(dataset, items, kunci): antrekan item langsung (mis. referensi-usulan).
- *  - kirim(baris): satu permintaan; jadwal ulang 1, 5, 15, 30, 60, 120, 240, 480 menit untuk gagal sementara.
+ *  - kirim(baris): satu permintaan; jadwal ulang 1, 5, 15, 30, 60, 120, 240, 480 menit untuk gagal sementara; sesudah
+ *    MAKS_PERCOBAAN tetap dicoba sekali sehari dengan peringatan (2.3.0), sehingga gangguan panjang pulih tanpa kirim ulang manual.
  */
 class Outbox
 {
     /** @var array<int, int> menit */
     public const JEDA_MENIT = [1, 5, 15, 30, 60, 120, 240, 480];
 
+    /** Batas jadwal rapat; sesudahnya sekali sehari. */
     public const MAKS_PERCOBAAN = 9;
+
+    public const JEDA_HARIAN_MENIT = 1440;
 
     public const MAKS_HALAMAN_SEKALI_ANTRE = 200;
 
@@ -75,7 +79,6 @@ class Outbox
     public function jatuhTempo(?string $dataset = null)
     {
         return IntegrasiOutbox::whereIn('status', IntegrasiOutbox::STATUS_TERBUKA)
-            ->where('percobaan', '<', self::MAKS_PERCOBAAN)
             ->whereNull('diselesaikan_pada')                      // ditandai selesai = ditutup sengaja: tidak dicoba lagi otomatis
             ->where(fn ($q) => $q->whereNull('jadwal_berikut')->orWhere('jadwal_berikut', '<=', now()))
             ->when($dataset, fn ($q) => $q->where('dataset', $dataset))
@@ -93,14 +96,14 @@ class Outbox
 
             return $baris;
         }
-        $baris->percobaan++;
+        $baris->percobaan = min(65535, $baris->percobaan + 1);
         try {
             $hasil = $this->client->kirimSatu($baris->dataset, $baris->payload['items'] ?? [], $baris->idempotency_key);
         } catch (PusbinTidakTersedia $e) {
             $habis = $baris->percobaan >= self::MAKS_PERCOBAAN;
-            $tunggu = $e->tungguDetik ?? 60 * self::JEDA_MENIT[min($baris->percobaan - 1, count(self::JEDA_MENIT) - 1)];
-            $baris->fill(['status' => 'gagal', 'galat_terakhir' => $e->getMessage().($habis ? ' (percobaan habis: kirim ulang dari konsol)' : ''),
-                'jadwal_berikut' => $habis ? null : now()->addSeconds($tunggu)])->save();
+            $tunggu = $habis ? 60 * self::JEDA_HARIAN_MENIT : ($e->tungguDetik ?? 60 * self::JEDA_MENIT[$baris->percobaan - 1]);
+            $baris->fill(['status' => 'gagal', 'galat_terakhir' => $e->getMessage().($habis ? " (sudah {$baris->percobaan} kali gagal: dicoba lagi sekali sehari, periksa penyebabnya)" : ''),
+                'jadwal_berikut' => now()->addSeconds($tunggu)])->save();
             $ds?->forceFill(['terakhir_galat' => mb_substr($e->getMessage(), 0, 500)])->save();
 
             return $baris;

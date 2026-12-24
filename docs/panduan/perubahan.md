@@ -9,6 +9,13 @@ menu: []
 
 Halaman ini mencatat perubahan aplikasi. Membuka halaman ini menandai pembaruan sebagai sudah dibaca.
 
+## v1.18.0 — 2026-12-24
+
+- **Jam dan tanggal mengikuti WIB.** Tanggal di laporan dan nama berkas unduhan, tahun dan bulan berjalan, serta semua jadwal otomatis kini memakai WIB. Sebelumnya jadwal berjalan 7 jam lebih lambat dari yang tertulis: tarik bezetting "02.30" sebenarnya berjalan pukul 09.30 WIB, dan deteksi peringatan "pagi" berjalan pukul 13.00 WIB. Data yang tersimpan tidak berubah.
+- Waktu di **Status Integrasi**, kartu *Dari ekosistem*, dan **Padanan unit** tidak lagi meleset 7 jam.
+- Kiriman ke Dashboard yang gagal 9 kali **tidak lagi berhenti**: dicoba sekali sehari sampai berhasil, dengan keterangan *periksa penyebabnya*.
+- **Rekonsiliasi harian** membandingkan 30 hari terakhir pada kedua sisi, sehingga tidak lagi memberi peringatan selisih padahal data cocok. Peringatan lama hilang sendiri setelah rekonsiliasi berikutnya cocok.
+
 ## v1.17.5 — 2026-12-24
 
 - **Angka rekap yang disamarkan Dashboard tidak lagi tampil sebagai 0.** Bila Dashboard menyembunyikan angka kecil, kartu *Uji kompetensi dan pembinaan*, kartu *Dari ekosistem*, dan kolom *Konteks Dashboard* menulis **disamarkan**, atau **≥ angka** bila sebagian periode saja yang disamarkan. Persentase kelulusan tidak ditampilkan karena tidak bisa dihitung. Rekap lama dikosongkan dan terisi lagi pada penyalinan berikutnya.

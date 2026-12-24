@@ -7,6 +7,7 @@ use App\Models\Instansi;
 use App\Models\KebutuhanSementara;
 use App\Models\KebutuhanSementaraBatch;
 use App\Models\User;
+use App\Support\Waktu;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -81,7 +82,7 @@ class KebutuhanSementaraService
     public function isi(int $instansiId, ?array $unitIds, ?User $user, string $sumber = 'existing'): array
     {
         $r = $this->rencana($instansiId, $unitIds, $sumber);
-        $dasar = ($sumber === 'formasi' ? 'Formasi ditetapkan per ' : 'Existing per ').now()->format('d-m-Y');
+        $dasar = ($sumber === 'formasi' ? 'Formasi ditetapkan per ' : 'Existing per ').Waktu::kini()->format('d-m-Y');
         $status = $this->statusBaru($instansiId, $user);
         $uuid = null;
 

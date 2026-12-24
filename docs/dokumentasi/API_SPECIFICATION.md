@@ -26,7 +26,7 @@ Dokumen ini memisahkan (A) API Dashboard yang **dipakai** KEB, (B) API yang **di
 | 409 | Konflik kunci idempoten | Kiriman `ditolak`, tidak diulang; "Kirim ulang" membuat kunci baru. |
 | 422 | Data salah | Perbaiki data; kirim ulang dengan `versi` naik. |
 | 429 | Kena batas laju | Tunggu `Retry-After` (bawaan 60 detik); layar menampilkan pesan batas tercapai. |
-| 5xx / jaringan | Gangguan sementara | Ulang cepat 2 kali (jeda 500 ms) hanya untuk koneksi putus; selebihnya jadwal ulang outbox: 1, 5, 15, 30, 60, 120, 240, 480 menit, maksimal 9 percobaan. |
+| 5xx / jaringan | Gangguan sementara | Ulang cepat 2 kali (jeda 500 ms) hanya untuk koneksi putus; selebihnya jadwal ulang outbox: 1, 5, 15, 30, 60, 120, 240, 480 menit, lalu sekali sehari sesudah 9 percobaan. |
 
 **Fallback:** tarikan agregat yang gagal mempertahankan salinan lama (ganti utuh dalam transaksi). Layar baca-tembus yang gagal menampilkan pesan status (`belum_aktif`, `batas`, `gangguan`, `tanpa_id`) tanpa menghentikan halaman. Fitur inti KEB berjalan tanpa Dashboard.
 

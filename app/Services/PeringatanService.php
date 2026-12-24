@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\Usulan;
 use App\Notifications\RingkasanPeringatan;
 use App\Services\Dashboard\BandingInstansiService;
+use App\Support\Waktu;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -145,7 +146,7 @@ class PeringatanService
     /** Per instansi: jabatan berpegawai yang belum punya ABK final atau ABK-nya terlalu lama. */
     private function abkKedaluwarsa(array $cfg): Collection
     {
-        $minTahun = (int) now()->format('Y') - $cfg['abk_maks_umur_tahun'];
+        $minTahun = (int) Waktu::kini()->format('Y') - $cfg['abk_maks_umur_tahun'];
 
         // posisi berpegawai beserta tahun ABK final terbarunya
         $abkTahun = DB::table('anjab_abks')->where('status', 'final')->groupBy('unit_kerja_id', 'jabatan_id')->selectRaw('unit_kerja_id, jabatan_id, MAX(tahun) as tahun');

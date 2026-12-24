@@ -10,6 +10,7 @@ use App\Models\Jabatan;
 use App\Models\UnitKerja;
 use App\Services\MonitoringService;
 use App\Support\Referensi;
+use App\Support\Waktu;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -69,7 +70,7 @@ class AnjabAbkController extends Controller
         $anjab->load(['instansi:id,nama', 'unitKerja:id,nama,nama_jabatan_pimpinan', 'jabatan', 'uraianTugas', 'finalizer:id,name']);
 
         $existing = $this->existingCount($anjab);
-        $tahun = range((int) now()->format('Y') + 1, (int) now()->format('Y') + Referensi::HORIZON_PROYEKSI_TAHUN);
+        $tahun = range((int) Waktu::kini()->format('Y') + 1, (int) Waktu::kini()->format('Y') + Referensi::HORIZON_PROYEKSI_TAHUN);
 
         return inertia('Anjab/Show', [
             'data' => $this->withEfektivitas($anjab, $existing),
@@ -217,8 +218,8 @@ class AnjabAbkController extends Controller
         return Excel::download(new ArrayExport(
             ['kode_unit', 'kode_jabatan', 'tahun', 'uraian_tugas', 'hasil_kerja', 'volume', 'satuan_periode', 'norma_waktu'],
             [
-                ['UK-010', 'JF-ASDM-1', now()->format('Y'), 'Menyusun rencana kebutuhan pegawai', 'Dokumen', 12, 'tahun', 900],
-                ['UK-010', 'JF-ASDM-1', now()->format('Y'), 'Memverifikasi usul kenaikan pangkat', 'Berkas', 20, 'bulan', 45],
+                ['UK-010', 'JF-ASDM-1', Waktu::kini()->format('Y'), 'Menyusun rencana kebutuhan pegawai', 'Dokumen', 12, 'tahun', 900],
+                ['UK-010', 'JF-ASDM-1', Waktu::kini()->format('Y'), 'Memverifikasi usul kenaikan pangkat', 'Berkas', 20, 'bulan', 45],
             ]
         ), 'template-impor-abk.xlsx');
     }
@@ -243,7 +244,7 @@ class AnjabAbkController extends Controller
             ['No', 'Instansi', 'Unit Kerja', 'Jabatan', 'Jenis', 'Tahun', 'Beban Kerja (jam)', 'WKE (jam)', 'Hasil Hitung', 'Kebutuhan',
                 'Existing', 'Selisih', 'EJ', 'PEJ', 'Status'],
             $data
-        ), 'rekap-abk-'.now()->format('Ymd-His').'.xlsx');
+        ), 'rekap-abk-'.Waktu::kini()->format('Ymd-His').'.xlsx');
     }
 
     /** Dokumen Anjab & ABK (informasi jabatan) dalam PDF. */

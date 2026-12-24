@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Instansi;
 use App\Models\PadananUnitSiasn;
 use App\Models\UnitKerja;
+use App\Support\Waktu;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -48,7 +49,7 @@ class PadananUnitController extends Controller
                 'belum_dipadankan' => count($belum),
                 'jumlah_belum' => array_sum(array_column($belum, 'jumlah')),
                 'tanpa_unit_kerja' => (int) $baris->where('tanpa_unit_kerja', true)->sum('jumlah'),
-                'disalin' => $baris->max('disalin_pada'),
+                'disalin' => Waktu::iso($baris->max('disalin_pada')),
             ];
         }
 

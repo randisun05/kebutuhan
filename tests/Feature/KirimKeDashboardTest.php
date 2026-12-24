@@ -202,7 +202,7 @@ class KirimKeDashboardTest extends TestCase
 
         $this->artisan('integrasi:rekonsiliasi kebutuhan-jf')->expectsOutputToContain('cocok')->assertSuccessful();
         $this->assertTrue(Paket::rekonsiliasiTerakhir()['cocok']);
-        IntegrasiOutbox::query()->update(['diterima' => 0]);
+        IntegrasiOutbox::query()->update(['diterima' => 3]);
         $this->artisan('integrasi:rekonsiliasi kebutuhan-jf')->assertFailed();
         $this->assertStringContainsString('menurut Dashboard 1', IntegrasiDataset::where('kode', 'kebutuhan-jf')->value('terakhir_galat'));
     }

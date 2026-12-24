@@ -10,6 +10,7 @@ use App\Models\Pengaturan;
 use App\Models\ReferensiPetaLokal;
 use App\Services\Referensi\TautanJabatanSiasnService;
 use App\Services\Referensi\TautanReferensiService;
+use App\Support\Waktu;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -101,8 +102,8 @@ class StatusIntegrasiService
                 'panggilan_terakhir' => $koneksi?->last_called_at?->toIso8601String(),
                 'terkirim' => (int) ($outbox['terkirim'] ?? 0),
                 'menunggu' => (int) (($outbox['menunggu'] ?? 0) + ($outbox['sebagian'] ?? 0)),
-                'terkirim_terakhir' => IntegrasiOutbox::where('status', 'terkirim')->max('terkirim_pada'),
-                'referensi_disalin' => DB::table('referensi_jenis')->max('disinkron_pada'),
+                'terkirim_terakhir' => Waktu::iso(IntegrasiOutbox::where('status', 'terkirim')->max('terkirim_pada')),
+                'referensi_disalin' => Waktu::iso(DB::table('referensi_jenis')->max('disinkron_pada')),
                 'rekap_ukom' => $rekap['ukom'] ?? null,
                 'rekap_pembinaan' => $rekap['pembinaan'] ?? null,
             ],

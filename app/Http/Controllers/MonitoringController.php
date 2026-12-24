@@ -14,6 +14,7 @@ use App\Services\Dashboard\RekapDashboardService;
 use App\Services\MonitoringService;
 use App\Services\SaranUsulanService;
 use App\Support\Referensi;
+use App\Support\Waktu;
 use Maatwebsite\Excel\Facades\Excel;
 
 class MonitoringController extends Controller
@@ -115,7 +116,7 @@ class MonitoringController extends Controller
 
         return Excel::download(
             new MonitoringExport($this->monitoring->positions($filters, 100000)),
-            'monitoring-kebutuhan-'.now()->format('Ymd-His').'.xlsx'
+            'monitoring-kebutuhan-'.Waktu::kini()->format('Ymd-His').'.xlsx'
         );
     }
 
