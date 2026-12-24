@@ -15,7 +15,7 @@ use App\Models\Pengaturan;
  */
 class Paket
 {
-    public const VERSI = '2.3.0';
+    public const VERSI = '2.4.0';
 
     public const KONTRAK = '1.9.0';
 

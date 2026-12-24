@@ -53,11 +53,11 @@ class TandaiSelesaiOutboxTest extends TestCase
         $this->outbox('ditolak');
 
         $teks = fn () => implode(' | ', array_column(app(StatusIntegrasiService::class)->ringkas()['tindakan'], 'teks'));
-        $this->assertStringContainsString('1 kiriman gagal', $teks());
+        $this->assertStringContainsString('1 kiriman tertunda', $teks());
 
         $this->actingAs($admin)->post("/integrasi/outbox/{$gagal->id}/selesai", ['catatan' => 'Koneksi sudah pulih, tidak perlu kirim ulang'])->assertSessionHasNoErrors();
 
-        $this->assertStringNotContainsString('kiriman gagal', $teks());
+        $this->assertStringNotContainsString('kiriman tertunda', $teks());
         $this->assertStringContainsString('1 kiriman ditolak', $teks(), 'baris ditolak yang belum ditandai tetap diperingatkan');
 
         $res = $this->actingAs($admin)->get('/integrasi/lanjutan', $this->inertia())->assertOk();

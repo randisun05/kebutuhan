@@ -14,6 +14,7 @@ use App\Services\Dashboard\StatusIntegrasiService;
 use App\Services\Pusbin\Outbox;
 use App\Services\Pusbin\PusbinClient;
 use App\Services\Pusbin\Referensi;
+use App\Services\Pusbin\Sambungan;
 use App\Services\Pusbin\SinkronReferensi;
 use App\Services\Pusbin\SumberDataset;
 use App\Services\Referensi\TautanReferensiService;
@@ -32,10 +33,18 @@ use Inertia\Inertia;
  */
 class IntegrasiController extends Controller
 {
-    /** Status Integrasi: lampu dan daftar "Perlu tindakan" berbahasa biasa. Rincian teknis di lanjutan(). */
-    public function status(StatusIntegrasiService $status)
+    /** Status Integrasi: satu keadaan, tombol Sambungkan, dan daftar "Perlu tindakan" berbahasa biasa. Rincian teknis di lanjutan(). */
+    public function status(StatusIntegrasiService $status, Sambungan $sambungan)
     {
-        return Inertia::render('Integrasi/Status', $status->ringkas());
+        return Inertia::render('Integrasi/Status', $status->ringkas() + ['sambungkan' => ['langkah' => $sambungan->rencana(), 'formulir' => Sambungan::formulir()]]);
+    }
+
+    /** Satu langkah tombol "Sambungkan"; layar memanggilnya berurutan. Perubahan koneksi tercatat di log audit lewat model. */
+    public function sambungkan(Request $request, Sambungan $sambungan)
+    {
+        $d = $request->validate(['langkah' => ['required', 'string', 'max:60'], 'base_url' => ['nullable', 'string', 'max:300'], 'token' => ['nullable', 'string', 'max:500']]);
+
+        return response()->json($sambungan->jalankan($d['langkah'], $d + ['oleh' => $request->user()?->getAuthIdentifier()]));
     }
 
     /** Lanjutan (admin teknis): koneksi, dataset, outbox, referensi, log. */

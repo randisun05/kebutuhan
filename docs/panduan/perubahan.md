@@ -9,6 +9,11 @@ menu: []
 
 Halaman ini mencatat perubahan aplikasi. Membuka halaman ini menandai pembaruan sebagai sudah dibaca.
 
+## v1.19.0 — 2026-12-24
+
+- **Menyambungkan ke Dashboard cukup satu tombol.** Di menu **Integrasi**, tempel alamat dan token dari Dashboard, lalu klik **Sambungkan**. Pemeriksaan izin, penyamaan daftar acuan, pengiriman, pengambilan, dan pencocokan jumlah berjalan berurutan; bila gagal, layar menuliskan apa yang harus dilakukan.
+- Status Integrasi kini menampilkan satu keadaan: **Lancar**, **Perlu tindakan**, atau **Terputus**. Gangguan yang pulih sendiri tidak lagi dihitung sebagai tindakan.
+
 ## v1.18.1 — 2026-12-24
 
 - Bila **alias instansi dilepas atau dipindah** sehingga sebuah instansi tidak punya alias lagi, angka kebutuhan dan rekomendasinya kini ikut ditarik dari Dashboard. Sebelumnya data lama tertinggal di sana. Bila aliasnya ditautkan kembali, datanya terkirim lagi.

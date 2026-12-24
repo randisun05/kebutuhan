@@ -3,6 +3,8 @@
 Dokumen kerja integrasi ekosistem Dit. JF MASN untuk project ini. Versi standar: **v1.1 (2026-11-29)**.
 Dokumen induk dan pemantauan: `D:\project\skripsi\pusbin-laravel\docs\integrasi\INDUK.md`.
 
+**Admin cukup membaca satu halaman:** `docs/PANDUAN-INTEGRASI-ADMIN.md` di repo `dashboardjf`. Dokumen ini untuk pengembang.
+
 **Cara memakai (untuk Claude di project ini):** baca seluruh dokumen ini, kerjakan tugas di Bagian B yang prasyaratnya terpenuhi,
 lalu perbarui Bagian C. Perintah singkat dari pengguna: *"Cek INTEGRASI.md dan kerjakan to-do berikutnya."*
 

@@ -9,11 +9,26 @@ menu: [/integrasi]
 
 SIMONKEB adalah bagian dari ekosistem aplikasi Dit. JF MASN. Pertukaran data antar-aplikasi berjalan lewat satu pusat, yaitu **Dashboard (PUSBIN)**: SIMONKEB menarik bezetting JF dan referensi baku dari Dashboard, dan mengirim datanya ke sana. Menu **Integrasi** hanya untuk administrator dan memiliki lima tab.
 
-## Status Integrasi (halaman awal)
+## Menyambungkan ke Dashboard
 
-Menu **Integrasi** kini membuka **Status Integrasi**: satu **lampu** (hijau = baik, kuning = perlu diperhatikan, merah = ada masalah) dan daftar **Perlu tindakan** dalam bahasa biasa, misalnya "3 kiriman ditolak Dashboard", "2 instansi belum punya ID SIASN", atau "Belum tersambung ke Dashboard". Di bawahnya ada ringkasan sambungan, kiriman, referensi, dan rekap. Halaman ini hanya membaca data SIMONKEB dan tidak memanggil Dashboard. Bila rekap ujikom atau pembinaan dari Dashboard lebih lama dari batas hari (bawaan 3, pengaturan `integrasi.rekap_batas_hari`), muncul peringatan "terakhir diperbarui N hari lalu; periksa penjadwal" dan lampu menjadi kuning.
+1. Di Dashboard, buka menu **Peta Integrasi**, cari SIMONKEB, klik **Siapkan**, lalu salin alamat dan tokennya.
+2. Di SIMONKEB, buka menu **Integrasi**, tempel alamat dan token, lalu klik **Sambungkan**.
 
-Semua pengaturan teknis di bawah ini ada pada tombol **Lanjutan** (alamat `/integrasi/lanjutan`), untuk administrator teknis.
+Sisanya berjalan sendiri dan kemajuannya tampil di layar: memeriksa alamat dan izin, menyamakan daftar acuan, mengirim data, mengambil data, dan mencocokkan jumlah. Bila ada langkah yang gagal, prosesnya berhenti dan menuliskan apa yang harus dilakukan; perbaiki, lalu klik **Sambungkan** lagi. Sambungan lama tidak berubah bila isian baru ternyata salah. Tombol ini aman diklik berulang.
+
+## Status Integrasi
+
+Bagian atas menu **Integrasi** menampilkan satu keadaan:
+
+| Keadaan | Artinya |
+| --- | --- |
+| **Lancar** | Data terkirim dan terambil otomatis. Tidak ada yang perlu dikerjakan. |
+| **Perlu tindakan** | Tersambung, tetapi ada hal yang menunggu Anda. Daftarnya ada di bawahnya. |
+| **Terputus** | Dashboard tidak bisa dihubungi atau token ditolak. Data tetap tersimpan dan dikirim setelah tersambung. |
+
+Gangguan yang pulih sendiri tidak mengubah keadaan menjadi *Perlu tindakan*. Bila rekap ujikom atau pembinaan dari Dashboard lebih lama dari batas hari (bawaan 3, pengaturan `integrasi.rekap_batas_hari`), muncul peringatan "terakhir diperbarui N hari lalu".
+
+Pengaturan di bawah ini ada pada tombol **Lanjutan** (alamat `/integrasi/lanjutan`), hanya untuk administrator teknis, dan **tidak perlu dibuka** pada penyambungan biasa.
 
 ## Koneksi
 
@@ -54,7 +69,7 @@ SIMONKEB mengirim dua dataset:
 | `rekomendasi-jf` | Status rekomendasi BKN, jenis rekomendasi, status KemenPANRB, dan daftar surat per instansi × jabatan pokok | Setiap 15 menit bila ada rekomendasi atau surat yang berubah |
 | `kebutuhan-jf` | Angka terbaru per instansi × jabatan pokok × jenjang × sumber, untuk sumber yang dicentang **Kirim angka sumber ini ke Dashboard** | Setiap 15 menit bila ada angka yang berubah (termasuk angka yang dicabut) |
 
-Kedua dataset terdaftar **nonaktif**. Aktifkan setelah koneksi berhasil diuji dan klien SIMONKEB di Dashboard diberi izin kedua dataset itu. Jalankan **Backfill** sekali untuk mengirim semua data yang sudah ada.
+Kedua dataset **nonaktif** sampai tombol **Sambungkan** dijalankan pertama kali; tombol itu menyalakannya dan mengirim semua data yang sudah ada. Dataset yang kemudian dimatikan di sini tidak dinyalakan lagi olehnya.
 
 Yang **tidak** dikirim: angka yang berasal dari Dashboard (sumber Bezetting Dashboard), angka per unit kerja, rekomendasi tanpa status, dan data yang instansi, jabatan, jenjang, atau sumbernya belum memiliki kode baku. Setelah kode baku dilengkapi, jalankan **Backfill** agar data itu ikut terkirim. Beberapa nama instansi yang menuju instansi yang sama dijumlahkan menjadi satu angka.
 

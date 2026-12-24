@@ -8,7 +8,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
-/** KEB-M2: rekap Dashboard yang terlalu lama tidak diperbarui memunculkan peringatan di Status Integrasi (lampu kuning). */
+/** KEB-M2: rekap Dashboard yang terlalu lama tidak diperbarui memunculkan peringatan di Status Integrasi. */
 class StatusIntegrasiRekapTest extends TestCase
 {
     use RefreshDatabase;
@@ -24,7 +24,7 @@ class StatusIntegrasiRekapTest extends TestCase
         return array_column(app(StatusIntegrasiService::class)->ringkas()['tindakan'], 'teks');
     }
 
-    public function test_rekap_lebih_tua_dari_batas_memberi_peringatan_dan_lampu_kuning(): void
+    public function test_rekap_lebih_tua_dari_batas_memberi_peringatan(): void
     {
         $this->rekap(14);
 
@@ -33,7 +33,7 @@ class StatusIntegrasiRekapTest extends TestCase
 
         $this->assertStringContainsString('Rekap ujikom dari Dashboard terakhir diperbarui 14 hari lalu', $teks);
         $this->assertStringContainsString('Rekap pembinaan dari Dashboard terakhir diperbarui 14 hari lalu', $teks);
-        $this->assertNotSame('hijau', $hasil['lampu']);
+        $this->assertNotSame('lancar', $hasil['keadaan']['kode']);
     }
 
     public function test_rekap_baru_tidak_diperingatkan(): void

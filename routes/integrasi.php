@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['web', 'auth', 'can:kelola-integrasi'])->prefix('integrasi')->name('integrasi.')->group(function () {
     // KEB: '/' = Status Integrasi (bahasa biasa); halaman teknis paket dipindah ke /integrasi/lanjutan
     Route::get('/', [IntegrasiController::class, 'status'])->name('index');
+    Route::post('sambungkan', [IntegrasiController::class, 'sambungkan'])->middleware('throttle:60,1')->name('sambungkan');   // KEB: tombol di halaman status
     Route::get('lanjutan', [IntegrasiController::class, 'index'])->name('lanjutan');
     Route::put('koneksi', [IntegrasiController::class, 'simpanKoneksi'])->name('koneksi');
     Route::post('koneksi/uji', [IntegrasiController::class, 'uji'])->name('uji');

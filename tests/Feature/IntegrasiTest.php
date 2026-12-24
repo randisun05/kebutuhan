@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Support\JadwalIntegrasi;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Tests\Feature\Concerns\BuildsKebutuhanData;
 use Tests\TestCase;
 
@@ -29,14 +30,14 @@ class IntegrasiTest extends TestCase
         return $this->admin ??= $this->user(Role::Admin);
     }
 
-    public function test_status_integrasi_menampilkan_lampu_dan_tindakan_berbahasa_biasa(): void
+    public function test_status_integrasi_menampilkan_keadaan_dan_tindakan_berbahasa_biasa(): void
     {
         $this->instansi(); // tanpa ID SIASN
         $admin = $this->admin();
 
-        // belum tersambung = merah
-        $this->actingAs($admin)->get('/integrasi')->assertOk()->assertInertia(fn ($p) => $p->component('Integrasi/Status')->where('lampu', 'merah')
-            ->where('tindakan.0.teks', fn ($t) => str_contains($t, 'Belum tersambung')));
+        // belum tersambung
+        $this->actingAs($admin)->get('/integrasi')->assertOk()->assertInertia(fn ($p) => $p->component('Integrasi/Status')->where('keadaan.kode', 'terputus')
+            ->where('sambungkan.formulir', ['base_url' => '', 'token_terisi' => false]));
 
         ApiConnection::create(['key' => 'pusbin', 'base_url' => 'https://dash.test', 'token' => 'pusbin_rahasia', 'timeout' => 5, 'is_active' => true]);
         IntegrasiOutbox::create(['dataset' => 'x', 'idempotency_key' => 'k:0', 'payload' => [], 'jumlah_item' => 1, 'status' => 'ditolak']);
@@ -45,7 +46,7 @@ class IntegrasiTest extends TestCase
         $this->assertStringContainsString('1 kiriman ditolak', $teks);
         $this->assertStringContainsString('1 instansi belum punya ID SIASN', $teks);
         $this->assertStringNotContainsString('pusbin_rahasia', $res->getContent());
-        $this->assertSame('merah', $res->viewData('page')['props']['lampu']);
+        $this->assertSame('tindakan', $res->viewData('page')['props']['keadaan']['kode']);
     }
 
     public function test_hanya_administrator_yang_dapat_membuka_menu_integrasi(): void
@@ -54,8 +55,22 @@ class IntegrasiTest extends TestCase
         foreach ([Role::OperatorInstansi, Role::Pimpinan, Role::VerifikatorBkn] as $peran) {
             $u = $this->user($peran, $peran === Role::OperatorInstansi ? $this->instansi() : null);
             $this->actingAs($u)->get('/integrasi')->assertForbidden();
+            $this->actingAs($u)->postJson('/integrasi/sambungkan', ['langkah' => 'koneksi'])->assertForbidden();
             $this->actingAs($u)->put('/integrasi/jadwal', ['jam' => '01:00'])->assertForbidden();
         }
+    }
+
+    public function test_tombol_sambungkan_hanya_menyimpan_koneksi_yang_terbukti_jalan(): void
+    {
+        $jawab = ['ok' => true, 'client' => 'Kebutuhan (SIMONKEB)', 'datasets' => array_keys(config('sambungan.kirim')), 'read_scopes' => config('sambungan.baca')];
+        Http::fake(['dash.test/*' => Http::response($jawab), '*' => Http::response(['message' => 'Token tidak valid'], 401)]);
+        $kirim = fn (string $url) => $this->actingAs($this->admin())->postJson('/integrasi/sambungkan', ['langkah' => 'koneksi', 'base_url' => $url, 'token' => 'pusbin_rahasia'])->assertOk();
+
+        $kirim('https://salah.test')->assertJson(['status' => 'gagal']);
+        $this->assertNull(ApiConnection::kunci('pusbin'));
+        $kirim('https://dash.test')->assertJson(['status' => 'selesai']);
+        $this->assertSame('pusbin_rahasia', ApiConnection::kunci('pusbin')->token);
+        $this->assertStringNotContainsString('pusbin_rahasia', (string) DB::table('activity_log')->pluck('properties')->implode(''));
     }
 
     public function test_token_disimpan_terenkripsi_dan_perubahan_koneksi_tercatat_di_audit(): void
