@@ -26,6 +26,7 @@ use App\Http\Controllers\PenetapanController;
 use App\Http\Controllers\PerbandinganJfController;
 use App\Http\Controllers\PerencanaanController;
 use App\Http\Controllers\PeringatanController;
+use App\Http\Controllers\PosisiInstansiController;
 use App\Http\Controllers\ReferensiCariController;
 use App\Http\Controllers\RekomendasiJfController;
 use App\Http\Controllers\SsoSiasnController;
@@ -108,6 +109,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/usulan/{usulan}', [UsulanController::class, 'update'])->name('usulan.update.multipart');
     Route::resource('usulan', UsulanController::class);
 
+    Route::get('/posisi-instansi', [PosisiInstansiController::class, 'index'])->name('posisi-instansi.index');
+    Route::get('/posisi-instansi/unduh', [PosisiInstansiController::class, 'unduh'])->name('posisi-instansi.unduh');
+    Route::get('/posisi-instansi/{kunci}', [PosisiInstansiController::class, 'show'])->where('kunci', '[A-Za-z0-9_-]+')->name('posisi-instansi.show');
     Route::get('/perbandingan-jf', [PerbandinganJfController::class, 'index'])->name('perbandingan-jf.index');
     Route::get('/perbandingan-jf/{rekomendasi}', [PerbandinganJfController::class, 'show'])->whereNumber('rekomendasi')->name('perbandingan-jf.show');
     Route::get('/rekomendasi-jf', [RekomendasiJfController::class, 'index'])->name('rekomendasi-jf.index');

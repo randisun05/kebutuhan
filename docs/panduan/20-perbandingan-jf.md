@@ -9,6 +9,8 @@ menu: [/perbandingan-jf]
 
 Halaman **Perbandingan Kebutuhan JF** menaruh beberapa sumber angka **berdampingan sebagai referensi** untuk satu instansi dan satu jabatan pokok JF. Tidak ada sumber yang menjadi patokan dan tidak ada yang saling membatasi; sumber yang berbeda memang boleh berbeda. **Kolom kosong (–) berarti tidak ada data**, bukan nol.
 
+Untuk melihat kurang atau lebihnya tiap instansi terhadap satu patokan, buka [Posisi Instansi](/panduan/12-posisi-instansi).
+
 ## Sumber
 
 Kolom mengikuti **sumber aktif** milik instansi pembina (menu [Master JF & Sumber](/panduan/19-master-jf)). Bawaan untuk BKN:

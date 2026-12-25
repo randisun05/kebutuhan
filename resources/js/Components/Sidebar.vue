@@ -39,6 +39,7 @@ export default {
             menu: [
                 { label: 'Monitoring', items: [
                     { label: 'Dashboard', href: '/dashboard', icon: 'fa-tachometer', roles: ALL },
+                    { label: 'Posisi Instansi JF', href: '/posisi-instansi', icon: 'fa-flag', roles: ['admin', 'verifikator_bkn', 'validator_kemenpan', 'operator_instansi', 'pimpinan', 'pembina'] },
                     { label: 'Monitoring Kebutuhan', href: '/monitoring', icon: 'fa-bar-chart', roles: ALL },
                     { label: 'Dashboard Data', href: '/analitik', icon: 'fa-pie-chart', roles: ALL },
                     { label: 'Peringatan Dini', href: '/peringatan', icon: 'fa-exclamation-triangle', roles: ALL, badgeKey: 'peringatan' },

@@ -61,7 +61,7 @@
                 <tr v-for="s in sumber" :key="s.id">
                     <td class="num">{{ s.urutan }}</td><td class="small">{{ s.kode }}</td><td>{{ s.nama }}<div class="small text-muted">{{ s.keterangan }}</div></td>
                     <td class="text-capitalize">{{ s.jenis }}</td><td>{{ label('tingkat', s.tingkat) }}</td><td>{{ label('sifat', s.sifat) }}</td><td>{{ label('adapter', s.adapter) }}</td>
-                    <td><Tautan :kode="s.sumber_kebutuhan_kode" :t="s.tautan" /><div v-if="s.kirim_ke_dashboard" class="small text-success"><i class="fa fa-upload"></i> dikirim ke Dashboard</div></td>
+                    <td><Tautan :kode="s.sumber_kebutuhan_kode" :t="s.tautan" /><div v-if="s.kirim_ke_dashboard" class="small text-success"><i class="fa fa-upload"></i> dikirim ke Dashboard</div><div v-if="s.urutan_patokan" class="small text-primary"><i class="fa fa-flag"></i> patokan ke-{{ s.urutan_patokan }}</div></td>
                     <td class="num">{{ s.jumlah_fakta }}</td>
                     <td><span class="badge" :class="s.is_active ? 'bg-success' : 'bg-secondary'">{{ s.is_active ? 'Aktif' : 'Nonaktif' }}</span></td>
                     <td class="text-nowrap"><button class="btn btn-sm btn-light" @click="buka('sumber', s)"><i class="fa fa-pencil"></i></button>
@@ -113,6 +113,7 @@
                 <div class="form-text">Hanya untuk sumber impor yang berkode baku. Angka yang berasal dari Dashboard tidak dikirim balik.</div>
                 <div v-if="err.kirim_ke_dashboard" class="text-danger small">{{ err.kirim_ke_dashboard }}</div>
             </div>
+            <Field v-if="dlg.tipe === 'sumber' && f.jenis === 'kebutuhan' && f.adapter === 'fakta'" class="col-md-6" label="Urutan patokan (Posisi Instansi)" :error="err.urutan_patokan"><input v-model="f.urutan_patokan" type="number" min="1" max="9" class="form-control"><div class="form-text">1 = patokan utama, 2 = dipakai bila yang pertama belum ada.</div></Field>
             <Field v-if="dlg.tipe !== 'pembina'" class="col-md-6" label="Urutan tampil" :error="err.urutan"><input v-model="f.urutan" type="number" min="0" class="form-control"></Field>
             <Field v-if="dlg.tipe !== 'jenjang'" class="col-12" label="Keterangan" :error="err.keterangan"><input v-model="f.keterangan" class="form-control"></Field>
             <div class="col-12 form-check form-switch ms-2"><input id="aktif-master" v-model="f.is_active" type="checkbox" class="form-check-input"><label for="aktif-master" class="form-check-label">Aktif</label></div>
@@ -150,7 +151,7 @@ const KONFIG = {
     jabatan: { nama: 'jabatan pokok', url: '/jf-master/jabatan-pokok', kolom: 'kel_jabatan_siasn_id', jenis: 'kel-jabatan', contoh: 'KEL_JABATAN_ID, 32 karakter heksa', awal: () => ({ kode: '', nama: '', rumpun: 'keahlian', kel_jabatan_siasn_id: '', urutan: 0, keterangan: '', is_active: true }) },
     jenjang: { nama: 'jenjang', url: '/jf-master/jenjang', kolom: 'jenjang_kode', jenis: 'jenjang', contoh: 'mis. PT, MU, TR', awal: () => ({ kode: '', nama: '', rumpun: 'keahlian', jenjang_kode: '', urutan: 0, is_active: true }) },
     pembina: { nama: 'instansi pembina', url: '/jf-master/pembina', kolom: 'kode_baku', jenis: 'instansi-pembina', contoh: 'mis. bkn', awal: () => ({ kode: '', nama: '', kode_baku: '', keterangan: '', is_active: true }) },
-    sumber: { nama: 'sumber angka', url: '/jf-master/sumber', kolom: 'sumber_kebutuhan_kode', jenis: 'sumber-kebutuhan', contoh: 'mis. rekom_bkn (kosongkan bila tidak dikirim ke Dashboard)', awal: () => ({ kode: '', nama: '', jenis: 'kebutuhan', tingkat: 'instansi', sifat: 'foto', adapter: 'fakta', sumber_kebutuhan_kode: '', kirim_ke_dashboard: false, urutan: 0, keterangan: '', is_active: true }) },
+    sumber: { nama: 'sumber angka', url: '/jf-master/sumber', kolom: 'sumber_kebutuhan_kode', jenis: 'sumber-kebutuhan', contoh: 'mis. rekom_bkn (kosongkan bila tidak dikirim ke Dashboard)', awal: () => ({ kode: '', nama: '', jenis: 'kebutuhan', tingkat: 'instansi', sifat: 'foto', adapter: 'fakta', sumber_kebutuhan_kode: '', kirim_ke_dashboard: false, urutan_patokan: null, urutan: 0, keterangan: '', is_active: true }) },
 };
 
 const opsiRef = (tipe) => props.referensi[KONFIG[tipe].jenis] || [];

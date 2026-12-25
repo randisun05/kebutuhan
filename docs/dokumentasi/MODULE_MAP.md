@@ -45,7 +45,8 @@ Tujuan: agar setiap fungsi punya satu rumah yang jelas dan tidak ada *shadow cod
 | Perbandingan JF | `PerbandinganJfService` | `KebutuhanFakta`, `RekapDashboardService` | |
 | Integrasi Dashboard: bezetting (fakta berversi) | `DashboardJfClient`, `DashboardJfSyncService` | `ApiConnections`, `KebutuhanFaktaService` | `jf:tarik-dashboard` |
 | Integrasi Dashboard: salinan agregat | `RekapDashboardService` (+ `IntegrasiTarikRekap`) | `ApiConnections` | Monitoring, Dashboard KEB |
-| Perbandingan tingkat instansi | `BandingInstansiService` | `bezetting_dashboard`, `kebutuhan_fakta`, `sumber_data` | Monitoring, Dashboard KEB, Peringatan |
+| Posisi instansi (monev JF) | `PosisiInstansiService`, `PatokanJfService` | `kebutuhan_fakta`, `bezetting_dashboard`, `sumber_data.urutan_patokan` | |
+| Perbandingan tingkat instansi | `BandingInstansiService` | `bezetting_dashboard`, `PatokanJfService` | Monitoring, Dashboard KEB, Peringatan |
 | Baca-tembus daftar pegawai | `DaftarJfService`, `DaftarPegawaiJfController` | `ApiConnections` | rute `/pegawai-jf` |
 | Status integrasi | `StatusIntegrasiService` | tabel koneksi, outbox, `pengaturan` | `IntegrasiController` |
 | Referensi baku | `Pusbin/Referensi`, `SinkronReferensi`, `TautanReferensiService` | | Form Instansi/Jabatan |

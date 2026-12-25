@@ -16,6 +16,7 @@ use App\Models\SumberData;
 use App\Services\Dashboard\DashboardJfClient;
 use App\Services\Dashboard\DashboardJfException;
 use App\Support\SalinanBezetting;
+use App\Support\Waktu;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\Feature\Concerns\BuildsKebutuhanData;
@@ -153,7 +154,7 @@ class DashboardJfApiTest extends TestCase
         $f = KebutuhanFakta::where('is_terbaru', true)->get();
         $this->assertCount(1, $f);
         $this->assertSame(6, $f->first()->nilai);
-        $this->assertSame(now()->toDateString(), $f->first()->tanggal_data?->toDateString() ?? (string) $f->first()->tanggal_data);
+        $this->assertSame(Waktu::kini()->toDateString(), $f->first()->tanggal_data?->toDateString() ?? (string) $f->first()->tanggal_data);
         $this->assertSame(1, RekomendasiJf::count());
         $alias = InstansiAlias::firstOrFail();
         $this->assertSame([self::INSTANSI, 'dashboard'], [$alias->instansi_siasn_id, $alias->asal]);

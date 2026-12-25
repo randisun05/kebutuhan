@@ -160,10 +160,14 @@ class JfMasterController extends Controller
             'sumber_kebutuhan_kode' => ['nullable', 'string', 'max:64', $this->kodeReferensi('sumber-kebutuhan')],
             'kirim_ke_dashboard' => 'boolean',
             'urutan' => 'nullable|integer|min:0|max:1000',
+            'urutan_patokan' => 'nullable|integer|min:1|max:9',
             'is_active' => 'boolean',
             'keterangan' => 'nullable|string|max:255',
         ]);
         $data['urutan'] ??= 0;
+        if ($data['jenis'] !== 'kebutuhan' || $data['adapter'] !== 'fakta') {
+            $data['urutan_patokan'] = null;   // patokan hanya dari angka kebutuhan yang diimpor
+        }
 
         // asal selain impor: jenisnya tertentu dan hanya satu sumber per pembina (agar tidak ada kolom ganda)
         $adapter = $data['adapter'];

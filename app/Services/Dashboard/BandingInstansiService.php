@@ -3,17 +3,20 @@
 namespace App\Services\Dashboard;
 
 use App\Models\Instansi;
+use App\Services\PatokanJfService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Perbandingan TINGKAT INSTANSI: kebutuhan instansi (rekomendasi/penetapan, sumber fakta jenis "kebutuhan" menurut urutan) melawan bezetting
+ * Perbandingan TINGKAT INSTANSI: kebutuhan instansi (patokan PatokanJfService: penetapan, atau rekomendasi bila belum ditetapkan) melawan bezetting
  * agregat Dashboard per jabatan pokok x jenjang. Tidak ada unit kerja dan tidak dicampur ke hitungan per unit.
  * Sel Dashboard yang disamarkan (NULL) tidak dihitung sebagai nol: jumlah = angka yang diketahui, minimal = true.
  * Instansi tanpa satu pun baris bezetting Dashboard = "belum ada data" (bukan nol).
  */
 class BandingInstansiService
 {
+    public function __construct(private PatokanJfService $patokan) {}
+
     /** @return array{status: string, baris: array<int, array<string, mixed>>, ringkas: array<string, int>}|null null bila bezetting belum pernah disalin */
     public function untukInstansi(Instansi $instansi): ?array
     {
@@ -82,25 +85,16 @@ class BandingInstansiService
         return $b['minimal'] ? ['status' => 'belum_pasti', 'selisih' => null] : ['status' => 'kurang', 'selisih' => $b['jumlah'] - $kebutuhan];
     }
 
-    /** @return array<string, array{nilai: int, sumber: string}> kunci "jabatanPokokId|jenjangId"; sumber berurutan lebih dulu menang per sel */
+    /** @return array<string, array{nilai: int, sumber: string}> kunci "jabatanPokokId|jenjangId"; patokannya sama dengan halaman Posisi Instansi */
     private function kebutuhan(string $kodeSiasn): array
     {
-        $sumber = DB::table('sumber_data')->where('jenis', 'kebutuhan')->where('adapter', 'fakta')->where('is_active', true)->orderBy('urutan')->orderBy('id')->get(['id', 'nama']);
-        if ($sumber->isEmpty()) {
-            return [];
-        }
-        $alias = DB::table('instansi_alias')->whereRaw('LOWER(instansi_siasn_id) = ?', [$kodeSiasn])->pluck('id');
-        $fakta = DB::table('kebutuhan_fakta as f')->join('rekomendasi_jf as r', 'r.id', '=', 'f.rekomendasi_jf_id')
-            ->whereIn('r.alias_id', $alias)->whereIn('f.sumber_id', $sumber->pluck('id'))->where('f.is_terbaru', true)->whereNull('f.unit_kerja_id')->whereNotNull('f.nilai')
-            ->get(['r.jabatan_pokok_id as jab', 'f.jenjang_id as jen', 'f.sumber_id', 'f.nilai']);
+        $header = DB::table('rekomendasi_jf as r')->join('instansi_alias as a', 'a.id', '=', 'r.alias_id')->whereRaw('LOWER(a.instansi_siasn_id) = ?', [$kodeSiasn])
+            ->get(['r.id', 'r.jabatan_pokok_id', 'r.status_menpan'])->each(fn ($h) => $h->kunci = 'i');
 
         $hasil = [];
-        foreach ($sumber as $s) {
-            foreach ($fakta->where('sumber_id', $s->id) as $f) {
-                $hasil[$f->jab.'|'.$f->jen] ??= ['nilai' => 0, 'sumber' => $s->nama, '_s' => $s->id];
-                if ($hasil[$f->jab.'|'.$f->jen]['_s'] === $s->id) {
-                    $hasil[$f->jab.'|'.$f->jen]['nilai'] += (int) $f->nilai;
-                }
+        foreach ($this->patokan->hitung($header) as $k => $p) {
+            foreach ($p['jenjang'] as $jenjangId => $nilai) {
+                $hasil[explode('|', $k)[1].'|'.$jenjangId] = ['nilai' => $nilai, 'sumber' => $p['sumber']];
             }
         }
 

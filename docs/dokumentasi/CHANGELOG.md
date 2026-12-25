@@ -17,7 +17,11 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/) dan ve
 - **Penghapusan data per orang** (7 Des 2026, ADR-0006): tabel `pegawais`/`pegawai_riwayats`/tabel sinkron SIASN dan seluruh layar, layanan, perintah, dan peringatan yang memakainya (Pegawai, Kualitas Data, Histori, Integrasi SIASN, `siasn:sync`, `eksisting:sumber`). Pengganti: agregat Dashboard. Panduan v1.17.0.
 - **KEB-05 final** (7 Des 2026): jalur JF lama dihapus: `jf:sync`, `jf:impor-ujikom`, `JfAsnSyncService`, `JfPembinaClient`, job sinkron, model `JfAsn*`, saklar "Sinkron JF lama" di Integrasi, konfigurasi `jfpembina`, koneksi basis data `ujikom`, dan variabel `.env` terkait. Migrasi `2026_12_07_000000_hapus_jf_asn_data_pribadi` menghapus tabel `jf_asn`, `jf_asn_sync_runs`, `jf_asn_sync_items` dan kolom hitungan sinkron `ref_instansi_bkn` (**belum dijalankan**; menunggu aba-aba induk).
 
+### Changed
+- **KEB-M15 (25 Des 2026, v1.20.0):** `BandingInstansiService` (kartu Monitoring/Dashboard, peringatan `jf_kurang_dashboard`) memakai `PatokanJfService`: satu sumber per jabatan, penetapan KemenPANRB lebih dulu lalu rekomendasi BKN (keputusan pengguna 25 Des 2026). Sebelumnya per sel menurut urutan tampil, rekomendasi lebih dulu.
+
 ### Added
+- **KEB-M15 (25 Des 2026, v1.20.0):** halaman Posisi Instansi (`/posisi-instansi`, `PosisiInstansiService`), kolom `sumber_data.urutan_patokan` (migrasi `2026_12_25_000000`), `PosisiInstansiTest`.
 - **KEB-M14 (25 Des 2026, v1.19.2):** tutorial bergambar (`docs/panduan/00-tutorial.md`, `scripts/tutorial-gambar.mjs`) dan paket uji coba (`docs/pengujian/uji-coba/`, `scripts/uji-coba.mjs`, `scripts/buat-berkas-uji.php`), ditulis ulang untuk aplikasi tanpa data pegawai. Existing tiruan diisi `scripts/uji-existing.php` (hanya `APP_ENV=local`) lewat `BezettingUnitService`. Angkanya dijaga `SkenarioUjiCobaTest`.
 - Agregat bezetting per unit dari Dashboard (`integrasi:tarik-unit`, tabel `bezetting_unit_dashboard`), padanan unit SIASN ke unit KEB (menu *Padanan Unit SIASN*, tabel `padanan_unit_siasn`), sumber existing per unit `eksisting:sumber` (lokal|dashboard), menu sidebar *Eksisting JF (dari Dashboard)*, ADR-0005.
 - Tes `TanpaDataPribadiJfTest`: tidak ada tabel/kolom NIP atau nama ASN di luar daftar dikenal.

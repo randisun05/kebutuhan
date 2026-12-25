@@ -87,6 +87,7 @@ class BknStarterSeeder extends Seeder
         foreach ($sumber as [$kode, $nama, $jenis, $urutan, $ket]) {
             SumberData::firstOrCreate(['pembina_id' => $bkn->id, 'kode' => $kode], [
                 'nama' => $nama, 'jenis' => $jenis, 'tingkat' => 'instansi', 'sifat' => 'foto', 'adapter' => 'fakta', 'urutan' => $urutan, 'is_active' => true, 'keterangan' => $ket,
+                'urutan_patokan' => ['penetapan_menpan' => 1, 'rekom_bkn' => 2][$kode] ?? null,
             ]);
         }
 

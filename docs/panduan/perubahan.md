@@ -9,6 +9,12 @@ menu: []
 
 Halaman ini mencatat perubahan aplikasi. Membuka halaman ini menandai pembaruan sebagai sudah dibaca.
 
+## v1.20.0 — 2026-12-25
+
+- **Baru:** menu [Posisi Instansi JF](/panduan/12-posisi-instansi). Satu halaman untuk melihat tahap penetapan, keterisian, kekurangan, dan kelebihan tiap instansi, dengan rincian per jenjang, grafik 12 bulan, dan unduhan Excel.
+- **Berubah:** perbandingan dengan Dashboard di Monitoring, Dashboard, dan Peringatan Dini kini memakai **penetapan KemenPANRB** lebih dulu, lalu rekomendasi BKN bila belum ditetapkan. Sebelumnya rekomendasi BKN yang didahulukan, sehingga jumlah kekurangan dapat berubah.
+- **Baru:** isian **Urutan patokan** pada sumber angka di Master JF & Sumber.
+
 ## v1.19.2 — 2026-12-25
 
 - **Baru:** [Tutorial lengkap](/panduan/00-tutorial) bergambar, satu contoh dari menambah unit kerja sampai formasi terisi.

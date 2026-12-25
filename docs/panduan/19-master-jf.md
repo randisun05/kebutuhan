@@ -26,6 +26,7 @@ Menu **Master JF & Sumber** (pilih instansi pembina di atas halaman bila ada leb
 - **Jabatan pokok** — kode, nama, rumpun (keahlian atau keterampilan), urutan, dan status. Ikon **atur jenjang** menetapkan jenjang yang berlaku untuk jabatan itu beserta **posisi kolom** pada blok angka di Excel (1 = kolom pertama blok, dst.). Posisi harus unik per jabatan.
 - **Jenjang** — kode, nama, rumpun, urutan, dan status.
 - **Sumber angka** — kode, nama, jenis (kebutuhan atau bezetting), tingkat rinci (per instansi atau per unit), sifat (foto saat dokumen atau data hidup), dan asal nilai (saat ini selalu impor). Sumber aktif mendapat kolom di daftar rekomendasi dan dapat dipakai pada profil impor. Saat ini semua sumber berasal dari impor Excel; asal lain (ABK, pegawai, API Dashboard) akan ditambahkan bersama halaman perbandingan, dan baru muncul sebagai pilihan setelah berfungsi.
+- **Urutan patokan** pada sumber kebutuhan hasil impor menentukan sumber yang dipakai di [Posisi Instansi](/panduan/12-posisi-instansi): 1 = utama (bawaan: penetapan KemenPANRB), 2 = dipakai bila yang utama belum ada (bawaan: rekomendasi BKN).
 
 ![Master JF & Sumber](/img/panduan/master-jf.png)
 
