@@ -1,8 +1,8 @@
 ---
 judul: Posisi Instansi (JF MASN)
 ringkas: Posisi tiap instansi untuk JF Manajemen ASN, yaitu kebutuhan yang sudah ditetapkan dibanding pejabat yang ada sekarang.
-bagian: Monitoring
-urutan: 9
+bagian: JF Manajemen ASN
+urutan: 2
 peran: [semua, pembina]
 menu: [/posisi-instansi]
 ---

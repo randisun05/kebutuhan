@@ -5,6 +5,7 @@ bagian: Monitoring & analitik
 urutan: 45
 peran: [admin, operator_instansi, verifikator_bkn, validator_kemenpan, pimpinan]
 menu: []
+untuk: umum
 ---
 
 SIMONKEB memakai AI (Google Gemini) untuk mempercepat pekerjaan yang biasanya memakan waktu. **Hasil AI selalu berupa saran atau draf**: tidak ada data yang tersimpan sebelum Anda memeriksa dan menekan **Simpan**.

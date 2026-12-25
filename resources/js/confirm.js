@@ -8,3 +8,8 @@ export const destroy = async (url, title = 'Hapus data ini?') => {
     });
     if (res.isConfirmed) router.delete(url, { preserveScroll: true });
 };
+
+export const tanya = async (title, text, ya) => {
+    const { isConfirmed } = await Swal.fire({ title, text, icon: 'question', showCancelButton: true, confirmButtonText: 'Ya', cancelButtonText: 'Batal' });
+    if (isConfirmed) ya();
+};

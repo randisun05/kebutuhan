@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\Usulan;
 use App\Notifications\RingkasanPeringatan;
 use App\Services\Dashboard\BandingInstansiService;
+use App\Support\MenuUmum;
 use App\Support\Waktu;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -31,7 +32,16 @@ class PeringatanService
         'jf_kurang_dashboard' => 'Bezetting JF Dashboard di bawah kebutuhan instansi',
     ];
 
+    /** Aturan yang tetap berlaku bila menu semua pegawai disembunyikan. */
+    private const ATURAN_JF = ['jf_kurang_dashboard'];
+
     public function __construct(private MonitoringService $monitoring) {}
+
+    /** @return array<string, string> aturan yang dijalankan dan ditampilkan saat ini */
+    public static function aturanAktif(): array
+    {
+        return MenuUmum::tampil() ? self::ATURAN : array_intersect_key(self::ATURAN, array_flip(self::ATURAN_JF));
+    }
 
     /**
      * Jalankan semua aturan. Mengembalikan jumlah peringatan baru, aktif, dan yang selesai.
@@ -39,18 +49,20 @@ class PeringatanService
     public function deteksi(bool $kirimNotifikasi = true): array
     {
         $cfg = config('simonkeb.peringatan');
-        $temuan = collect()
+        $aktif = array_keys(self::aturanAktif());
+        $umum = MenuUmum::tampil();
+        $temuan = $umum ? collect()
             ->merge($this->jabatanKosong())
             ->merge($this->unitTidakSeimbang($cfg))
             ->merge($this->abkKedaluwarsa($cfg))
             ->merge($this->usulanTertahan($cfg))
-            ->merge($this->formasiBelumTerisi($cfg))
-            ->merge($this->jfKurangDashboard());
+            ->merge($this->formasiBelumTerisi($cfg)) : collect();
+        $temuan = $temuan->merge($this->jfKurangDashboard());
 
         $now = now();
         $baru = collect();
 
-        DB::transaction(function () use ($temuan, $now, $baru) {
+        DB::transaction(function () use ($temuan, $now, $baru, $aktif) {
             foreach ($temuan as $t) {
                 $p = Peringatan::firstOrNew(['kunci' => $t['kunci']]);
                 $isBaru = ! $p->exists || $p->status === 'selesai';
@@ -70,8 +82,8 @@ class PeringatanService
                 }
             }
 
-            // kondisi yang sudah tidak terdeteksi dianggap selesai
-            Peringatan::whereIn('status', ['aktif', 'ditindaklanjuti'])
+            // kondisi yang sudah tidak terdeteksi dianggap selesai; aturan yang sedang disembunyikan tidak disentuh
+            Peringatan::whereIn('status', ['aktif', 'ditindaklanjuti'])->whereIn('kode', $aktif)
                 ->whereNotIn('kunci', $temuan->pluck('kunci'))
                 ->update(['status' => 'selesai', 'selesai_at' => $now]);
         });
@@ -82,7 +94,7 @@ class PeringatanService
 
         return [
             'baru' => $baru->count(),
-            'aktif' => Peringatan::whereIn('status', ['aktif', 'ditindaklanjuti'])->count(),
+            'aktif' => Peringatan::whereIn('status', ['aktif', 'ditindaklanjuti'])->whereIn('kode', $aktif)->count(),
             'selesai' => Peringatan::where('status', 'selesai')->where('selesai_at', $now)->count(),
         ];
     }
@@ -236,7 +248,7 @@ class PeringatanService
             'judul' => "{$r['ringkas']['kurang']} jabatan/jenjang JF {$r['instansi']->nama} di bawah kebutuhan",
             'pesan' => "Menurut bezetting agregat Dashboard, kekurangan pasti minimal {$r['ringkas']['kekurangan']} orang pada {$r['ringkas']['kurang']} jabatan/jenjang (tingkat instansi). Sel disamarkan tidak dihitung.",
             'data' => ['kurang' => $r['ringkas']['kurang'], 'kekurangan' => $r['ringkas']['kekurangan'], 'belum_pasti' => $r['ringkas']['belum_pasti']],
-            'url' => "/monitoring/instansi/{$r['instansi']->id}",
+            'url' => '/posisi-instansi/'.mb_strtolower($r['instansi']->siasn_instansi_id),
         ])->values();
     }
 

@@ -1,7 +1,7 @@
 ---
 judul: Rekomendasi JF MASN
 ringkas: Rekomendasi BKN dan penetapan KemenPANRB per instansi, jabatan, dan jenjang dari Excel rekap tim data.
-bagian: Hilir — usulan s.d. penetapan
+bagian: JF Manajemen ASN
 urutan: 32
 peran: [admin, operator_instansi, verifikator_bkn, validator_kemenpan, pimpinan, pembina]
 menu: [/rekomendasi-jf]

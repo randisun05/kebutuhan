@@ -7,6 +7,8 @@ use App\Models\Peringatan;
 use App\Models\Usulan;
 use App\Services\Ai\GeminiClient;
 use App\Services\PanduanService;
+use App\Services\PeringatanService;
+use App\Support\MenuUmum;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -45,10 +47,11 @@ class HandleInertiaRequests extends Middleware
             ],
             // tombol fitur AI hanya tampil bila API key Gemini sudah diisi
             'ai' => fn () => $user && app(GeminiClient::class)->aktif(),
+            'menuUmum' => fn () => $user && MenuUmum::tampil(),
             // jumlah usulan yang menunggu tindakan user (badge sidebar)
             'inbox' => fn () => $user ? $this->inboxCount($user) : 0,
             // jumlah peringatan terbuka tingkat kritis/tinggi (badge sidebar)
-            'peringatan' => fn () => $user ? Peringatan::whereIn('status', ['aktif'])
+            'peringatan' => fn () => $user ? Peringatan::whereIn('status', ['aktif'])->whereIn('kode', array_keys(PeringatanService::aturanAktif()))
                 ->whereIn('tingkat', ['kritis', 'tinggi'])
                 ->when($user->isScopedToInstansi(), fn ($q) => $q->where('instansi_id', $user->instansi_id))
                 ->count() : 0,

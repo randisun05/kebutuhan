@@ -1,7 +1,7 @@
 ---
 judul: Perbandingan kebutuhan JF
 ringkas: Rekomendasi BKN, penetapan KemenPANRB, ABK, dan bezetting dari beberapa sumber berdampingan sebagai referensi.
-bagian: Hilir — usulan s.d. penetapan
+bagian: JF Manajemen ASN
 urutan: 33
 peran: [admin, operator_instansi, verifikator_bkn, validator_kemenpan, pimpinan, pembina]
 menu: [/perbandingan-jf]

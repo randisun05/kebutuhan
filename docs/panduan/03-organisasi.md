@@ -5,6 +5,7 @@ bagian: Hulu — organisasi & data
 urutan: 10
 peran: [admin, operator_instansi]
 menu: [/unit-kerja, /peta-jabatan, /instansi]
+untuk: umum
 ---
 
 Struktur organisasi menjadi dasar ABK, monitoring per unit, dan peta jabatan.

@@ -5,6 +5,7 @@ bagian: Dasar
 urutan: 0
 peran: [semua]
 menu: []
+untuk: umum
 ---
 
 Tutorial ini mengikuti **satu contoh** dari awal sampai akhir: *Pusat Data dan Informasi* memiliki 1 Pranata Komputer, padahal menurut beban kerjanya membutuhkan 3 orang. Kita akan menghitung kebutuhannya, mengusulkannya, sampai formasinya ditetapkan.

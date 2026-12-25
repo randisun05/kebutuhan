@@ -7,6 +7,14 @@ peran: [admin]
 menu: [/instansi, /jabatan, /users, /audit, /pedoman]
 ---
 
+## Menu untuk semua pegawai
+
+Bawaannya, aplikasi hanya menampilkan menu JF Manajemen ASN. Menu untuk semua pegawai, seperti ABK, usulan, penetapan, formasi, dan monitoring unit, disembunyikan. Untuk menampilkannya, klik **Tampilkan menu semua pegawai** di bagian paling bawah menu samping; klik tombol yang sama untuk menyembunyikannya lagi.
+
+- Berlaku untuk **semua pengguna**, dan perubahannya tercatat di Log Audit.
+- Data tidak dihapus, dan hak akses tiap peran tidak berubah. Halamannya masih dapat dibuka lewat tautan lama, misalnya dari notifikasi.
+- Selama disembunyikan, Peringatan Dini hanya memeriksa kekurangan JF. Peringatan lain dibiarkan apa adanya sampai menunya ditampilkan lagi.
+
 ## Instansi
 
 Tambah/ubah instansi (kode, nama, jenis, provinsi) dan **ID Instansi/Satuan Kerja SIASN**. Ikon struktur pada baris instansi membuka manajemen organisasinya.

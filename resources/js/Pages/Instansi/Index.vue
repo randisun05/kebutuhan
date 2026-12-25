@@ -17,7 +17,7 @@
                 <thead><tr><th>Kode</th><th>Nama</th><th>Jenis</th><th>Provinsi</th><th class="num">Unit</th><th class="num">JF (Dashboard)</th><th>Status</th><th></th></tr></thead>
                 <tbody>
                     <tr v-for="d in datas.data" :key="d.id">
-                        <td>{{ d.kode }}</td><td><Link :href="`/monitoring/instansi/${d.id}`">{{ d.nama }}</Link></td>
+                        <td>{{ d.kode }}</td><td><Link :href="$page.props.menuUmum ? `/monitoring/instansi/${d.id}` : `/posisi-instansi?q=${encodeURIComponent(d.nama)}`">{{ d.nama }}</Link></td>
                         <td>{{ jenisOptions.find(j => j.value === d.jenis)?.label }}</td><td>{{ d.provinsi }}</td>
                         <td class="num">{{ d.unit_kerjas_count }}</td><td class="num"><span v-if="d.jf_dashboard === null" class="text-muted small">belum ada data</span><template v-else>{{ d.jf_dashboard }}</template></td>
                         <td><span class="badge" :class="d.is_active ? 'bg-success' : 'bg-secondary'">{{ d.is_active ? 'Aktif' : 'Nonaktif' }}</span></td>

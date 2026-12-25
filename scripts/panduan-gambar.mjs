@@ -2,6 +2,7 @@
  * Membuat ulang tangkapan layar panduan pengguna (public/img/panduan/*.png).
  *
  * Prasyarat: aplikasi berjalan dengan data demo (php artisan migrate:fresh --seed && php artisan serve).
+ * Server dijalankan dengan MENU_UMUM=true agar menu semua pegawai tampil.
  * Pemakaian: npm run panduan:gambar            (default http://127.0.0.1:8000)
  *            APP_URL=http://host:port npm run panduan:gambar
  *            PW_CHROMIUM=/path/chromium npm run panduan:gambar

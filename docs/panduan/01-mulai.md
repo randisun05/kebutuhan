@@ -9,7 +9,7 @@ menu: [/dashboard, /login]
 
 SIMONKEB (Sistem Informasi Monitoring Penyusunan Kebutuhan ASN) mengelola penyusunan kebutuhan ASN **dari hulu ke hilir**: data organisasi dan pegawai existing → Analisis Jabatan & Analisis Beban Kerja (ABK) → proyeksi → usulan instansi → pertimbangan teknis BKN → penetapan KemenPANRB → pengisian formasi, lalu memonitor kondisi kebutuhan vs existing secara real-time.
 
-Baru pertama kali? Ikuti [Tutorial lengkap](/panduan/00-tutorial) dengan satu contoh dari awal sampai akhir.
+Baru pertama kali? Mulai dari [Posisi Instansi](/panduan/12-posisi-instansi). Untuk alur ABK sampai formasi semua pegawai, ikuti [Tutorial lengkap](/panduan/00-tutorial).
 
 ## Masuk ke aplikasi
 
@@ -26,7 +26,9 @@ Bila akun Anda memakai autentikasi dua faktor (2FA), setelah password Anda akan 
 
 ## Tampilan utama
 
-Setelah masuk, Anda berada di **Dashboard**:
+Setelah masuk, Anda berada di [Posisi Instansi](/panduan/12-posisi-instansi), yaitu keterisian JF Manajemen ASN di tiap instansi.
+
+Bila administrator menampilkan menu semua pegawai, halaman pertamanya adalah **Dashboard**:
 
 - **Kotak peringatan penting** (merah) — peringatan kritis/tinggi terbaru dari sistem peringatan dini.
 - **Kartu angka** — kebutuhan (hasil ABK final), existing, kekurangan, kelebihan (gemuk), jabatan kosong, dan pensiun ≤ 5 tahun.
@@ -41,7 +43,7 @@ Angka di dashboard diperbarui otomatis setiap 30 detik (lihat tanda *Real-time �
 
 ## Menu dan navigasi
 
-Menu di sisi kiri dikelompokkan sesuai alur kerja: **Monitoring**, **Hulu: Organisasi & Data**, **Hulu: ABK & Perencanaan**, **Hilir: Usulan s.d. Penetapan**, dan **Referensi**. Menu yang tampil menyesuaikan peran Anda — lihat [Peran dan hak akses](/panduan/02-peran).
+Menu di sisi kiri: **JF Manajemen ASN** dan **Referensi**. Bila menu semua pegawai ditampilkan ([caranya](/panduan/16-administrasi)), ada juga **Monitoring**, **Hulu: Organisasi & Data**, **Hulu: ABK & Perencanaan**, dan **Hilir: Usulan s.d. Penetapan**. Menu yang tampil menyesuaikan peran Anda — lihat [Peran dan hak akses](/panduan/02-peran).
 
 Di pojok kanan atas:
 

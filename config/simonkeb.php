@@ -5,6 +5,9 @@ return [
     // pengguna masuk lewat SSO SIASN; nyalakan untuk pengujian.
     'login_manual' => (bool) env('LOGIN_MANUAL', true),
 
+    // bawaan saklar menu untuk semua pegawai (ABK, usulan, formasi, ...); administrator mengubahnya di bagian bawah menu samping
+    'menu_umum' => (bool) env('MENU_UMUM', false),
+
     // kirim notifikasi alur usulan juga lewat email (selain notifikasi di aplikasi)
     'notifikasi_email' => (bool) env('NOTIFIKASI_EMAIL', false),
 

@@ -10,12 +10,20 @@ use App\Models\Usulan;
 use App\Services\Dashboard\BandingInstansiService;
 use App\Services\Dashboard\RekapDashboardService;
 use App\Services\MonitoringService;
+use App\Support\MenuUmum;
 use App\Support\Referensi;
 
 class DashboardController extends Controller
 {
     public function __invoke(MonitoringService $monitoring)
     {
+        // menu semua pegawai disembunyikan: halaman utama = posisi instansi JF
+        if (! MenuUmum::tampil()) {
+            session()->reflash();
+
+            return redirect('/posisi-instansi');
+        }
+
         $filters = array_filter([
             'instansi_id' => $this->selectedInstansiId(),
             'jenis' => request('jenis'),

@@ -33,6 +33,12 @@ Jangan menulis manual isi yang tersedia sebagai penanda dinamis (`{{ tabel_peran
 - Isolasi instansi pembina: data modul Rekomendasi JF dimiliki satu `instansi_pembina` (lewat `jf_jabatan_pokok`, `sumber_data`, `impor_profil`). Setiap query/aksi yang menyentuh data itu harus dibatasi dengan `User::canAccessPembina()` / `RekomendasiJf::untukPembina()`, dan pengguna berperan `pembina` ditolak dari modul lain oleh `BatasiPembina`. Peran baru yang membatasi cakupan harus ditambahkan ke middleware itu.
 - Jalankan `vendor/bin/pint` dan `php artisan test` sebelum push.
 
+## Cakupan aplikasi (keputusan pemilik produk, 25 Des 2026)
+
+SIMONKEB dipakai untuk **JF Manajemen ASN saja**: kebutuhan (rekomendasi BKN dan penetapan KemenPANRB) dan bezetting sudah ada, sedangkan yang dibangun adalah **monev posisi instansi** (`/posisi-instansi`).
+Patokannya penetapan KemenPANRB, lalu rekomendasi BKN. Modul semua pegawai (ABK, usulan, formasi, ...) adalah sisa rancangan awal September 2026 dan disembunyikan lewat `App\Support\MenuUmum`;
+menu baru untuk semua pegawai diberi `umum: true` di `Sidebar.vue`. Jangan mengembangkannya tanpa diminta.
+
 ## Pengingat arsitektur (dari pemilik produk)
 
 Dashboard = pusat pertukaran data antar-project (lihat `docs/KONTEKS-EKOSISTEM.md` §9a). Ingatkan pengguna bila merancang fitur yang

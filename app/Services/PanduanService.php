@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\Role;
 use App\Enums\UsulanStatus;
 use App\Services\Ai\GeminiClient;
+use App\Support\MenuUmum;
 use App\Support\Referensi;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -47,9 +48,21 @@ class PanduanService
                     'bagian' => $meta['bagian'] ?? 'Umum',
                     'peran' => (array) ($meta['peran'] ?? ['semua']),
                     'menu' => (array) ($meta['menu'] ?? []),
+                    'umum' => ($meta['untuk'] ?? null) === 'umum',
                 ];
             })
             ->sortBy('urutan')->values()->all()));
+    }
+
+    /** Halaman yang ditawarkan di daftar, pencarian, dan PDF: tanpa panduan yang seluruh menunya (atau `untuk: umum`) sedang disembunyikan. */
+    public function daftarTampil(): Collection
+    {
+        if (MenuUmum::tampil()) {
+            return $this->daftar();
+        }
+        $umum = collect($this->menuSidebar())->where('umum', true)->pluck('href')->all();
+
+        return $this->daftar()->reject(fn ($p) => $p['umum'] || ($p['menu'] && ! array_diff($p['menu'], $umum)))->values();
     }
 
     public function halaman(string $slug): ?array
@@ -86,7 +99,7 @@ class PanduanService
             return collect();
         }
 
-        return $this->daftar()->map(function ($p) use ($q) {
+        return $this->daftarTampil()->map(function ($p) use ($q) {
             $teks = mb_strtolower(strip_tags($this->halaman($p['slug'])['html']));
             $pos = mb_strpos($teks, $q);
 
@@ -165,6 +178,7 @@ class PanduanService
         return array_map(fn ($x) => [
             'label' => $x[1],
             'href' => $x[2],
+            'umum' => str_contains($x[0], 'umum: true'),
             'roles' => $x[3] === 'ALL' ? $semua : (preg_match_all("/'([a-z_]+)'/", $x[3], $r) ? $r[1] : []),
         ], $m);
     }
@@ -175,7 +189,7 @@ class PanduanService
 
         return $this->tabel(
             ['Menu', ...array_map(fn (Role $r) => $r->label(), $roles)],
-            array_map(fn ($menu) => [$menu['label'], ...array_map(fn (Role $r) => in_array($r->value, $menu['roles'], true) ? '✓' : '–', $roles)], $this->menuSidebar())
+            array_map(fn ($menu) => [$menu['label'], ...array_map(fn (Role $r) => in_array($r->value, $menu['roles'], true) ? '✓' : '–', $roles)], array_filter($this->menuSidebar(), fn ($menu) => ! $menu['umum'] || MenuUmum::tampil()))
         );
     }
 

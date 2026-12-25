@@ -11,7 +11,8 @@ class PeringatanController extends Controller
     public function index()
     {
         $status = request('status', 'terbuka');
-        $base = fn () => $this->scoped(Peringatan::query())
+        $aturan = PeringatanService::aturanAktif();
+        $base = fn () => $this->scoped(Peringatan::query())->whereIn('kode', array_keys($aturan))
             ->when($this->selectedInstansiId(), fn ($q, $i) => $q->where('instansi_id', $i))
             ->when($status === 'terbuka', fn ($q) => $q->whereIn('status', ['aktif', 'ditindaklanjuti']), fn ($q) => $q->where('status', $status));
 
@@ -28,7 +29,7 @@ class PeringatanController extends Controller
             // tampilan ringkas: peringatan dikelompokkan per unit kerja (mengurangi kebisingan banyak peringatan per posisi)
             'kelompok' => request('kelompok') === 'unit' ? $this->kelompokPerUnit($base) : null,
             'filters' => request()->only('kode', 'tingkat', 'instansi_id', 'kelompok') + ['status' => $status],
-            'aturan' => PeringatanService::ATURAN,
+            'aturan' => $aturan,
             'instansiOptions' => $this->instansiOptions(),
             'perTingkat' => $base()->selectRaw('tingkat, COUNT(*) as jumlah')->groupBy('tingkat')->pluck('jumlah', 'tingkat'),
             'perKode' => $base()->selectRaw('kode, COUNT(*) as jumlah')->groupBy('kode')->pluck('jumlah', 'kode'),

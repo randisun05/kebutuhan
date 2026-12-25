@@ -19,7 +19,7 @@ Satu cerita utuh dari instansi kosong sampai formasi terisi, memakai berkas yang
 php artisan migrate:fresh --seed
 ```
 
-Perintah itu mengisi data demo beserta akun pada tabel berikutnya. Skenario ini menambah instansi baru di samping data demo, jadi **jalankan perintah yang sama untuk mengulang dari awal**. Pastikan `APP_ENV=local` dan `LOGIN_MANUAL=true` di `.env`.
+Perintah itu mengisi data demo beserta akun pada tabel berikutnya. Skenario ini menambah instansi baru di samping data demo, jadi **jalankan perintah yang sama untuk mengulang dari awal**. Pastikan `APP_ENV=local`, `LOGIN_MANUAL=true`, dan `MENU_UMUM=true` di `.env`; tanpa yang terakhir, menu ABK sampai formasi tidak tampil.
 
 ### Pengganti Dashboard
 

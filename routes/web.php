@@ -17,6 +17,7 @@ use App\Http\Controllers\JabatanController;
 use App\Http\Controllers\JfMasterController;
 use App\Http\Controllers\KebutuhanSementaraController;
 use App\Http\Controllers\LaporanController;
+use App\Http\Controllers\MenuUmumController;
 use App\Http\Controllers\MonitoringController;
 use App\Http\Controllers\NotifikasiController;
 use App\Http\Controllers\PadananUnitController;
@@ -181,6 +182,7 @@ Route::middleware('auth')->group(function () {
         Route::resource('instansi', InstansiController::class)->except('show');
         Route::resource('jabatan', JabatanController::class)->except('show');
         Route::resource('users', UserController::class)->except('show');
+        Route::post('/pengaturan/menu-umum', MenuUmumController::class)->name('pengaturan.menu-umum');
         Route::get('/audit', [AuditController::class, 'index'])->name('audit.index');
 
         // Integrasi ekosistem (Paket Integrasi DSB v2, routes/integrasi.php) + tambahan KEB: jam tarik bezetting dan tautan referensi

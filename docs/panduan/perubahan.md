@@ -9,6 +9,12 @@ menu: []
 
 Halaman ini mencatat perubahan aplikasi. Membuka halaman ini menandai pembaruan sebagai sudah dibaca.
 
+## v1.21.0 — 2026-12-25
+
+- **Berubah:** menu yang tampil kini hanya untuk **JF Manajemen ASN**, dan halaman pertama setelah masuk adalah [Posisi Instansi](/panduan/12-posisi-instansi). Menu untuk semua pegawai (ABK, usulan, penetapan, formasi, proyeksi, monitoring unit, laporan) beserta panduan dan peringatannya disembunyikan. **Datanya tidak dihapus.**
+- Administrator dapat menampilkannya lagi lewat tombol **Tampilkan menu semua pegawai** di bawah menu samping (lihat [Administrasi sistem](/panduan/16-administrasi)).
+- Peringatan kekurangan JF kini membuka Posisi Instansi.
+
 ## v1.20.0 — 2026-12-25
 
 - **Baru:** menu [Posisi Instansi JF](/panduan/12-posisi-instansi). Satu halaman untuk melihat tahap penetapan, keterisian, kekurangan, dan kelebihan tiap instansi, dengan rincian per jenjang, grafik 12 bulan, dan unduhan Excel.

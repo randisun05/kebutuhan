@@ -18,6 +18,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/) dan ve
 - **KEB-05 final** (7 Des 2026): jalur JF lama dihapus: `jf:sync`, `jf:impor-ujikom`, `JfAsnSyncService`, `JfPembinaClient`, job sinkron, model `JfAsn*`, saklar "Sinkron JF lama" di Integrasi, konfigurasi `jfpembina`, koneksi basis data `ujikom`, dan variabel `.env` terkait. Migrasi `2026_12_07_000000_hapus_jf_asn_data_pribadi` menghapus tabel `jf_asn`, `jf_asn_sync_runs`, `jf_asn_sync_items` dan kolom hitungan sinkron `ref_instansi_bkn` (**belum dijalankan**; menunggu aba-aba induk).
 
 ### Changed
+- **KEB-M16 (25 Des 2026, v1.21.0):** menu semua pegawai (`umum: true` di `Sidebar.vue`) disembunyikan secara bawaan lewat `App\Support\MenuUmum` (pengaturan `tampilan.menu_umum`, bawaan `MENU_UMUM=false`; keputusan pengguna 25 Des 2026: aplikasi ini khusus JF MASN). `/dashboard` mengalihkan ke `/posisi-instansi`; deteksi peringatan hanya `jf_kurang_dashboard` dan tidak menutup peringatan lain; panduan ikut disaring. Rute dan hak akses tidak berubah.
 - **KEB-M15 (25 Des 2026, v1.20.0):** `BandingInstansiService` (kartu Monitoring/Dashboard, peringatan `jf_kurang_dashboard`) memakai `PatokanJfService`: satu sumber per jabatan, penetapan KemenPANRB lebih dulu lalu rekomendasi BKN (keputusan pengguna 25 Des 2026). Sebelumnya per sel menurut urutan tampil, rekomendasi lebih dulu.
 
 ### Added
