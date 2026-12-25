@@ -94,4 +94,14 @@ class UsulanLanjutanTest extends TestCase
         $this->get("/notifikasi/{$notif->id}")->assertRedirect("/usulan/{$usulan->id}");
         $this->assertNotNull($notif->fresh()->read_at);
     }
+
+    /** Batas permintaan dihitung per fitur: memproses banyak usulan tidak boleh membuat deteksi peringatan tertolak. */
+    public function test_batas_permintaan_tiap_fitur_dihitung_terpisah(): void
+    {
+        $this->actingAs($this->user(Role::Admin));
+        foreach (range(1, 6) as $i) {
+            $this->post('/usulan/999999/aksi', ['aksi' => 'ajukan'])->assertNotFound();
+        }
+        $this->post('/peringatan/deteksi')->assertRedirect();
+    }
 }

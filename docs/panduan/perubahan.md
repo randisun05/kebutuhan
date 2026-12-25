@@ -9,6 +9,12 @@ menu: []
 
 Halaman ini mencatat perubahan aplikasi. Membuka halaman ini menandai pembaruan sebagai sudah dibaca.
 
+## v1.19.1 — 2026-12-25
+
+- **Perbaikan:** bila jumlah **Rekomendasi BKN**, **Ditetapkan**, atau **Terisi** melebihi batas, aplikasi kini menampilkan alasannya. Sebelumnya isian ditolak tanpa penjelasan, terutama di **Pengisian Formasi**.
+- **Perbaikan:** pesan hasil yang sama kini tetap muncul bila tindakannya diulang.
+- **Perbaikan:** memproses banyak usulan dalam satu menit tidak lagi membuat deteksi peringatan atau halaman lain ikut tertolak.
+
 ## v1.19.0 — 2026-12-24
 
 - **Menyambungkan ke Dashboard cukup satu tombol.** Di menu **Integrasi**, tempel alamat dan token dari Dashboard, lalu klik **Sambungkan**. Pemeriksaan izin, penyamaan daftar acuan, pengiriman, pengambilan, dan pencocokan jumlah berjalan berurutan; bila gagal, layar menuliskan apa yang harus dilakukan.

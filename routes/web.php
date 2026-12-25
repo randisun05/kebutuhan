@@ -62,7 +62,8 @@ Route::middleware('auth')->group(function () {
     // Dashboard data, peringatan dini, dan laporan
     Route::get('/analitik', AnalitikController::class)->name('analitik');
     Route::get('/peringatan', [PeringatanController::class, 'index'])->name('peringatan.index');
-    Route::post('/peringatan/deteksi', [PeringatanController::class, 'deteksi'])->middleware('throttle:5,1')->name('peringatan.deteksi');
+    // argumen ketiga throttle memisahkan penghitung; tanpanya semua rute berbagi satu penghitung per pengguna
+    Route::post('/peringatan/deteksi', [PeringatanController::class, 'deteksi'])->middleware('throttle:5,1,peringatan')->name('peringatan.deteksi');
     Route::post('/peringatan/{peringatan}/tindak-lanjut', [PeringatanController::class, 'tindakLanjut'])->name('peringatan.tindak-lanjut');
     Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan.index');
     Route::get('/laporan/unduh/{format}', [LaporanController::class, 'unduh'])->name('laporan.unduh');
@@ -102,7 +103,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/usulan/{usulan}/details', [UsulanController::class, 'storeDetail'])->name('usulan.details.store');
     Route::put('/usulan/{usulan}/details', [UsulanController::class, 'updateDetails'])->name('usulan.details.update');
     Route::delete('/usulan/{usulan}/details/{detail}', [UsulanController::class, 'destroyDetail'])->name('usulan.details.destroy');
-    Route::post('/usulan/{usulan}/aksi', [UsulanController::class, 'action'])->middleware('throttle:30,1')->name('usulan.action');
+    Route::post('/usulan/{usulan}/aksi', [UsulanController::class, 'action'])->middleware('throttle:30,1,usulan')->name('usulan.action');
     Route::get('/usulan/{usulan}/berkas/{jenis}', [UsulanController::class, 'berkas'])->name('usulan.berkas');
     Route::post('/usulan/{usulan}', [UsulanController::class, 'update'])->name('usulan.update.multipart');
     Route::resource('usulan', UsulanController::class);
@@ -124,7 +125,7 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:admin,operator_instansi')->group(function () {
         Route::get('/padanan-unit', [PadananUnitController::class, 'index'])->name('padanan-unit');
         Route::put('/padanan-unit', [PadananUnitController::class, 'simpan'])->name('padanan-unit.simpan');
-        Route::get('/pegawai-jf', DaftarPegawaiJfController::class)->middleware('throttle:30,1')->name('pegawai-jf');
+        Route::get('/pegawai-jf', DaftarPegawaiJfController::class)->middleware('throttle:30,1,pegawai-jf')->name('pegawai-jf');
 
         Route::get('/unit-kerja/template', [UnitKerjaController::class, 'template'])->name('unit-kerja.template');
         Route::post('/unit-kerja/import', [UnitKerjaController::class, 'import'])->name('unit-kerja.import');
@@ -172,7 +173,7 @@ Route::middleware('auth')->group(function () {
         Route::put('/jf-master/pembina/{pembina}', [JfMasterController::class, 'simpanPembina'])->name('jf-master.pembina.update');
         Route::delete('/jf-master/pembina/{pembina}', [JfMasterController::class, 'hapusPembina'])->name('jf-master.pembina.destroy');
         Route::post('/kebutuhan-sementara/persetujuan', [KebutuhanSementaraController::class, 'persetujuan'])->name('kebutuhan-sementara.persetujuan');
-        Route::get('/referensi/cari', ReferensiCariController::class)->middleware('throttle:60,1')->name('referensi.cari');
+        Route::get('/referensi/cari', ReferensiCariController::class)->middleware('throttle:60,1,referensi')->name('referensi.cari');
         Route::resource('instansi', InstansiController::class)->except('show');
         Route::resource('jabatan', JabatanController::class)->except('show');
         Route::resource('users', UserController::class)->except('show');

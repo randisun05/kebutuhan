@@ -9,10 +9,18 @@ const ICON = { success: 'success', error: 'error', warning: 'warning', info: 'in
 export default {
     mounted() {
         this.show();
-        this.off = router.on('finish', () => this.$nextTick(this.show));
+        // hasil aksi baru (bukan muat ulang berkala) selalu ditampilkan, walau pesannya sama dengan sebelumnya
+        let aksi = false;
+        const baru = () => { if (aksi) this.lastShown = null; };
+        this.off = [
+            router.on('start', (e) => { aksi = e.detail.visit.method !== 'get'; }),
+            router.on('success', baru),
+            router.on('error', baru),
+            router.on('finish', () => this.$nextTick(this.show)),
+        ];
     },
     unmounted() {
-        this.off && this.off();
+        this.off?.forEach((off) => off());
     },
     methods: {
         // sukses & info: toast kecil di pojok (tidak menutupi halaman); peringatan & galat: dialog yang harus dibaca
@@ -38,7 +46,8 @@ export default {
                 }
             }
             // error alur kerja (bukan error field form) ditampilkan sebagai popup
-            const flowError = errors.aksi || errors.details || errors.catatan || errors.nomor_sk;
+            const flowError = errors.aksi || errors.details || errors.catatan || errors.nomor_sk || errors.items
+                || errors[Object.keys(errors).find((k) => k.startsWith('details.'))];
             if (flowError && this.lastShown !== flowError) {
                 this.lastShown = flowError;
                 Swal.fire({ icon: 'error', title: 'Gagal', text: flowError });

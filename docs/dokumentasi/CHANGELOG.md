@@ -7,6 +7,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/) dan ve
 ## [Belum dirilis]
 
 ### Fixed
+- **KEB-M13 (25 Des 2026, v1.19.1):** dipindahkan dari cabang `claude/gifted-einstein-qu7ww3`: `FlashMessages.vue` menampilkan galat `items` dan `details.*` serta pesan berulang; `throttle` rute berpenghitung sendiri (argumen ketiga). Tidak dipindahkan: modul Rekomendasi JF kedua (`rekom_jf`), serta tutorial dan paket uji coba yang memakai input pegawai (sudah dihapus dari aplikasi ini).
 - **KEB-M9 (24 Des 2026, v1.18.1):** `App\Integrasi\PenarikanInstansi`: kunci yang pernah dikirim untuk sebuah kode instansi tetapi tidak lagi dihasilkan alias mana pun ditarik dari Dashboard (`kebutuhan-jf` `nilai: null`, `rekomendasi-jf` `dihapus: true`; pasang Dashboard lebih dulu).
 - Instalasi baru di MySQL/MariaDB gagal pada migrasi `2026_09_25_100000` (indeks dilepas selagi dipakai kunci asing); urutannya diperbaiki. Basis data yang sudah termigrasi tidak terpengaruh.
 - **KEB-M8 (24 Des 2026, v1.18.0):** zona tampilan WIB (`app.zona_tampilan`, `app.schedule_timezone`, `App\Support\Waktu`; penyimpanan tetap UTC): jadwal, laporan, nama berkas, tahun/bulan berjalan; waktu mentah dari basis data dikirim ke peramban sebagai ISO berzona. Paket klien 2.3.0: percobaan ulang harian sesudah 9 kali gagal, rekonsiliasi rentang 30 hari yang sama.
