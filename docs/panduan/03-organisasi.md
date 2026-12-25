@@ -14,7 +14,7 @@ Struktur organisasi menjadi dasar ABK, monitoring per unit, dan peta jabatan.
 1. Buka **Organisasi & Unit Kerja**, pilih instansi (khusus administrator).
 2. Klik **Tambah Unit**.
 3. Isi **Unit induk** (kosongkan untuk unit tertinggi), **Kode** (dipakai untuk impor Excel), **Nama**, **Eselon**, dan **Nama jabatan pimpinan**.
-4. **ID Unor SIASN** terisi otomatis bila unit disinkron dari SIASN; boleh diisi manual agar sinkron pegawai dapat memetakan unit.
+4. **ID Unor SIASN** boleh dikosongkan. Hubungan unit dengan data Dashboard diatur di menu [Padanan Unit SIASN](/panduan/04-pegawai).
 5. Klik **Simpan**.
 
 ![Manajemen organisasi](/img/panduan/unit-kerja.png)

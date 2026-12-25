@@ -31,6 +31,10 @@ Tambah pengguna dengan nama, **NIP**, email, password awal, peran, dan instansi 
 
 **Log Audit** mencatat perubahan data master, organisasi, pegawai, ABK, pengguna, serta login SSO: siapa, kapan, data apa, dan nilai lama → baru.
 
+## Paket uji coba
+
+Untuk menguji aplikasi atau melatih pengguna, administrator dapat memakai paket di folder `docs/pengujian/uji-coba/` pada kode aplikasi: skenario 53 langkah beserta akun, berkas impor, dan lembar periksa Excel. Jalankan hanya di server uji coba dengan database khusus uji.
+
 ## Pedoman & regulasi
 
 Halaman **Pedoman & Regulasi** merangkum dasar hukum (UU ASN, PP Manajemen PNS/PPPK, PermenPANRB Anjab-ABK, dll.), rumus, kategori PEJ, dan BUP.

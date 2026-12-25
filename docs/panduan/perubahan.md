@@ -9,6 +9,13 @@ menu: []
 
 Halaman ini mencatat perubahan aplikasi. Membuka halaman ini menandai pembaruan sebagai sudah dibaca.
 
+## v1.19.2 — 2026-12-25
+
+- **Baru:** [Tutorial lengkap](/panduan/00-tutorial) bergambar, satu contoh dari menambah unit kerja sampai formasi terisi.
+- **Baru:** paket uji coba untuk penguji dan pelatihan (lihat [Administrasi sistem](/panduan/16-administrasi)).
+- Waktu salinan di **Padanan Unit SIASN** kini tampil sebagai tanggal dan jam biasa, dan keterangan di form unit kerja tidak lagi menyebut fitur yang sudah dihapus.
+- Panduan **Pengisian Formasi** diperbarui: angka existing berasal dari Dashboard, bukan dari input pegawai.
+
 ## v1.19.1 — 2026-12-25
 
 - **Perbaikan:** bila jumlah **Rekomendasi BKN**, **Ditetapkan**, atau **Terisi** melebihi batas, aplikasi kini menampilkan alasannya. Sebelumnya isian ditolak tanpa penjelasan, terutama di **Pengisian Formasi**.

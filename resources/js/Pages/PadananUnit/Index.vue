@@ -17,7 +17,7 @@
         <div class="alert alert-light border small">
             <b>{{ ringkas.unit_dashboard }}</b> unit di Dashboard; <b>{{ ringkas.belum_dipadankan }}</b> belum dipadankan (<b>{{ ringkas.jumlah_belum }}</b> JF belum terhitung ke unit KEB).
             <span v-if="ringkas.tanpa_unit_kerja"> Ada <b>{{ ringkas.tanpa_unit_kerja }}</b> JF tanpa unit kerja di Dashboard, tidak dapat dipadankan.</span>
-            Disalin: {{ ringkas.disalin }}.
+            Disalin: {{ waktu(ringkas.disalin) }}.
         </div>
         <div class="card"><div class="card-body table-responsive">
             <table class="table table-sm table-hover align-middle mb-0">
@@ -51,6 +51,7 @@
 <script setup>
 import { reactive, ref } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
+import { waktu } from '../../utils';
 
 const props = defineProps({ instansiOptions: Array, instansi: Object, unorList: Array, ringkas: Object, unitOptions: Array });
 const idInstansi = ref(props.instansi?.id || '');

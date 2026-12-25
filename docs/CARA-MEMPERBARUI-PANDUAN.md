@@ -58,3 +58,5 @@ Penanda baru ditambahkan di `App\Services\PanduanService::blokDinamis()`.
 
    Daftar gambar ada di `scripts/panduan-gambar.mjs`.
 4. Jalankan `php artisan test` sebelum push.
+
+Gambar tutorial (`tutorial-*.png`, `alur.png`) dibuat terpisah pada data demo yang baru di-seed: `APP_URL=http://127.0.0.1:8000 node scripts/tutorial-gambar.mjs`.

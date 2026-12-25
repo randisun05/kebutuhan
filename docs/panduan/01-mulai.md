@@ -9,6 +9,8 @@ menu: [/dashboard, /login]
 
 SIMONKEB (Sistem Informasi Monitoring Penyusunan Kebutuhan ASN) mengelola penyusunan kebutuhan ASN **dari hulu ke hilir**: data organisasi dan pegawai existing → Analisis Jabatan & Analisis Beban Kerja (ABK) → proyeksi → usulan instansi → pertimbangan teknis BKN → penetapan KemenPANRB → pengisian formasi, lalu memonitor kondisi kebutuhan vs existing secara real-time.
 
+Baru pertama kali? Ikuti [Tutorial lengkap](/panduan/00-tutorial) dengan satu contoh dari awal sampai akhir.
+
 ## Masuk ke aplikasi
 
 Ada dua cara masuk, dan administrator menentukan mana yang aktif:

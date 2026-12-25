@@ -15,9 +15,9 @@
                     <option v-for="u in parentOptions" :key="u.id" :value="u.id" :disabled="data && u.id === data.id">{{ '— '.repeat(u.depth) }}{{ u.nama }}</option>
                 </select>
             </Field>
-            <Field class="col-md-4" label="Kode" :error="form.errors.kode" help="Dipakai untuk impor Excel pegawai"><input v-model="form.kode" class="form-control"></Field>
+            <Field class="col-md-4" label="Kode" :error="form.errors.kode" help="Dipakai untuk impor Excel (unit kerja dan ABK)"><input v-model="form.kode" class="form-control"></Field>
             <Field class="col-md-8" label="Nama unit kerja" :error="form.errors.nama"><input v-model="form.nama" class="form-control" :class="{ 'is-invalid': form.errors.nama }"></Field>
-            <Field class="col-md-4" label="ID Unor SIASN" :error="form.errors.siasn_unor_id" help="Terisi otomatis bila disinkron dari SIASN"><input v-model="form.siasn_unor_id" class="form-control"></Field>
+            <Field class="col-md-4" label="ID Unor SIASN" :error="form.errors.siasn_unor_id" help="Opsional; padanan ke Dashboard diatur di menu Padanan Unit SIASN"><input v-model="form.siasn_unor_id" class="form-control"></Field>
             <Field class="col-md-8" label="Nama jabatan pimpinan unit"><input v-model="form.nama_jabatan_pimpinan" class="form-control" placeholder="Kepala Dinas …"></Field>
             <Field class="col-md-4" label="Eselon"><select v-model="form.eselon" class="form-select"><option :value="null">-</option><option v-for="e in eselonOptions" :key="e" :value="e">{{ e }}</option></select></Field>
             <Field class="col-md-4" label="Urutan"><input v-model.number="form.urutan" type="number" min="0" class="form-control"></Field>
