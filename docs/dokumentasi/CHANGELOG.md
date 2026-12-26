@@ -22,6 +22,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/) dan ve
 - **KEB-M15 (25 Des 2026, v1.20.0):** `BandingInstansiService` (kartu Monitoring/Dashboard, peringatan `jf_kurang_dashboard`) memakai `PatokanJfService`: satu sumber per jabatan, penetapan KemenPANRB lebih dulu lalu rekomendasi BKN (keputusan pengguna 25 Des 2026). Sebelumnya per sel menurut urutan tampil, rekomendasi lebih dulu.
 
 ### Added
+- **KEB-M18 (26 Des 2026):** contoh penghitungan pada Dokumen Perancangan Teknis memakai angka yang tidak tersamar. Tidak ada perubahan kode.
 - **KEB-M17 (26 Des 2026):** Dokumen Perancangan Teknis di `docs/perancangan-teknis/`: alur dari awal sampai akhir beserta teknologi, masukan, validasi, keluaran, dan penanganan gagal per langkah. Berkas Word, naskah, dan penyusunnya. Tidak ada perubahan kode aplikasi.
 - **KEB-M15 (25 Des 2026, v1.20.0):** halaman Posisi Instansi (`/posisi-instansi`, `PosisiInstansiService`), kolom `sumber_data.urutan_patokan` (migrasi `2026_12_25_000000`), `PosisiInstansiTest`.
 - **KEB-M14 (25 Des 2026, v1.19.2):** tutorial bergambar (`docs/panduan/00-tutorial.md`, `scripts/tutorial-gambar.mjs`) dan paket uji coba (`docs/pengujian/uji-coba/`, `scripts/uji-coba.mjs`, `scripts/buat-berkas-uji.php`), ditulis ulang untuk aplikasi tanpa data pegawai. Existing tiruan diisi `scripts/uji-existing.php` (hanya `APP_ENV=local`) lewat `BezettingUnitService`. Angkanya dijaga `SkenarioUjiCobaTest`.

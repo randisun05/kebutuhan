@@ -72,10 +72,10 @@ Instansi tiruan Kabupaten Contoh memiliki angka berikut untuk satu jabatan.
 | Jenjang | Patokan | Bezetting | Kurang | Lebih |
 |---|---|---|---|---|
 | Ahli Pertama | 6 | 8 | 0 | 2 |
-| Ahli Muda | 4 | 1 | 3 | 0 |
-| Jumlah | 10 | 9 | 3 | 2 |
+| Ahli Muda | 8 | 5 | 3 | 0 |
+| Jumlah | 14 | 13 | 3 | 2 |
 
-Selisih jumlah hanya 1, tetapi kekurangan sebenarnya 3. Kelebihan Ahli Pertama tidak menutup kekurangan Ahli Muda, karena penghitungan dilakukan per jenjang. Patokan yang terisi adalah 10 dikurangi 3, yaitu 7, atau 70 persen. Status instansi ini adalah **Kurang**.
+Selisih jumlah hanya 1, tetapi kekurangan sebenarnya 3. Kelebihan Ahli Pertama tidak menutup kekurangan Ahli Muda, karena penghitungan dilakukan per jenjang. Patokan yang terisi adalah 14 dikurangi 3, yaitu 11, atau 78,6 persen. Status instansi ini adalah **Kurang**.
 
 # 4. Rincian setiap langkah
 
